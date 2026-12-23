@@ -144,6 +144,9 @@ const BANNER_TASKS: Partial<Record<PhaseKind, string>> = {
 };
 const NO_EVENTS: readonly GameEvent[] = [];
 
+/** How soon after the roll End turn starts to listen. */
+const ROLL_GUARD_MS = 500;
+
 export const Game = ({
   controller,
   settings,
@@ -331,7 +334,16 @@ export const Game = ({
   };
 
   const roll = () => act({ player: HUMAN, type: 'roll' });
-  const endTurn = () => act({ player: HUMAN, type: 'endTurn' });
+  // End turn appears where Roll was. A second click or key press meant for Roll must not end the turn.
+  const canEnd = reasons.endTurn === null;
+  const canEndSince = useRef(0);
+  useEffect(() => {
+    if (canEnd) canEndSince.current = performance.now();
+  }, [canEnd]);
+  const endTurn = () => {
+    if (performance.now() - canEndSince.current < ROLL_GUARD_MS) return;
+    act({ player: HUMAN, type: 'endTurn' });
+  };
   const buyCard = () => act({ player: HUMAN, type: 'buyDevCard' });
   const playCard = (card: DevCard) => {
     if (card === 'knight') act({ player: HUMAN, type: 'playKnight' });
@@ -574,9 +586,12 @@ export const Game = ({
             </button>
           </div>
         )}
-        {snapshot.saveFailed && (
+        {snapshot.saveStatus !== 'saved' && (
           <p className="notice" role="alert">
-            This browser is not letting the game save. Export the replay from the menu to keep it.
+            {snapshot.saveStatus === 'failed'
+              ? 'This browser is not letting the game save.'
+              : 'A game was opened in another tab, so this one is no longer saved.'}{' '}
+            Export the replay from the menu to keep it.
           </p>
         )}
         {advice}

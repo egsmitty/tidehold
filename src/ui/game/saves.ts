@@ -9,6 +9,7 @@ import {
   type GameState,
   type Replay,
 } from '../../engine/types.ts';
+import type { Personality } from '../../bots/index.ts';
 import type { LEVEL_NAMES } from '../../shared/strings.ts';
 
 export type OpponentLevel = keyof typeof LEVEL_NAMES;
@@ -18,11 +19,14 @@ export interface GameSetup {
   seed: string;
   /** One level per computer player, in seat order from seat 1. */
   opponents: OpponentLevel[];
+  /** Their characters, in the same order. Without them the seed decides. */
+  personalities?: Personality[];
 }
 
 /** A replay plus who was playing. Extra fields don't stop other tools reading it as a Replay. */
 export interface SavedGame extends Replay {
   opponents: OpponentLevel[];
+  personalities?: Personality[];
   /** Whether the roll-off has been seen. */
   begun?: boolean;
 }
@@ -33,22 +37,33 @@ export interface RestoredGame {
   events: GameEvent[];
 }
 
-const KEY = 'tidehold.autosave';
+/** Seats are given characters in this order, starting from a place that the seed decides. */
+export const PERSONALITY_ORDER: Personality[] = ['expander', 'cityBuilder', 'army', 'balanced'];
 
-export const saveGame = (saved: SavedGame): boolean => {
+const KEY = 'tidehold.autosave';
+/** Names the open game that may write the autosave: the one opened last, in whichever tab. */
+const OWNER_KEY = 'tidehold.autosave.owner';
+
+/** `elsewhere` means that another tab has opened a game since, and this one no longer saves. */
+export type SaveStatus = 'saved' | 'failed' | 'elsewhere';
+
+/** Makes `owner` the only game that may save from now on. */
+export const claimSave = (owner: string): void => {
   try {
-    localStorage.setItem(KEY, JSON.stringify(saved));
-    return true;
+    localStorage.setItem(OWNER_KEY, owner);
   } catch {
-    return false;
+    // Saving will fail as well, and that is reported.
   }
 };
 
-export const clearSavedGame = (): void => {
+export const saveGame = (saved: SavedGame, owner: string): SaveStatus => {
   try {
-    localStorage.removeItem(KEY);
+    const current = localStorage.getItem(OWNER_KEY);
+    if (current !== null && current !== owner) return 'elsewhere';
+    localStorage.setItem(KEY, JSON.stringify(saved));
+    return 'saved';
   } catch {
-    // Nothing was saved if storage is blocked.
+    return 'failed';
   }
 };
 
@@ -130,6 +145,15 @@ export const readReplay = (
   if (opponents.length !== count || !opponents.every((level) => LEVELS.includes(level)))
     return fail('The opponents in this replay do not match its number of players.');
 
+  const { personalities } = data;
+  if (
+    personalities !== undefined &&
+    (!Array.isArray(personalities) ||
+      personalities.length !== count ||
+      !personalities.every((name) => PERSONALITY_ORDER.includes(name)))
+  )
+    return fail('The opponents in this replay do not match its number of players.');
+
   const { state, events } = createGame(config, data.seed, entropy);
   for (const [index, action] of data.actions.entries()) {
     let problem: string | undefined;
@@ -148,7 +172,16 @@ export const readReplay = (
   return {
     ok: true,
     game: {
-      saved: { version: 1, config, seed: data.seed, entropy, actions, opponents, begun },
+      saved: {
+        version: 1,
+        config,
+        seed: data.seed,
+        entropy,
+        actions,
+        opponents,
+        ...(personalities && { personalities }),
+        begun,
+      },
       state,
       events,
     },

@@ -290,6 +290,8 @@ export const Tray = (props: TrayProps) => {
           </ActionButton>
           {rolled ? (
             <ActionButton
+              // Different keys, so that the focus on Roll does not carry over to End turn.
+              key="end"
               className="action-main"
               shortcut="E"
               reason={reasons.endTurn}
@@ -298,7 +300,7 @@ export const Tray = (props: TrayProps) => {
               End turn
             </ActionButton>
           ) : (
-            <ActionButton className="action-main is-roll" shortcut="R" onClick={onRoll}>
+            <ActionButton key="roll" className="action-main is-roll" shortcut="R" onClick={onRoll}>
               <span aria-hidden="true">
                 <Die value={5} size={34} />
               </span>

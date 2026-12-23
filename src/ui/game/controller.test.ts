@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { finishedGame } from '../../../tests/browser/finished.ts';
 import { getPlayerView, playReplay } from '../../engine/index.ts';
 import type { Action, GameConfig } from '../../engine/types.ts';
 import { fallbackAction } from '../../worker/legality.ts';
@@ -106,7 +107,89 @@ describe('GameController', () => {
     });
     const controller = start();
     await playMoves(controller, 3);
-    expect(controller.getSnapshot().saveFailed).toBe(true);
+    expect(controller.getSnapshot().saveStatus).toBe('failed');
+  });
+
+  const savedNow = () => {
+    const saved = loadSavedGame();
+    if (!saved?.ok) throw new Error('Nothing was saved');
+    return saved.game;
+  };
+
+  it('saves an imported game at once', async () => {
+    const other = start();
+    await playMoves(other, 6);
+    const imported = readReplay(other.exportReplay());
+    if (!imported.ok) throw new Error(imported.message);
+    await playMoves(start(), 12);
+    new GameController(setup, quickClient(), imported.game);
+    expect(savedNow().saved.actions).toEqual(imported.game.saved.actions);
+  });
+
+  it('stops saving once a game is opened in another tab', async () => {
+    const first = start();
+    await playMoves(first, 3);
+    const second = new GameController(setup, quickClient(), savedNow());
+    second.setSpeed('instant');
+    second.begin();
+    await playMoves(second, 4);
+    const { actions } = savedNow().saved;
+    await playMoves(first, 1);
+    expect(first.getSnapshot().saveStatus).toBe('elsewhere');
+    expect(second.getSnapshot().saveStatus).toBe('saved');
+    expect(savedNow().saved.actions).toEqual(actions);
+  });
+
+  it('keeps a finished game until the next one starts', async () => {
+    const finished = JSON.parse(finishedGame());
+    const last: Action = finished.actions.pop();
+    const almost = readReplay(JSON.stringify(finished));
+    if (!almost.ok) throw new Error(almost.message);
+    const lastMove: BotClient = {
+      decide: async () => ({ action: last }),
+      dispose: () => undefined,
+    };
+    const { config: played, seed, opponents } = almost.game.saved;
+    const controller = new GameController(
+      { config: played, seed, opponents },
+      lastMove,
+      almost.game,
+    );
+    controller.setSpeed('instant');
+    if (last.player === HUMAN) controller.act(last);
+    else controller.begin();
+    await vi.waitFor(() => expect(controller.getSnapshot().view.phase.kind).toBe('gameOver'));
+    expect(savedNow().state.phase.kind).toBe('gameOver');
+
+    new GameController(setup, quickClient());
+    expect(savedNow().saved.seed).toBe(setup.seed);
+  });
+
+  it('gives a rematch the same characters whatever its seed', () => {
+    const names = (game: GameController) =>
+      game.getSnapshot().opponents.map((opponent) => opponent?.personality);
+    const first = new GameController(setup, quickClient());
+    for (const seed of ['b', 'c', 'd', 'e'])
+      expect(names(new GameController({ ...first.setup, seed }, quickClient()))).toEqual(
+        names(first),
+      );
+  });
+
+  it('holds the computer players still while paused', async () => {
+    const controller = start();
+    await playMoves(controller, 4);
+    controller.setPaused(true);
+    while (controller.getSnapshot().yourMove) {
+      const { view, legal } = controller.getSnapshot();
+      controller.act(fallbackAction({ view, legal: [...legal], history: [] } as never)!);
+    }
+    const moves = () => JSON.parse(controller.exportReplay()).actions.length;
+    const before = moves();
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    expect(moves()).toBe(before);
+    controller.setPaused(false);
+    await settle(controller);
+    expect(moves()).toBeGreaterThan(before);
   });
 
   it('refuses an illegal move with the engine reason and changes nothing', async () => {

@@ -18,11 +18,13 @@ import {
 import type { Action, GameEvent, GameState, PlayerId, PlayerView } from '../../engine/types.ts';
 import type { createBotClient } from '../../worker/client.ts';
 import {
-  clearSavedGame,
+  PERSONALITY_ORDER,
+  claimSave,
   saveGame,
   type GameSetup,
   type OpponentLevel,
   type RestoredGame,
+  type SaveStatus,
 } from './saves.ts';
 import { freshEntropy } from './seeds.ts';
 import type { Speed } from './settings.ts';
@@ -75,7 +77,8 @@ export interface GameSnapshot {
   tradeReasons: readonly (TradeReason | null)[];
   /** Problems worth telling the player about; empty in a healthy game. */
   problems: readonly string[];
-  saveFailed: boolean;
+  /** Whether the last position is safe. */
+  saveStatus: SaveStatus;
 }
 
 /** How long each computer move stays on screen at least before the next, in milliseconds. */
@@ -93,8 +96,6 @@ const PAUSE_SCALE: Partial<Record<Action['type'], number>> = {
   endTurn: 0.7,
   passMarket: 0.5,
 };
-
-const PERSONALITY_ORDER: Personality[] = ['expander', 'cityBuilder', 'army', 'balanced'];
 
 /**
  * Hears each move's visible events just before the screen changes, with the view it changes to.
@@ -120,32 +121,51 @@ export class GameController {
   private busyUntil = 0;
   private running = false;
   private disposed = false;
+  private paused = false;
+  private resume: (() => void) | null = null;
+  /** Tells this game from one opened in another tab. */
+  private readonly owner = crypto.randomUUID();
 
   readonly setup: GameSetup;
   private readonly client: BotClient;
+  private readonly makeAdviser: () => BotClient;
+  private adviser: BotClient | null = null;
   /** Shuffled the deck and decided the roll-off. The seed only decides the board. */
   private readonly entropy: number | undefined;
 
-  constructor(setup: GameSetup, client: BotClient, restored?: RestoredGame) {
-    this.setup = setup;
+  /**
+   * Suggestions come from an adviser of their own, so that one nobody waits for any more can't
+   * hold up the computer players.
+   */
+  constructor(
+    setup: GameSetup,
+    client: BotClient,
+    restored?: RestoredGame,
+    makeAdviser: () => BotClient = () => client,
+  ) {
+    // Characters follow from the seed, unless this is a rematch against the same opponents.
+    const shift = seedToState(setup.seed) % PERSONALITY_ORDER.length;
+    const personalities =
+      setup.personalities ??
+      setup.opponents.map((_, i) => PERSONALITY_ORDER[(shift + i) % PERSONALITY_ORDER.length]!);
+    this.setup = { ...setup, personalities };
     this.client = client;
+    this.makeAdviser = makeAdviser;
     this.entropy = restored ? restored.saved.entropy : freshEntropy();
     const start = restored ?? createGame(setup.config, setup.seed, this.entropy);
     this.state = start.state;
     this.events = start.events;
     this.actions = restored ? [...restored.saved.actions] : [];
 
-    // Personalities come from the seed, so a resumed or replayed game has the same characters.
-    const shift = seedToState(setup.seed) % PERSONALITY_ORDER.length;
     const opponents = [
       null,
       ...setup.opponents.map((level, i) => ({
         level,
-        personality: PERSONALITY_ORDER[(shift + i) % PERSONALITY_ORDER.length]!,
+        personality: personalities[i]!,
       })),
     ];
     this.snapshot = {
-      setup,
+      setup: this.setup,
       opponents,
       ...this.visiblePart(),
       waitingFor: null,
@@ -154,10 +174,11 @@ export class GameController {
       suggestion: null,
       tradeReasons: opponents.map(() => null),
       problems: [],
-      saveFailed: false,
+      saveStatus: 'saved',
     };
-    // Saved before the first move too, so that a reload during the roll-off keeps its result.
-    if (!restored) this.snapshot.saveFailed = !saveGame(this.savedGame());
+    // Saved before the first move too, so that a reload keeps the roll-off or an imported game.
+    claimSave(this.owner);
+    this.snapshot.saveStatus = saveGame(this.savedGame(), this.owner);
   }
 
   // For React's useSyncExternalStore, so these are bound.
@@ -183,8 +204,15 @@ export class GameController {
   /** Closes the roll-off and lets play begin. Also starts a resumed game. */
   begin(): void {
     this.update({ introOpen: false });
-    if (this.actions.length === 0) saveGame(this.savedGame());
+    if (this.actions.length === 0)
+      this.update({ saveStatus: saveGame(this.savedGame(), this.owner) });
     void this.runBots();
+  }
+
+  /** Computer players hold still while paused, for example behind an open menu. */
+  setPaused(paused: boolean): void {
+    this.paused = paused;
+    if (!paused) this.resume?.();
   }
 
   /** Cuts the current pause short. */
@@ -252,7 +280,9 @@ export class GameController {
   dispose(): void {
     this.disposed = true;
     this.skip();
+    this.resume?.();
     this.client.dispose();
+    this.adviser?.dispose();
     this.watchers.clear();
     this.eventWatchers.clear();
   }
@@ -267,6 +297,7 @@ export class GameController {
       entropy: this.entropy,
       actions: this.actions,
       opponents: this.setup.opponents,
+      personalities: this.setup.personalities,
       begun: !this.snapshot.introOpen,
     };
   }
@@ -301,9 +332,8 @@ export class GameController {
     this.state = result.state;
     this.events.push(...result.events);
     this.actions.push(action);
-    let saveFailed = false;
-    if (result.state.phase.kind === 'gameOver') clearSavedGame();
-    else saveFailed = !saveGame(this.savedGame());
+    // A finished game stays saved until the next one starts, so that a reload keeps the result.
+    const saveStatus = saveGame(this.savedGame(), this.owner);
     const next = this.visiblePart();
     const visible = getVisibleEvents(result.events, HUMAN);
     const waits = [...this.eventWatchers].map((watcher) => watcher(visible, next.view) ?? 0);
@@ -316,7 +346,7 @@ export class GameController {
       if (id === action.player) return reason;
       return action.type === 'offerTrade' ? null : old;
     });
-    this.update({ ...next, suggestion: null, tradeReasons, saveFailed });
+    this.update({ ...next, suggestion: null, tradeReasons, saveStatus });
     return null;
   }
 
@@ -334,7 +364,9 @@ export class GameController {
     };
     // Tied to the move number, so a resumed game's bots play as they would have.
     const seed = `${this.setup.seed}/${purpose}/${player}/${this.actions.length}`;
-    return this.client.decide(level, input, seed);
+    if (purpose === 'move') return this.client.decide(level, input, seed);
+    this.adviser ??= this.makeAdviser();
+    return this.adviser.decide(level, input, seed);
   }
 
   /** Plays computer moves until the game waits for the human only, or is over. */
@@ -365,6 +397,7 @@ export class GameController {
     const decision = await this.ask(player, level, personality, 'move');
     if (this.disposed) return;
     await this.pause(this.busyUntil - performance.now());
+    if (this.paused) await new Promise<void>((resolve) => (this.resume = resolve));
     if (this.disposed) return;
     // The human can act meanwhile, by discarding or withdrawing an offer. The answer then belongs
     // to an old position, so the loop asks again.

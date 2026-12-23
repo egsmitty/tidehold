@@ -126,7 +126,8 @@ export const MenuSheet = ({
   const [message, setMessage] = useState('');
   const [reportText, setReportText] = useState<string | null>(null);
   const file = useRef<HTMLInputElement>(null);
-  const { view, saveFailed } = controller.getSnapshot();
+  const { view, saveStatus } = controller.getSnapshot();
+  const saveFailed = saveStatus !== 'saved';
   const over = view.phase.kind === 'gameOver';
   const {
     seed,

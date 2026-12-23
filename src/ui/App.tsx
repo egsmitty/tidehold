@@ -136,15 +136,15 @@ export const App = () => {
 
   const open = (setup: GameSetup, restored?: RestoredGame) => {
     controller?.dispose();
-    const next = new GameController(setup, createBotClient(), restored);
+    const next = new GameController(setup, createBotClient(), restored, createBotClient);
     next.setSpeed(settings.speed);
-    setPrevious(setup);
+    setPrevious(next.setup);
     setController(next);
     if (!next.getSnapshot().introOpen) next.begin();
   };
   const resume = (game: RestoredGame) => {
-    const { config, seed, opponents } = game.saved;
-    open({ config, seed, opponents }, game);
+    const { config, seed, opponents, personalities } = game.saved;
+    open({ config, seed, opponents, ...(personalities && { personalities }) }, game);
   };
   const leave = () => {
     controller?.dispose();
