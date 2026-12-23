@@ -25,9 +25,11 @@ study mode can show the breakdown.
 **Counting cards** (`counting.ts`): most cards change hands in public, so a careful player can work
 out most of what others hold. Robberies hide a card, so the counter keeps the possibilities.
 
-**Trading** (`trading.ts`): a bot compares each side's position before and after a deal. It wants a
-gain of its own that clearly exceeds its partner's, refuses to help anyone close to winning, and
-never pays more than the supply would charge.
+**Trading** (`trading.ts`): a bot compares each side's position before and after a deal. When
+answering an offer it wants a gain that clearly exceeds its partner's; when choosing among answers to
+its own offer, a clear gain for itself is enough. It refuses to help anyone close to winning, and won't
+pay more than the supply would charge for a card the supply has. Undoing a trade is worth exactly
+what the trade cost, so a chain of trades can't milk it.
 
 **Medium is held back on purpose.** Its unsoftened version is called `FULL_STRENGTH`. To make Medium
 harder or easier, change `noise` in `position.ts`.

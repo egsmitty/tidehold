@@ -13,8 +13,6 @@ const TRADE_REASON_TEXT: Record<TradeReason, string> = {
   'trade:accept-good-value': 'The cards coming in are worth more than the cards going out.',
   'trade:counter': 'The offer was close, but the price was not right.',
   'trade:decline-close-to-winning': 'The other player is too close to winning to be helped.',
-  'trade:decline-supply-is-better': 'The supply gives a deal that is at least as good.',
-  'trade:decline-helps-them-more': 'The trade would help the other player more.',
   'trade:decline-not-interested': 'The trade does not help, or the cards are not there to give.',
   'trade:offer-for-settlement': 'The missing cards would pay for a settlement.',
   'trade:offer-for-road': 'The missing cards would pay for a road.',

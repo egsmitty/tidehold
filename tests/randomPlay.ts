@@ -109,14 +109,18 @@ export const checkInvariants = (state: GameState) => {
       'two buildings are adjacent',
     );
 
-  if (state.longestRoad !== null) {
-    const lengths = state.players.map((p) => p.roadLength);
-    need(lengths[state.longestRoad] === Math.max(5, ...lengths), 'Longest Road holder');
-  }
-  if (state.largestArmy !== null) {
-    const knights = state.players.map((p) => p.playedDevCards.knight);
-    need(knights[state.largestArmy] === Math.max(3, ...knights), 'Largest Army holder');
-  }
+  const lengths = state.players.map((p) => p.roadLength);
+  const longest = Math.max(...lengths);
+  if (state.longestRoad !== null)
+    need(longest >= 5 && lengths[state.longestRoad] === longest, 'Longest Road holder');
+  else if (longest >= 5)
+    need(lengths.filter((n) => n === longest).length > 1, 'Longest Road was not awarded');
+
+  const knights = state.players.map((p) => p.playedDevCards.knight);
+  const most = Math.max(...knights);
+  if (state.largestArmy !== null)
+    need(most >= 3 && knights[state.largestArmy] === most, 'Largest Army holder');
+  else need(most < 3, 'Largest Army was not awarded');
 };
 
 export const playRandomly = (
@@ -126,7 +130,8 @@ export const playRandomly = (
   visit: (state: GameState, action: Action, events: GameEvent[]) => void,
   entropy?: number,
 ) => {
-  const rng: Rng = { state: seedToState(`${seed}/play`) };
+  // Not the engine's own seed, or our choices would follow the shuffled deck.
+  const rng: Rng = { state: seedToState(`${seed}/choices`) };
   const { state: start, events } = createGame(config, seed, entropy);
   let state = start;
   const actions: Action[] = [];

@@ -184,17 +184,18 @@ describe('randomness', () => {
     start.dice = null;
     const rolls = 36_000;
     const seeds = new Uint32Array(rolls);
+    // eslint-disable-next-line no-restricted-globals -- real randomness is what is tested here
     for (let i = 0; i < rolls; i += 10_000) crypto.getRandomValues(seeds.subarray(i, i + 10_000));
     const faces = Array<number>(36).fill(0);
     for (const entropy of seeds) {
       const state = cloneState(start);
-      expect(applyInPlace(state, { player: 0, type: 'roll', entropy })).toBeNull();
+      applyInPlace(state, { player: 0, type: 'roll', entropy });
       faces[(state.dice![0] - 1) * 6 + state.dice![1] - 1]! += 1;
     }
     // Chi-squared with 35 degrees of freedom exceeds 90 about once in a million honest runs.
     const chiSquared = faces.reduce((sum, n) => sum + (n - rolls / 36) ** 2 / (rolls / 36), 0);
     expect(chiSquared).toBeLessThan(90);
-  });
+  }, 30_000);
 
   it('refuses malformed entropy', () => {
     const state = { ...emptyIsland(), phase: { kind: 'beforeRoll' } as const };

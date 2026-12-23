@@ -40,15 +40,15 @@ const BUILD_NOW = { city: 2.5, settlement: 2.5, road: 0.3, card: 0.5 };
 /** We are less sure what a deal unlocks for others than what it unlocks for us. */
 const OTHERS_SHARE = 0.5;
 
-/** Why a trade decision was made; the first label of its explanation. Safe to show anyone. */
+/**
+ * Why a trade decision was made; the first label of its explanation. Safe to show anyone, so there
+ * is only one way to say "no": anything more exact would tell whether we hold the cards.
+ */
 export const TRADE_REASONS = [
   'trade:accept-unlocks-build',
   'trade:accept-good-value',
   'trade:counter',
   'trade:decline-close-to-winning',
-  'trade:decline-supply-is-better',
-  'trade:decline-helps-them-more',
-  // Also covers not holding the cards, which nobody else may know.
   'trade:decline-not-interested',
   'trade:offer-for-settlement',
   'trade:offer-for-road',
@@ -128,7 +128,7 @@ const unlockedBuild = (before: ResourceCounts, after: ResourceCounts, plan: Hand
   completedBuild(before, after, plan) ?? reachedBuild(before, after, plan, 1);
 
 /** Judges swaps from either side of the table, remembering each player's situation. */
-class Appraiser {
+export class Appraiser {
   private readonly position: Position;
   private readonly known = new Map<PlayerId, { plan: HandPlan; before: number; worth: number[] }>();
 
@@ -170,7 +170,11 @@ class Appraiser {
     return gain;
   }
 
-  /** The gain plus a premium when the cards complete a build. */
+  /**
+   * The gain, plus a premium when the cards complete a build and minus the same when they break one
+   * up. Without the second half, two trades that undo each other could both look good, and a person
+   * could milk a bot for cards.
+   */
   private benefit(
     player: PlayerId,
     gives: ResourceCounts,
@@ -178,8 +182,11 @@ class Appraiser {
     premium: number,
   ): number {
     const { hand } = this.position.state.players[player]!;
-    const build = completedBuild(hand, swapped(hand, gives, gets), this.plan(player));
-    return this.gain(player, gives, gets) + (build ? premium * BUILD_NOW[build] : 0);
+    const after = swapped(hand, gives, gets);
+    const won = completedBuild(hand, after, this.plan(player));
+    const lost = completedBuild(after, hand, this.plan(player));
+    const builds = (won ? BUILD_NOW[won] : 0) - (lost ? BUILD_NOW[lost] : 0);
+    return this.gain(player, gives, gets) + premium * builds;
   }
 
   /** What a swap is worth to the player making it. */
@@ -268,11 +275,7 @@ export const respond = (position: Position): TradeDecision<TradeResponse> => {
     if (counter) return counter;
   }
 
-  if (!canAccept || mine <= 0) return decide({ kind: 'decline' }, 'trade:decline-not-interested');
-  return decide(
-    { kind: 'decline' },
-    supplyIsBetter ? 'trade:decline-supply-is-better' : 'trade:decline-helps-them-more',
-  );
+  return decide({ kind: 'decline' }, 'trade:decline-not-interested');
 };
 
 /** Of the deals good enough for us, the one the offerer is most likely to take. */

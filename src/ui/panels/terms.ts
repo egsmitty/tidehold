@@ -57,7 +57,7 @@ const PASSING: Record<Personality, string> = {
 const AGREEING: Record<Personality, string> = {
   balanced: 'Fair enough. Deal.',
   expander: 'Deal. Onward!',
-  cityBuilder: 'Good. That will build something.',
+  cityBuilder: 'Good. We both gain by it.',
   army: 'Agreed. Hand them over.',
 };
 const COUNTERING: Record<Personality, string> = {
@@ -74,18 +74,12 @@ const PRICING: Record<Personality, string> = {
   army: 'Pay up and it is yours.',
 };
 
-/** The bot's own reason, in its own words. These labels never depend on a secret. */
-const REASONS: Partial<Record<TradeReason, string>> = {
-  'trade:accept-unlocks-build': 'Deal. That lets me build.',
-  'trade:accept-good-value': 'Deal. A fair swap.',
-  'trade:decline-close-to-winning': 'You are too close to winning. No help from me.',
-  'trade:decline-supply-is-better': 'The supply gives me a better price.',
-  'trade:decline-helps-them-more': 'That helps you more than me.',
-};
+const TOO_CLOSE = 'You are too close to winning. No help from me.';
 
 /**
- * What a computer player says with its answer. It comes from its own stated reason, or else from
- * what everyone can see, so a remark never gives away a hand. Otherwise a "no" stays vague.
+ * What a computer player says with its answer. Every remark follows from things everyone can see,
+ * never from the cards behind the answer: a bot that lacks the cards and one that only wants to
+ * keep them sound the same.
  */
 export const remarkFor = (
   response: TradeResponse,
@@ -94,16 +88,16 @@ export const remarkFor = (
   terms: TradeTerms,
 ): string => {
   const { personality } = opponents[player]!;
+  if (response.kind === 'accept') return AGREEING[personality];
   if (response.kind === 'counter')
     return (isOpenRequest(terms) ? PRICING : COUNTERING)[personality];
   const reason = tradeReasons[player];
-  const stated = reason && REASONS[reason];
-  if (stated) return stated;
-  if (response.kind === 'accept') return AGREEING[personality];
+  if (reason === 'trade:decline-close-to-winning') return TOO_CLOSE;
   if (view.players[player]!.handCount < countCards(terms.want))
     return 'I do not even hold that many cards.';
+  // Without a stated reason, as in a resumed game, the points on the table speak for themselves.
   if (!reason && view.players[HUMAN]!.visiblePoints >= view.config.targetPoints - 2)
-    return REASONS['trade:decline-close-to-winning']!;
+    return TOO_CLOSE;
   return PASSING[personality];
 };
 

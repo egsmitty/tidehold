@@ -35,6 +35,8 @@ interface Matchup {
   target: string;
   /** Games in quick mode: fewer where decisions are slow, so that it takes about a minute. */
   quickGames: number;
+  /** Not one of the spec's four; runs only when asked for by name. */
+  extra?: true;
 }
 
 const MATCHUPS: Matchup[] = [
@@ -66,6 +68,22 @@ const MATCHUPS: Matchup[] = [
     target: 'at most 20%',
     quickGames: 200,
   },
+  {
+    name: 'advisor-heuristic',
+    single: 'advisor',
+    others: 'heuristic',
+    target: 'above 25%: searching helps',
+    quickGames: 40,
+    extra: true,
+  },
+  {
+    name: 'medium-hard',
+    single: 'medium',
+    others: 'hard',
+    target: 'enough to have a chance',
+    quickGames: 40,
+    extra: true,
+  },
 ];
 
 const FULL_GAMES = 1000;
@@ -73,7 +91,9 @@ const TURN_CAP = 2000;
 const SEATS = 4;
 
 if (values.quick && values.full) throw new Error('Choose --quick or --full, not both');
-const matchups = MATCHUPS.filter(({ name }) => !values.only || name === values.only);
+const matchups = MATCHUPS.filter(({ name, extra }) =>
+  values.only ? name === values.only : !extra,
+);
 if (matchups.length === 0) {
   throw new Error(`--only must be one of: ${MATCHUPS.map(({ name }) => name).join(', ')}`);
 }

@@ -97,10 +97,14 @@ export const findViolations = (state: GameState): string[] => {
     expect(!(buildings[a] && buildings[b]), `buildings at ${a} and ${b} are adjacent`),
   );
 
-  /** An award is one field, so it can't have two holders; the holder must deserve it, though. */
+  /** The holder must deserve an award, and nobody may be left waiting for one they have earned. */
   const checkAward = (name: string, holder: PlayerId | null, scores: number[], least: number) => {
     const best = Math.max(...scores);
-    if (holder === null) return;
+    if (holder === null) {
+      const leaders = scores.filter((score) => score === best).length;
+      expect(best < least || leaders > 1, `nobody holds ${name}, but one player has ${best}`);
+      return;
+    }
     const score = scores[holder]!;
     expect(score >= least, `player ${holder} holds ${name} with only ${score}`);
     expect(score === best, `player ${holder} holds ${name} with ${score}, but someone has ${best}`);

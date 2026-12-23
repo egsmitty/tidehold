@@ -27,6 +27,8 @@ export const createBot = (level: BotLevel, options: { weights?: Weights } = {}):
       return createHeuristicBot({ ...MEDIUM, ...tuned });
     case 'hard':
       return withLapses(createBot('advisor', options), createBot('medium', options));
+    case 'heuristic':
+      return createHeuristicBot({ ...FULL_STRENGTH, ...tuned });
     case 'advisor':
       return createSearchBot({ ...FULL_STRENGTH, ...tuned });
   }

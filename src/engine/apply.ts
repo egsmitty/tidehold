@@ -81,23 +81,25 @@ const produce = (state: GameState, number: number, log: Log) => {
   log?.push({ type: 'produced', gains, short });
 };
 
-const rollDice = (state: GameState, log: Log): [number, number] => {
+const rollDice = (state: GameState): { dice: [number, number]; reshuffled: boolean } => {
   if (!state.config.houseRules.eventDeck)
-    return withRng(state, (rng) => [nextInt(rng, 6) + 1, nextInt(rng, 6) + 1]);
+    return {
+      dice: withRng(state, (rng) => [nextInt(rng, 6) + 1, nextInt(rng, 6) + 1]),
+      reshuffled: false,
+    };
 
   const card = state.eventDeck.pop()!;
-  if (state.eventDeck.length <= EVENT_DECK_RESHUFFLE_AT) {
-    state.eventDeck = withRng(state, newEventDeck);
-    log?.push({ type: 'eventDeckShuffled' });
-  }
-  return [Math.floor(card / 6) + 1, (card % 6) + 1];
+  const reshuffled = state.eventDeck.length <= EVENT_DECK_RESHUFFLE_AT;
+  if (reshuffled) state.eventDeck = withRng(state, newEventDeck);
+  return { dice: [Math.floor(card / 6) + 1, (card % 6) + 1], reshuffled };
 };
 
 const roll = (state: GameState, player: PlayerId, log: Log) => {
-  const dice = rollDice(state, log);
+  const { dice, reshuffled } = rollDice(state);
   const total = dice[0] + dice[1];
   state.dice = dice;
   log?.push({ type: 'rolled', player, dice });
+  if (reshuffled) log?.push({ type: 'eventDeckShuffled' });
 
   if (total === 7) {
     const owed = state.players.map(({ hand }) => {

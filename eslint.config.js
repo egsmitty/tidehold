@@ -30,11 +30,18 @@ const noNode = { regex: '^node:', message: 'Boundary: this code must run in a br
 
 /** Randomness must come from a seeded generator, so that every game can be replayed. */
 const deterministic = {
-  'no-restricted-globals': ['error', 'window', 'document', 'localStorage', 'performance', 'fetch'],
+  'no-restricted-globals': [
+    'error',
+    ...['window', 'document', 'globalThis', 'self', 'localStorage', 'sessionStorage', 'fetch'],
+    ...['performance', 'crypto', 'Date', 'setTimeout', 'setInterval', 'queueMicrotask'],
+  ],
+  'no-restricted-syntax': [
+    'error',
+    { selector: 'ImportExpression', message: 'Dynamic imports would slip past the boundaries.' },
+  ],
   'no-restricted-properties': [
     'error',
     { object: 'Math', property: 'random', message: 'Use the seeded generator.' },
-    { object: 'Date', property: 'now', message: 'Rules and bots must not read the clock.' },
   ],
 };
 

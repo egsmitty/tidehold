@@ -1,5 +1,5 @@
 // Bundles one of the TypeScript commands in this folder, plus the worker its games run in, and
-// starts it: node sim/run.mjs sim|bench|tune [flags]. Node 20 can't run TypeScript directly.
+// starts it: node sim/run.mjs sim|bench|tune|learn [flags]. Node 20 can't run TypeScript directly.
 import { rmSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import process from 'node:process';
@@ -7,7 +7,8 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 import { build } from 'esbuild';
 
 const [command, ...flags] = process.argv.slice(2);
-if (!['sim', 'bench', 'tune'].includes(command)) throw new Error(`Unknown command: ${command}`);
+if (!['sim', 'bench', 'tune', 'learn'].includes(command))
+  throw new Error(`Unknown command: ${command}`);
 
 const folder = dirname(fileURLToPath(import.meta.url));
 // The process id keeps commands that run at the same time out of each other's way.

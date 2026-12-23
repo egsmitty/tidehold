@@ -1,11 +1,14 @@
 import { describe, expect, it } from 'vitest';
 import {
   canAfford,
+  COSTS,
   EDGES,
   getLegalActions,
   getPlayerView,
   getVisibleEvents,
   HEXES,
+  nextInt,
+  RESOURCES,
   VERTICES,
 } from '../engine/index.ts';
 import type {
@@ -18,8 +21,10 @@ import type {
 } from '../engine/index.ts';
 import { cards, emptyIsland, give, pave, place, run, setHex } from '../engine/testkit.ts';
 import { createHeuristicBot } from './heuristic.ts';
-import { FULL_STRENGTH } from './position.ts';
-import type { Profile } from './position.ts';
+import { createCardCounter } from './counting.ts';
+import { FULL_STRENGTH, readPosition } from './position.ts';
+import type { Position, Profile } from './position.ts';
+import { Appraiser } from './trading.ts';
 import type { BotDecision } from './types.ts';
 
 /** A corner touching three hexes, so that it can produce. */
@@ -66,6 +71,19 @@ const ask = (
     rng: { state: 1 },
     budget: { iterations: 0 },
   });
+
+const positionOf = (state: GameState, player: PlayerId): Position =>
+  readPosition(
+    {
+      view: getPlayerView(state, player),
+      history: getVisibleEvents(openHistory(state), player),
+      legal: getLegalActions(state, player),
+      rng: { state: 1 },
+      budget: { iterations: 0 },
+    },
+    FULL_STRENGTH,
+    createCardCounter(),
+  );
 
 /** Player 0 offers; player 1 answers. */
 const answer = (state: GameState, offer: TradeTerms, profile: Partial<Profile> = {}) => {
@@ -137,7 +155,7 @@ describe('answering offers', () => {
     state.board = { ...state.board, harbors: [{ edge, kind: 'sheep' }] };
     expect(answer(state, offer)).toEqual({
       response: { kind: 'decline' },
-      reason: 'trade:decline-supply-is-better',
+      reason: 'trade:decline-not-interested',
     });
   });
 
@@ -150,6 +168,49 @@ describe('answering offers', () => {
       response: { kind: 'decline' },
       reason: 'trade:decline-not-interested',
     });
+  });
+
+  it('gives the same reason for every refusal, whether or not it holds the card', () => {
+    const reasons = new Set<string>();
+    for (const wheat of [0, 1, 2])
+      for (const rock of [0, 1, 3])
+        for (const giving of [{ wood: 1 }, { sheep: 1 }, { brick: 2 }]) {
+          const state = table();
+          give(state, 0, { wood: 1, sheep: 1, brick: 2 });
+          give(state, 1, { wheat, rock });
+          const { response, reason } = answer(state, terms(giving, { rock: 1 }));
+          if (response.kind === 'decline') reasons.add(reason);
+        }
+    expect([...reasons]).toEqual(['trade:decline-not-interested']);
+  });
+
+  /**
+   * If a swap and its exact reverse always cancel out, no chain of trades can look good at every step
+   * and still leave the bot with fewer cards for nothing.
+   */
+  it('cannot be milked: undoing a trade is worth exactly what the trade cost', () => {
+    const rng = { state: 5 };
+    const few = () => cards(Object.fromEntries(RESOURCES.map((r) => [r, nextInt(rng, 5)])));
+    let brokeUpBuilds = 0;
+    for (let i = 0; i < 1500; i++) {
+      const state = table();
+      give(state, 1, few());
+      const before = state.players[1]!.hand;
+      const [gives, gets] = [few(), few()];
+      if (!canAfford(before, gives)) continue;
+      const after = cards(
+        Object.fromEntries(RESOURCES.map((r) => [r, before[r] - gives[r] + gets[r]])),
+      );
+      const judge = (hand: ResourceCounts) => {
+        const now = { ...state, players: state.players.map((p, id) => (id ? { ...p, hand } : p)) };
+        return new Appraiser(positionOf(now, 1));
+      };
+      const there = judge(before).own(1, gives, gets);
+      const back = judge(after).own(1, gets, gives);
+      expect(there + back).toBeCloseTo(0, 6);
+      if (canAfford(before, COSTS.city) && !canAfford(after, COSTS.city)) brokeUpBuilds++;
+    }
+    expect(brokeUpBuilds).toBeGreaterThan(5);
   });
 
   it('counters a near miss with a different, legal deal on the same subject', () => {

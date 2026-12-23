@@ -120,6 +120,12 @@ describe('market day', () => {
   };
   const terms = { give: cards({ wood: 1 }), want: cards({ rock: 1 }) };
 
+  it('starts with whoever rolled and goes round the table', () => {
+    const state = { ...emptyIsland(rules({ marketDay: true })), activePlayer: 2 };
+    const market = run(rigRoll(state, 12), { player: 2, type: 'roll' }).state;
+    expect(market.phase).toEqual({ kind: 'marketDay', queue: [2, 3, 0, 1] });
+  });
+
   it('lets two players who are not active trade, one offer each', () => {
     const market = open();
     expect(market.phase).toEqual({ kind: 'marketDay', queue: [0, 1, 2, 3] });

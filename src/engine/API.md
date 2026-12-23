@@ -26,14 +26,14 @@ pointsOf(state, player): PointBreakdown
 canAfford(hand, cost): boolean; COSTS.road | settlement | city | devCard: ResourceCounts
 emptyCounts(): ResourceCounts; countCards(counts): number; pips(number | null): number
 TERRAIN_RESOURCE: Record<Terrain, Resource | null>
-playReplay(replay): { state; events; states?: never }
+playReplay(replay): { state; events }
 Rng, seedToState, nextFloat, nextInt, shuffle      // rng.ts, seeded generator
 ```
 
 Bots (`src/bots/index.ts`):
 
 ```ts
-type BotLevel = 'random' | 'weightedRandom' | 'easy' | 'medium' | 'hard';
+type BotLevel = 'random' | 'weightedRandom' | 'easy' | 'medium' | 'hard' | 'advisor' | 'heuristic';
 interface BotInput { view: PlayerView; history: GameEvent[] /* visible to this player */;
   legal: Action[]; rng: Rng; budget: { iterations: number; deadline?: () => boolean };
   personality?: Personality }

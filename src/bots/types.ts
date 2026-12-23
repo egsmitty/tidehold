@@ -1,7 +1,11 @@
 import type { Action, GameEvent, PlayerView, Rng } from '../engine/index.ts';
 
-/** `advisor` is Hard without its lapses. It gives the human suggestions and is no opponent. */
-export type BotLevel = 'random' | 'weightedRandom' | 'easy' | 'medium' | 'hard' | 'advisor';
+/**
+ * The game offers easy, medium and hard. `advisor` is Hard without its lapses and gives the human
+ * suggestions; `heuristic` is the same without search, to measure what searching adds.
+ */
+export type BotLevel =
+  'random' | 'weightedRandom' | 'easy' | 'medium' | 'hard' | 'advisor' | 'heuristic';
 export type Personality = 'expander' | 'cityBuilder' | 'army' | 'balanced';
 
 /** Everything a bot is ever told. The full game state is deliberately not here. */

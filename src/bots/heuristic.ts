@@ -106,10 +106,13 @@ const choose = (position: Position): Choice => {
   }
 };
 
-/** The breakdown of the position our action leads to, as far as we can foresee it. */
+/** What these bring is luck, or somebody else's business, so there is nothing yet to explain. */
+const UNFORESEEABLE: Action['type'][] = ['roll', 'buyDevCard', 'steal', 'endTurn'];
+
+/** The breakdown of the position our action leads to, or of this one if that can't be foreseen. */
 export const explainAction = ({ state, me, weights }: Position, action: Action) => {
-  const result = applyAction(state, action);
-  return explain(result.ok && action.type !== 'endTurn' ? result.state : state, me, weights);
+  const result = UNFORESEEABLE.includes(action.type) ? null : applyAction(state, action);
+  return explain(result?.ok ? result.state : state, me, weights);
 };
 
 /** A bot that judges moves with the hand-built evaluation. The profile sets how well. */

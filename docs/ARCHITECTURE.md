@@ -65,7 +65,8 @@ out, so their results can be repeated.
 ## Secrets
 
 `getPlayerView` and `getVisibleEvents` are the only ways out of the engine for anything that a
-player sees. Bots and screens never receive the full state. One test swaps around everything a
+player sees. Bots and screens never receive the full state. (The search may build full states of its own, by
+guessing what it can't see.) One test swaps around everything a
 player can't see and checks that their view does not change; another checks that bots still make the
 same decision.
 
