@@ -45,6 +45,27 @@ describe('the trade window and the hand', () => {
     for (const reason of TRADE_REASONS) expect(show(reason)).toBe(show(null));
   });
 
+  it('pushes no answer when the trade would cost you a building', () => {
+    const show = (hand: ResourceCounts) => {
+      const snapshot = snapshotWith([null, null, null]);
+      const own = { ...snapshot.view.own, hand };
+      return renderToStaticMarkup(
+        <Incoming
+          snapshot={{ ...snapshot, view: { ...snapshot.view, own } }}
+          controller={{ whyNot: () => null } as unknown as GameController}
+          act={nothing}
+          terms={{ iGive: cards({ wood: 1 }), iGet: cards({ rock: 1 }) }}
+          offerer={1}
+          onCounter={nothing}
+        />,
+      );
+    };
+    expect(show(cards({ wood: 2, brick: 1 }))).toContain('button-primary');
+    const costly = show(cards({ wood: 1, brick: 1 }));
+    expect(costly).toContain('You could no longer pay for a road.');
+    expect(costly).not.toContain('button-primary');
+  });
+
   it('never counts below zero while a card is still on its way to the hand', () => {
     const snapshot = snapshotWith([null, null, null]);
     const arrived = cards({ brick: 1 });

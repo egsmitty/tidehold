@@ -290,10 +290,19 @@ test('a counteroffer reaches the bot with the terms on screen, and is answered',
 
 // BUG: `.log ol` scrolls but is not positioned, so the hidden words in its lines (`.sr-only` in
 // Phrase.tsx) stretch the page instead. The longer the log, the further the table scrolls away.
-test.fail('the page itself never scrolls, however long the log', async ({ page }) => {
+test('the page itself never scrolls, however long the log', async ({ page }) => {
   await openWith(page, savedPositions().richTurn, 'instant');
   await resume(page);
   await expect(tray(page, 'End turn')).toBeVisible();
   const spare = await page.evaluate(() => document.documentElement.scrollHeight - innerHeight);
   expect(spare).toBeLessThanOrEqual(0);
+});
+
+test('End turn listens at once when nothing was rolled just before', async ({ page }) => {
+  await openWith(page, savedPositions().richTurn, 'instant');
+  await resume(page);
+  await expect(tray(page, 'End turn')).toBeEnabled();
+  const before = await savedMoves(page);
+  await page.keyboard.press('e');
+  await expect.poll(() => savedMoves(page), { timeout: 400 }).toBeGreaterThan(before);
 });

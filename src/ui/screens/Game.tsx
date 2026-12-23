@@ -175,15 +175,21 @@ export const Game = ({
     finishAnimations();
   };
 
-  const roll = () => act({ player: HUMAN, type: 'roll' });
+  const justRolled = useRef(false);
+  const roll = () => {
+    justRolled.current = true;
+    act({ player: HUMAN, type: 'roll' });
+  };
   // End turn appears where Roll was. A second click or key press meant for Roll must not end the turn.
   const canEnd = reasons.endTurn === null;
   const canEndSince = useRef(0);
   useEffect(() => {
-    if (canEnd) canEndSince.current = performance.now();
+    if (!canEnd || !justRolled.current) return;
+    justRolled.current = false;
+    canEndSince.current = performance.now();
   }, [canEnd]);
   const endTurn = () => {
-    if (performance.now() - canEndSince.current < ROLL_GUARD_MS) return;
+    if (justRolled.current || performance.now() - canEndSince.current < ROLL_GUARD_MS) return;
     act({ player: HUMAN, type: 'endTurn' });
   };
   // A double click buys one card, not two: the next has to wait until this one has been shown.

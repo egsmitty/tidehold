@@ -339,6 +339,11 @@ export const BoardEditor = ({
               with Harvest.
             </p>
           )}
+          {missing.length >= 3 && !problem && (
+            <p className="notice">
+              With so little variety, the supply can run dry and a game here may never end.
+            </p>
+          )}
           {!problem && unusual.length > 0 && (
             <details className="unusual">
               <summary>

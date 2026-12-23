@@ -183,4 +183,18 @@ describe('guesses and playouts', () => {
       playOut(guess, guess.turn + 12);
     });
   }, 60_000);
+
+  it('know which results are still in the event deck', () => {
+    const rng: Rng = { state: 5 };
+    const sorted = (cards: number[]) => [...cards].sort((x, y) => x - y);
+    const houseRules = { friendlyRobber: false, eventDeck: true, marketDay: false };
+    const sizes = new Set<number>();
+    playHard({ houseRules }, 'deck', 2, 90, (state, input) => {
+      sizes.add(state.eventDeck.length);
+      const position = readPosition(input, FULL_STRENGTH, createCardCounter());
+      expect(sorted(guessState(position, rng).eventDeck)).toEqual(sorted(state.eventDeck));
+    });
+    // Far enough for at least one reshuffle.
+    expect(sizes.size).toBeGreaterThan(15);
+  }, 60_000);
 });

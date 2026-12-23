@@ -29,7 +29,7 @@ const CARD_KEYS: Partial<Record<DevCard, string>> = {
 };
 /** Cards in a stack lie this far apart, in pixels, until there are too many to fit. */
 const CARD_STEP = 11;
-const STACK_WIDTH = 30;
+const STACK_WIDTH = 26;
 const MOST_IN_STACK = 9;
 /** What the supply asks from someone without a harbor. */
 const NO_HARBOR_RATE = 4;

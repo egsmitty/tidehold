@@ -57,7 +57,9 @@ export const promptFor = (
     case 'discarding':
       return 'Choose which cards to discard.';
     case 'movingRobber':
-      return 'Move the robber to another hex.';
+      return view.config.houseRules.friendlyRobber
+        ? 'Move the robber. It leaves players with 2 or fewer visible points alone.'
+        : 'Move the robber to another hex.';
     case 'stealing':
       return 'Choose who to steal from.';
     case 'roadBuilding':

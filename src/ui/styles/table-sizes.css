@@ -207,6 +207,15 @@
     transform: none;
   }
 
+  .card-face {
+    padding-block: var(--space-2);
+  }
+
+  .card-face > svg {
+    width: 88px;
+    height: 88px;
+  }
+
   .supply {
     align-self: start;
     width: 218px;
@@ -240,22 +249,25 @@
 
   /* Room for five kinds side by side, each as wide as its name. */
   .dev-row {
-    gap: 4px;
+    gap: 2px;
   }
 
   .dev-row > .tip-anchor {
     flex: 1 1 auto;
+    min-width: min-content;
     max-width: 88px;
   }
 
   .dev-card {
     gap: 1px;
-    padding: 1px;
+    padding: 1px 0;
     border-width: 2px;
+    font-size: 0.75rem;
   }
 
   .dev-card svg {
-    height: 30px;
+    width: 32px;
+    height: 28px;
   }
 
   .hand,
@@ -338,6 +350,10 @@
     gap: 6px;
     padding: 0 22px 0 4px;
     font-size: 1rem;
+  }
+
+  .action-main.is-roll svg {
+    display: none;
   }
 
   .trade-icon {

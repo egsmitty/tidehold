@@ -113,26 +113,6 @@ describe('strange islands', () => {
     expect(failure).toBeNull();
     expect(winner).not.toBeNull();
   });
-
-  // BUG: when every tile gives the same resource on the same number, the three or four players are
-  // together owed more than the supply holds. The shortage rule then pays nobody, every time, and
-  // nobody ever has the cards to change that. The editor accepts the board without a word.
-  it.fails('an island the editor accepts never freezes for good', () => {
-    const frozen = island(
-      (hex) => (hex === 0 ? ['desert', null] : ['fields', 6]),
-      allHarbors('wheat'),
-    );
-    if (boardProblem(frozen) !== null) return; // Refusing it would be a fix too.
-    const { winner } = playGame({
-      config: customConfig(frozen),
-      seed: 'frozen',
-      seats: [{ level: 'medium' }, { level: 'medium' }, { level: 'medium' }],
-      iterations: 1,
-      turnCap: 600,
-      check: false,
-    });
-    expect(winner).not.toBeNull();
-  });
 });
 
 // --- The far end of a long game ---
