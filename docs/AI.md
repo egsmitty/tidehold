@@ -65,9 +65,9 @@ Three things made the difference:
 - **The same horizon.** Ending the turn once looked good only because its playouts ran a turn
   longer. The last turn is now fixed before the move is made, and Hard went from losing nearly
   every game to winning.
-- **Learned judgment.** The weights in `outlook.ts` come from a logistic model fitted to about
-  160,000 positions from 2,400 games between full-strength bots. On 600 games held back it named the
-  eventual winner 56% of the time, against 51% for the hand-made weights. They only work for judging
+- **Learned judgment.** The weights in `outlook.ts` come from `npm run learn`: a logistic model fitted to about
+  160,000 positions from 2,400 games between full-strength bots, some of them erring on purpose. On 600 games held back it named the
+  eventual winner 52% of the time, against 48.5% for the hand-made weights. They only work for judging
   a playout. Used to choose moves directly they win just 14%, because they describe what winners
   have rather than what to do next.
 
@@ -83,16 +83,16 @@ stops after about 1.2 seconds on a slow computer.
 | ----------------------------------- | -------- | ------------- | ------------ |
 | Medium against three Random         | 100.0%   | 99.6 to 100.0 | at least 95% |
 | Medium against three WeightedRandom | 99.8%    | 99.3 to 99.9  | at least 85% |
-| Hard against three Medium           | 38.7%    | 35.7 to 41.8  | at least 35% |
-| Easy against three Medium           | 10.9%    | 9.1 to 13.0   | at most 20%  |
+| Hard against three Medium           | 40.1%    | 37.1 to 43.2  | at least 35% |
+| Easy against three Medium           | 10.7%    | 8.9 to 12.8   | at most 20%  |
 
 **Both opponents are softened**, so that a person can compete. Medium was softened after the targets
 were set, which makes Hard's target easier to reach. The search itself was therefore also tested at
-full strength: the advisor won **35.3%** (±4.7, 400 games on boards never used in development)
-against three full-strength heuristic bots, where 25% is even.
+full strength: the advisor won **34.7%** (31.0 to 38.6, 600 games) against three full-strength bots
+that don't search, where 25% is even (`npm run bench -- --full --only advisor-heuristic --games 600`).
 
-From the other side of the table, a Medium-strength player beat three Hard opponents in 15% of games
-(±5.5, 160 games). `HARD_LAPSES` in `src/bots/index.ts` is the dial: 0 never lapses, 1 is Medium.
+From the other side of the table, a Medium bot beat three Hard opponents in 13.8% of games
+(10.7 to 17.5, `--only medium-hard --games 400`). `HARD_LAPSES` in `src/bots/index.ts` is the dial: 0 never lapses, 1 is Medium.
 
 ## Limits
 
