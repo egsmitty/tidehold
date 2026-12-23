@@ -1,11 +1,16 @@
 import { renderToStaticMarkup } from 'react-dom/server';
 import { expect, it } from 'vitest';
-import type { PointBreakdown } from '../../engine/types.ts';
+import type { GameEvent, PointBreakdown } from '../../engine/types.ts';
 import type { GameSnapshot } from '../game/controller.ts';
 import { Victory } from './Victory.tsx';
 
 /** The text of the result when these players finish with these points and unplayed cards. */
-const result = (totals: number[], devCounts: number[], winner: number): string => {
+const result = (
+  totals: number[],
+  devCounts: number[],
+  winner: number,
+  before: GameEvent[] = [],
+): string => {
   const points = totals.map((total): PointBreakdown => ({
     settlements: total,
     cities: 0,
@@ -16,7 +21,7 @@ const result = (totals: number[], devCounts: number[], winner: number): string =
   }));
   const snapshot = {
     setup: { seed: 'cove' },
-    events: [{ type: 'gameWon', winner, points }],
+    events: [...before, { type: 'gameWon', winner, points }],
     view: {
       config: { boardType: 'classic', playerCount: totals.length },
       players: devCounts.map((devCount) => ({ devCount })),
@@ -49,4 +54,14 @@ it('shows a tie as a tie, whoever sits first', () => {
   expect(tie.match(/Tied 2nd/g)).toHaveLength(2);
   expect(tie).toContain('4th Ines');
   expect(tie).not.toContain('at least');
+});
+
+it('remembers a good moment of a lost game, and only of a lost one', () => {
+  const road: GameEvent[] = [
+    { type: 'turnStarted', player: 0, turn: 30 },
+    { type: 'longestRoadChanged', holder: 0 },
+  ];
+  const moment = 'Your best moment: taking Longest Road on turn 30.';
+  expect(result([6, 10], [0, 0], 1, road)).toContain(moment);
+  expect(result([10, 6], [0, 0], 0, road)).not.toContain('best moment');
 });

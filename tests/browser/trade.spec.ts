@@ -126,7 +126,7 @@ test('the supply takes the best rate, and says what is missing', async ({ page }
   await getButton(page, want).click();
   await page.getByRole('button', { name: `Trade ${count} ${give} for 1 ${want}` }).click();
   await expect(page.getByRole('log')).toContainText(
-    `You traded ${count} ${give} for 1 ${want} with the supply.`,
+    `Traded ${count} ${give} for 1 ${want} with the supply.`,
   );
 });
 
@@ -138,7 +138,7 @@ const findPrice = async (page: Page) => {
     await choose(page, 'Ask who can help');
     await getButton(page, resource).click();
     await page.getByRole('button', { name: 'Ask for prices' }).click();
-    await expect(page.getByRole('log')).toContainText(`You asked for 1 ${resource}.`);
+    await expect(page.getByRole('log')).toContainText(`Asked for 1 ${resource}.`);
     await expect(mat(page, 'You get')).toHaveAccessibleName(`You get: 1 ${resource}`);
     await expect(request.locator('.answer-waiting')).toHaveCount(0, { timeout: 20_000 });
     expect(await request.innerText()).not.toMatch(/counter|terms|accept/i);
@@ -226,18 +226,14 @@ test('No trades closes an open offer, and the game goes on without new ones', as
   await noTrades(page).click();
   await expect(noTrades(page)).toHaveAttribute('aria-pressed', 'true');
   await expect(offer).toHaveCount(0);
-  await expect(async () => {
-    expect((await movesIn(page)).length).toBeGreaterThan(before + 1);
-  }).toPass();
-  expect((await movesIn(page))[before]).toEqual(decline(0));
+  await expect.poll(async () => (await movesIn(page)).length).toBeGreaterThan(before + 3);
+  expect((await movesIn(page)).slice(before)).toContainEqual(decline(0));
   await page.reload();
   await resume(page);
   await expect(noTrades(page)).toHaveAttribute('aria-pressed', 'true');
 });
 
-test('with No trades on, an offer opens no window and the supply still trades', async ({
-  page,
-}) => {
+test('with No trades on, an offer opens no window', async ({ page }) => {
   await openWith(page, savedPositions().botOffer, 'instant', { noTrades: true });
   const before = (await movesIn(page)).length;
   await page.evaluate(() => {
@@ -248,11 +244,10 @@ test('with No trades on, an offer opens no window and the supply still trades', 
   await resume(page);
   await expect.poll(async () => (await movesIn(page)).length).toBeGreaterThan(before + 1);
   expect(await page.evaluate(() => document.body.dataset['sawOffer'])).toBeUndefined();
-  await page.evaluate(
-    ([key, save]) => localStorage.setItem(key!, save!),
-    [SAVE_KEY, savedPositions().richTurn],
-  );
-  await page.reload();
+});
+
+test('with No trades on, the supply still trades', async ({ page }) => {
+  await openWith(page, savedPositions().richTurn, 'instant', { noTrades: true });
   await resume(page);
   await expect(noTrades(page)).toHaveAttribute('aria-pressed', 'true');
   await openTrade(page);

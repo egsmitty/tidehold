@@ -751,6 +751,12 @@
     0 -6px 20px rgb(0 0 0 / 0.5);
 }
 
+.discard-bar .tip {
+  right: 0;
+  left: auto;
+  transform: none;
+}
+
 .discard-bar h2 {
   font-size: 1.35rem;
   white-space: nowrap;

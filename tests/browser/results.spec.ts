@@ -266,12 +266,12 @@ test('any key skips the plank, and a finished game opens without one', async ({ 
   await expect(page.locator('.win-plank')).toHaveCount(0);
 });
 
-test('a lost game has no confetti, but remembers a good moment', async ({ page }) => {
+test('a lost game has no confetti', async ({ page }) => {
   await openWith(
     page,
     finishedGame('classic', (winner) => winner !== 0),
   );
   await button(page, 'See the last result').click();
-  await expect(page.locator('.victory-head')).toContainText(/Your best moment: .+\./);
+  await expect(page.locator('.victory-head')).toContainText('You came');
   await expect(page.locator('.confetti')).toHaveCount(0);
 });

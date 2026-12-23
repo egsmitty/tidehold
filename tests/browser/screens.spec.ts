@@ -174,6 +174,8 @@ test('the menu holds everything, by mouse and by keyboard', async ({ page }) => 
   const chosen = menu.getByRole('tab', { selected: true });
   await expect(chosen).toHaveText('Settings');
   await expect(chosen).toBeFocused();
+  // It grows a little as it opens.
+  await menu.evaluate((window) => Promise.all(window.getAnimations().map((a) => a.finished)));
   const size = await menu.boundingBox();
   for (const [name, sign] of [
     ['Rules', 'Your turn'],
