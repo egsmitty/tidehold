@@ -17,7 +17,7 @@ import type {
 } from '../engine/index.ts';
 import { cards, emptyIsland, give, pave, place, run, setHex } from '../engine/testkit.ts';
 import { createHeuristicBot } from './heuristic.ts';
-import { MEDIUM } from './position.ts';
+import { FULL_STRENGTH } from './position.ts';
 import type { Profile } from './position.ts';
 import type { BotDecision } from './types.ts';
 
@@ -58,7 +58,7 @@ const ask = (
   history: GameEvent[],
   profile: Partial<Profile> = {},
 ): BotDecision =>
-  createHeuristicBot({ ...MEDIUM, counterChance: 0, ...profile }).decide({
+  createHeuristicBot({ ...FULL_STRENGTH, counterChance: 0, ...profile }).decide({
     view: getPlayerView(state, player),
     history: getVisibleEvents(history, player),
     legal: getLegalActions(state, player),

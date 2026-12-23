@@ -57,7 +57,7 @@ const MATCHUPS: Matchup[] = [
     single: 'hard',
     others: 'medium',
     target: 'at least 35%, interval above 25%',
-    quickGames: 100,
+    quickGames: 40,
   },
   {
     name: 'easy-medium',
@@ -71,7 +71,8 @@ const MATCHUPS: Matchup[] = [
 const FULL_GAMES = 1000;
 const TURN_CAP = 2000;
 const SEATS = 4;
-const DEFAULT_ITERATIONS = 100;
+/** Enough for Hard to show its strength, and few enough that 1,000 games take well under an hour. */
+const DEFAULT_ITERATIONS = 300;
 
 if (values.quick && values.full) throw new Error('Choose --quick or --full, not both');
 const matchups = MATCHUPS.filter(({ name }) => !values.only || name === values.only);

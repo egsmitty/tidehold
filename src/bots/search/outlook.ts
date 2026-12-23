@@ -1,35 +1,35 @@
 import type { Weights } from '../weights.ts';
 
 /**
- * Weights that predict who wins, learned from 2,000 games between Medium bots (see docs/AI.md).
+ * Weights that predict who wins, learned from 2,400 games between full-strength heuristic bots (see docs/AI.md).
  *
  * They judge where a playout ends up. They are no good for choosing moves directly: they say what
  * winners tend to have, not what is worth doing next. Ten units are one step on the log-odds scale.
  */
 export const OUTLOOK: Weights = {
-  points: [2.773, 7.224, 8.795],
-  woodPips: [0.634, 0.49, 0.415],
-  brickPips: [0.652, 0.504, 0.479],
-  sheepPips: [0.458, 0.621, 0.347],
-  wheatPips: [1.055, 0.683, 0.438],
-  rockPips: [0.983, 0.556, 0.478],
-  scarcity: [0.236, 0.297, 0.144],
-  blockedPips: [-0.163, -0.148, -0.094],
-  resourceVariety: [7.362, 2.793, 3.268],
-  numberVariety: [0.428, 1.751, 0.212],
-  harbor: [0.173, 0.201, 0.154],
-  openSpots: [1.149, 0.649, 0.504],
-  settlementReady: [5.219, 3.239, 3.686],
-  cityReady: [6.883, 3.127, 8.85],
-  devCardReady: [1.273, 3.028, -0.026],
-  handCards: [0.448, 0.407, 0.874],
-  overSeven: [-0.485, 0.238, -0.076],
-  roadProgress: [3.424, 5.796, 5.182],
-  roadLead: [-5.533, -3.451, 0.794],
-  armyProgress: [13.95, 10.059, 10.661],
-  armyLead: [-4.387, -4.673, -1.948],
-  knightsHeld: [3.418, 6.434, 3.813],
-  otherCardsHeld: [6.286, 7.369, 4.102],
-  opponentPips: [-0.024, 0.032, 0.034],
-  opponentPoints: [0.441, 3.378, 2.26],
+  points: [5.102, 7.85, 9.976],
+  woodPips: [0.135, 0.541, 0.482],
+  brickPips: [0.243, 0.531, 0.406],
+  sheepPips: [0.324, 0.538, 0.451],
+  wheatPips: [0.778, 0.532, 0.458],
+  rockPips: [0.569, 0.477, 0.455],
+  scarcity: [-0.19, 0.037, 0.095],
+  blockedPips: [-0.322, -0.219, -0.121],
+  resourceVariety: [8.944, 5.845, 0.46],
+  numberVariety: [1.029, 1.422, 0.644],
+  harbor: [0.49, 0.308, 0.287],
+  openSpots: [1.041, 0.898, 0.817],
+  settlementReady: [7.122, 0.92, 5.555],
+  cityReady: [3.699, 5.978, 10.064],
+  devCardReady: [0.607, 2.85, 2.154],
+  handCards: [0.527, 0.468, 0.793],
+  overSeven: [0.105, -0.023, 0.291],
+  roadProgress: [2.925, 3.844, 4.225],
+  roadLead: [-8.699, -2.412, 2.456],
+  armyProgress: [12.125, 11.392, 5.41],
+  armyLead: [-12.287, -3.63, 1.836],
+  knightsHeld: [5.592, 6.845, 4.864],
+  otherCardsHeld: [5.519, 7.835, 4.953],
+  opponentPips: [0.002, 0.084, 0.017],
+  opponentPoints: [0.181, 4.588, 3.002],
 };

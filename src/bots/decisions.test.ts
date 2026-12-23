@@ -12,7 +12,9 @@ import {
 import type { Action, GameEvent, GameState, PlayerId } from '../engine/index.ts';
 import { cards, CONFIG, emptyIsland, give, giveCards, place, setHex } from '../engine/testkit.ts';
 import { evaluate, explain, weightsFor } from './evaluate.ts';
-import { createBot, WEIGHTS } from './index.ts';
+import { createHeuristicBot } from './heuristic.ts';
+import { WEIGHTS } from './index.ts';
+import { FULL_STRENGTH } from './position.ts';
 import type { Personality } from './index.ts';
 
 /** What Medium does, with a history that reveals every hand to card counters. */
@@ -20,7 +22,7 @@ const decide = (state: GameState, player: PlayerId = 0, personality?: Personalit
   const history: GameEvent[] = [
     { type: 'produced', gains: state.players.map((p) => ({ ...p.hand })), short: [] },
   ];
-  return createBot('medium').decide({
+  return createHeuristicBot(FULL_STRENGTH).decide({
     view: getPlayerView(state, player),
     history,
     legal: getLegalActions(state, player),

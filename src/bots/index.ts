@@ -1,5 +1,5 @@
 import { createHeuristicBot } from './heuristic.ts';
-import { EASY, MEDIUM } from './position.ts';
+import { EASY, FULL_STRENGTH, MEDIUM } from './position.ts';
 import { createSearchBot } from './search/hard.ts';
 import { createRandomBot, createWeightedRandomBot } from './random.ts';
 import type { Bot, BotLevel } from './types.ts';
@@ -25,6 +25,6 @@ export const createBot = (level: BotLevel, options: { weights?: Weights } = {}):
     case 'medium':
       return createHeuristicBot({ ...MEDIUM, ...tuned });
     case 'hard':
-      return createSearchBot({ ...MEDIUM, ...tuned });
+      return createSearchBot({ ...FULL_STRENGTH, ...tuned });
   }
 };

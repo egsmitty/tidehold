@@ -22,7 +22,7 @@ import {
   shuffle,
 } from '../../engine/index.ts';
 import { createCardCounter } from '../counting.ts';
-import { MEDIUM, readPosition } from '../position.ts';
+import { FULL_STRENGTH, readPosition } from '../position.ts';
 import { type BotInput, createBot } from '../index.ts';
 import { guessState } from './guess.ts';
 import { playOut } from './playout.ts';
@@ -143,7 +143,7 @@ describe('guesses and playouts', () => {
   it('fit everything the bot can see, and play on without an illegal move', () => {
     const rng: Rng = { state: 3 };
     playHard({}, 'guess', 6, 60, (_, input) => {
-      const position = readPosition(input, MEDIUM, createCardCounter());
+      const position = readPosition(input, FULL_STRENGTH, createCardCounter());
       const guess = guessState(position, rng);
       const view = getPlayerView(guess, 0);
       expect({ ...view, eventDeckSize: 0 }).toEqual({ ...input.view, eventDeckSize: 0 });

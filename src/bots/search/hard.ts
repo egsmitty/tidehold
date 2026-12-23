@@ -28,7 +28,7 @@ export interface SearchOptions {
 export const SEARCH: SearchOptions = {
   method: 'playouts',
   width: 6,
-  turns: 8,
+  turns: 16,
   openingTurns: 16,
   spread: 10,
   overrule: 1,

@@ -21,7 +21,8 @@ export interface Profile {
   counterChance: number;
 }
 
-export const MEDIUM: Profile = {
+/** The evaluation at its best. Hard starts from this and adds search. */
+export const FULL_STRENGTH: Profile = {
   weights: WEIGHTS,
   countsCards: true,
   noise: 0,
@@ -31,7 +32,13 @@ export const MEDIUM: Profile = {
   counterChance: 0.5,
 };
 
-/** Same judgment, blurred: it forgets cards, misjudges moves and rarely trades. */
+/**
+ * A decent casual player: sound plans, but it misjudges close calls and doesn't count cards.
+ * Deliberately softer than the evaluation allows, so that an ordinary player has a fair game.
+ */
+export const MEDIUM: Profile = { ...FULL_STRENGTH, countsCards: false, noise: 2 };
+
+/** Same judgment, more blurred: it forgets cards, misjudges moves and rarely trades. */
 export const EASY: Profile = {
   weights: WEIGHTS,
   countsCards: false,
