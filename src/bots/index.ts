@@ -1,3 +1,4 @@
+import { nextFloat } from '../engine/index.ts';
 import { createHeuristicBot } from './heuristic.ts';
 import { EASY, FULL_STRENGTH, MEDIUM } from './position.ts';
 import { createSearchBot } from './search/hard.ts';
@@ -25,7 +26,18 @@ export const createBot = (level: BotLevel, options: { weights?: Weights } = {}):
     case 'medium':
       return createHeuristicBot({ ...MEDIUM, ...tuned });
     case 'hard':
+      return withLapses(createBot('advisor', options), createBot('medium', options));
+    case 'advisor':
       return createSearchBot({ ...FULL_STRENGTH, ...tuned });
   }
 };
+
+/** Share of decisions that Hard makes on gut feeling. This is the dial for how tough it is. */
+const HARD_LAPSES = 0.5;
+
+/** A strong player who doesn't think everything through, so that a person can keep up. */
+const withLapses = (careful: Bot, gut: Bot): Bot => ({
+  decide: (input) => (nextFloat(input.rng) < HARD_LAPSES ? gut : careful).decide(input),
+});
+
 export { HARD_ITERATIONS } from './search/hard.ts';

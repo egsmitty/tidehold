@@ -1,6 +1,7 @@
 import type { Action, GameEvent, PlayerView, Rng } from '../engine/index.ts';
 
-export type BotLevel = 'random' | 'weightedRandom' | 'easy' | 'medium' | 'hard';
+/** `advisor` is Hard without its lapses. It gives the human suggestions and is no opponent. */
+export type BotLevel = 'random' | 'weightedRandom' | 'easy' | 'medium' | 'hard' | 'advisor';
 export type Personality = 'expander' | 'cityBuilder' | 'army' | 'balanced';
 
 /** Everything a bot is ever told. The full game state is deliberately not here. */

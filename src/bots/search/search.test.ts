@@ -45,7 +45,7 @@ const playHard = (
 ) => {
   const game = createGame({ ...BASE, ...config }, seed);
   let { state } = game;
-  const seats = state.players.map((_, id) => createBot(id === 0 ? 'hard' : 'weightedRandom'));
+  const seats = state.players.map((_, id) => createBot(id === 0 ? 'advisor' : 'weightedRandom'));
   const rngs = seats.map((_, id) => ({ state: seedToState(`${seed}/${id}`) }));
   const histories: GameEvent[][] = seats.map((_, id) => getVisibleEvents(game.events, id));
   while (state.phase.kind !== 'gameOver' && state.turn < maxTurns) {
@@ -100,7 +100,7 @@ describe('the Hard bot', () => {
     let compared = 0;
     playHard({}, 'secrets', 24, 30, (state, input) => {
       const decide = (from: GameState) =>
-        createBot('hard').decide({
+        createBot('advisor').decide({
           ...input,
           view: getPlayerView(from, 0),
           legal: getLegalActions(from, 0),
@@ -130,7 +130,7 @@ describe('the Hard bot', () => {
     let overruled = 0;
     playHard({}, 'explains', 60, 60, (_, input) => {
       const rng = { state: input.rng.state };
-      const { action, explanation } = createBot('hard').decide({ ...input, rng });
+      const { action, explanation } = createBot('advisor').decide({ ...input, rng });
       const instinct = createHeuristicBot(FULL_STRENGTH).decide({ ...input, rng: { state: 1 } });
       // Trades put their own reasons first, and the search never touches them.
       if (explanation![0]!.label.startsWith('trade:')) return;
@@ -148,13 +148,27 @@ describe('the Hard bot', () => {
       let asked = 0;
       const deadline = () => ++asked > 3;
       const rng = { state: input.rng.state };
-      createBot('hard').decide({ ...input, rng, budget: { iterations: Infinity, deadline } });
+      createBot('advisor').decide({ ...input, rng, budget: { iterations: Infinity, deadline } });
       expect(asked).toBeLessThanOrEqual(4);
       checked++;
     });
     expect(checked).toBeGreaterThan(5);
   }, 60_000);
 });
+
+it('never lets Hard, lapses and all, use what it cannot see', () => {
+  const rng: Rng = { state: 11 };
+  playHard({}, 'lapses', 12, 20, (state, input) => {
+    const decide = (from: GameState) =>
+      createBot('hard').decide({
+        ...input,
+        view: getPlayerView(from, 0),
+        legal: getLegalActions(from, 0),
+        rng: { state: input.rng.state },
+      });
+    expect(decide(redeal(state, 0, rng))).toEqual(decide(state));
+  });
+}, 60_000);
 
 describe('guesses and playouts', () => {
   it('fit everything the bot can see, and play on without an illegal move', () => {

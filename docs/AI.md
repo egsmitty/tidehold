@@ -4,12 +4,13 @@ Every bot gets the same thing a person would: what is visible from its seat, the
 its legal moves. None of them ever see a hidden card, and tests prove it by dealing the hidden cards
 again and checking that the decision stays the same.
 
-| Level                  | How it plays                                                   |
-| ---------------------- | -------------------------------------------------------------- |
-| Random, WeightedRandom | Yardsticks for testing; not offered in the game                |
-| Easy                   | The evaluation below, with a lot of misjudgment                |
-| Medium                 | The same, with less misjudgment. Doesn't count cards           |
-| Hard                   | Counts cards, judges exactly, and plays its best ideas forward |
+| Level                  | How it plays                                                                                                                                           |
+| ---------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Random, WeightedRandom | Yardsticks for testing; not offered in the game                                                                                                        |
+| Easy                   | The evaluation below, with a lot of misjudgment                                                                                                        |
+| Medium                 | The same, with less misjudgment. Doesn't count cards                                                                                                   |
+| Hard                   | Thinks about half its decisions through: counts cards, judges exactly and plays its best ideas forward. Plays the rest on gut feeling, as Medium would |
+| Advisor                | Hard without the lapses. Powers _Suggest a move_; not an opponent                                                                                      |
 
 ## Judging a position
 
@@ -31,7 +32,7 @@ never pays more than the supply would charge.
 **Medium is held back on purpose.** Its unsoftened version is called `FULL_STRENGTH`. To make Medium
 harder or easier, change `noise` in `position.ts`.
 
-## Hard: searching ahead
+## Searching ahead (Advisor, and Hard when it is paying attention)
 
 Two approaches were built and measured. Win rates are against three of the strongest non-searching
 bot at that time, so 25% is an even match.
@@ -83,7 +84,13 @@ stops after about 1.2 seconds on a slow computer.
 | Hard against three Medium           | 56.1%    | 53.0 to 59.1  | at least 35% |
 | Easy against three Medium           | 10.9%    | 9.1 to 13.0   | at most 20%  |
 
-Medium was softened after the targets were set, which makes Hard's easier to reach. HONEST
+**Both opponents are softened**, so that a person can compete. Medium was softened after the targets
+were set, which makes Hard's target easier to reach. The search itself was therefore also tested at
+full strength: the advisor won **35.3%** (±4.7, 400 games on boards never used in development)
+against three full-strength heuristic bots, where 25% is even.
+
+From the other side of the table, a Medium-strength player beat three Hard opponents in 15% of games
+(±5.5, 160 games). `HARD_LAPSES` in `src/bots/index.ts` is the dial: 0 never lapses, 1 is Medium.
 
 ## Limits
 
