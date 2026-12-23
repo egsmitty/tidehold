@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { DEV_CARD_EFFECTS, DEV_CARD_NAMES } from '../../shared/strings.ts';
 import { AwardIcon, CardBack, DevCardIcon, Emblem } from '../art/index.ts';
 import { ResourceCard } from '../components/Cards.tsx';
@@ -160,6 +160,8 @@ const FlyingItem = ({
   onLand: (id: number) => void;
 }) => {
   const element = useRef<HTMLSpanElement>(null);
+  // A flight keeps the speed it set off with.
+  const [speed] = useState(tempo);
   const landed = useRef(onLand);
   useEffect(() => {
     landed.current = onLand;
@@ -174,21 +176,19 @@ const FlyingItem = ({
     }
     const tilt = ((flight.id * 37) % 5) * 7 - 14;
     const animation = element.current!.animate(framesFor(flight, from, to, tilt), {
-      duration: PATH_MS[flight.path] * tempo,
-      delay: flight.start * tempo,
+      duration: PATH_MS[flight.path] * speed,
+      delay: flight.start * speed,
       fill: 'both',
     });
     animation.onfinish = () => landed.current(flight.id);
     return () => animation.cancel();
-    // A flight keeps the speed it set off with.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [flight]);
+  }, [flight, speed]);
 
   return (
     <span
       ref={element}
       className={`flying flying-${flight.item.kind}`}
-      style={{ '--start': `${flight.start * tempo}ms` } as React.CSSProperties}
+      style={{ '--start': `${flight.start * speed}ms` } as React.CSSProperties}
     >
       <ItemFace item={flight.item} />
     </span>

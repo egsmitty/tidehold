@@ -12,7 +12,7 @@ const board = createBoard(
   },
   'x',
 );
-const textOf = (events: GameEvent[]) => describeEvents(events, board).map((line) => line.text);
+const textOf = (events: GameEvent[]) => describeEvents(events, board, 3).map((line) => line.text);
 const decline = (player: number): GameEvent => ({
   type: 'tradeResponded',
   player,
@@ -61,5 +61,16 @@ describe('log sentences', () => {
       'Maren and you declined.',
     ]);
     expect(textOf([{ type: 'tradeCancelled', player: 2 }])).toEqual(['Tobias withdrew the offer.']);
+  });
+
+  it('says that an offer was withdrawn when somebody had not refused it', () => {
+    const accept: GameEvent = { type: 'tradeResponded', player: 1, response: { kind: 'accept' } };
+    const withdraw: GameEvent = { type: 'tradeCancelled', player: 0 };
+    expect(textOf([accept, decline(2), withdraw])).toEqual([
+      'Maren accepted the offer.',
+      'Tobias declined.',
+      'You withdrew the offer.',
+    ]);
+    expect(textOf([decline(1), withdraw])).toEqual(['Maren declined.', 'You withdrew the offer.']);
   });
 });

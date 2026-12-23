@@ -103,8 +103,14 @@ export class Stage {
   /** Starts listening to the game. The returned function stops and clears the stage. */
   open(): () => void {
     const stop = this.controller.onEvents((events, after) => this.play(events, after));
+    // Browsers freeze animations in a hidden tab, so nothing would land until it is shown again.
+    const onHide = () => {
+      if (document.hidden) this.clear();
+    };
+    document.addEventListener('visibilitychange', onHide);
     return () => {
       stop();
+      document.removeEventListener('visibilitychange', onHide);
       this.clear();
     };
   }
@@ -174,7 +180,7 @@ export class Stage {
     if (pace === 0) return 0;
 
     const { flights, length } = planScene(events, before, after);
-    if (flights.length && !still)
+    if (flights.length && !still && !document.hidden)
       this.update({
         flights: [
           ...this.snapshot.flights,

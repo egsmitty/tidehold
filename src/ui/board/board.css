@@ -430,7 +430,6 @@
   stroke-width: 4;
   opacity: 1;
   transform: scale(1.7);
-  animation: none;
 }
 
 .target-selected rect.target-glow {
@@ -451,17 +450,20 @@
 
 .target.target-selected .target-ghost {
   opacity: 1;
-  animation: ghost-pulse 760ms ease-in-out infinite alternate;
+}
+
+/* The light around a chosen spot pulses, not the piece: a moving one is hard to click again. */
+.target-selected :is(.target-glow, .target-hex) {
+  animation: chosen-pulse 760ms ease-in-out infinite alternate;
 }
 
 .target-selected .target-hex {
   fill: rgb(255 224 138 / 0.42);
 }
 
-/* Pulses in light, not in place: a moving piece is hard to click a second time. */
-@keyframes ghost-pulse {
+@keyframes chosen-pulse {
   to {
-    filter: brightness(1.45);
+    opacity: 0.5;
   }
 }
 

@@ -10,10 +10,13 @@ import './styles/victory.css';
 import './styles/motion.css';
 import { GAME_TITLE } from '../shared/strings.ts';
 import { App } from './App.tsx';
+import { ErrorBoundary } from './ErrorBoundary.tsx';
 
 document.title = GAME_TITLE;
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
-    <App />
+    <ErrorBoundary>
+      <App />
+    </ErrorBoundary>
   </StrictMode>,
 );

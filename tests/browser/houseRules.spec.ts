@@ -49,12 +49,10 @@ test('a whole game with three players, random tiles and every house rule', async
   });
 
   const victory = page.getByRole('heading', { level: 1, name: /won$/ });
-  // The save goes once the game is over, so the last one seen is kept.
-  let game = await savedGame(page);
-  await playUntil(page, async () => {
-    game = (await savedGame(page)) ?? game;
-    return victory.isVisible();
-  });
+  await playUntil(page, () => victory.isVisible());
+  // A finished game stays saved until the next one starts.
+  const game = await savedGame(page);
+  expect(game!.state.phase.kind).toBe('gameOver');
   const rolls = game!.events.filter((event) => event.type === 'rolled');
   expect(rolls.length).toBeGreaterThan(8);
   const firstDeck = rolls.slice(0, 30).map((event) => event.dice.join());
@@ -111,7 +109,7 @@ test('market day opens the trade window, and one offer uses up the go', async ({
   await resume(page);
   const market = page.getByRole('dialog', { name: 'Market day' });
   await expect(market).toBeVisible();
-  await expect(page.getByRole('log')).toContainText('market');
+  await expect(page.getByRole('log')).toContainText('Market day');
   await market.getByRole('button', { name: 'Make no offer' }).click();
   await expect(market).toBeHidden();
   await expect

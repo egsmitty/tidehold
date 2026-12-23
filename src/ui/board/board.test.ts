@@ -1,7 +1,16 @@
 import { describe, expect, it } from 'vitest';
 import { EDGES, HARBOR_EDGES, HEXES, VERTICES } from '../../engine/index.ts';
 import type { Board } from '../../engine/index.ts';
-import { edgeLabel, harborSpotLabel, tileLabel, vertexLabel, vertexPips } from './labels.ts';
+import {
+  edgeLabel,
+  harborSpotLabel,
+  hexTargetLabel,
+  houseLabel,
+  roadLabel,
+  tileLabel,
+  vertexLabel,
+  vertexPips,
+} from './labels.ts';
 import { vertexPoint } from './layout.ts';
 import { nextSpot } from './navigation.ts';
 import type { Direction } from './navigation.ts';
@@ -25,6 +34,20 @@ describe('spoken labels', () => {
     expect(harborSpotLabel(board, HARBOR_EDGES[2]!)).toBe('harbor spot 3, wheat 2 to 1');
     expect(harborSpotLabel(board, HARBOR_EDGES[0]!)).toBe('harbor spot 1, empty');
     expect(tileLabel(board, a)).toBe(`tile ${a + 1}, forest 6`);
+  });
+
+  it('says whose piece it is and where it stands', () => {
+    const place = 'forest 6, pasture 8, hills 3';
+    expect(houseLabel(board, { player: 0, kind: 'city' }, inland)).toBe(`Your city, ${place}`);
+    expect(houseLabel(board, { player: 1, kind: 'settlement' }, inland)).toBe(
+      `Maren's settlement, ${place}`,
+    );
+    const edge = EDGES.findIndex(({ hexes }) => hexes.includes(a) && hexes.includes(b));
+    expect(roadLabel(board, 2, edge)).toBe(`Tobias's road, ${edgeLabel(board, edge)}`);
+    const buildings = VERTICES.map((_, id) =>
+      id === inland ? { player: 1, kind: 'city' as const } : null,
+    );
+    expect(hexTargetLabel(board, buildings, a)).toBe("forest 6, Maren's city");
   });
 
   it('tells the coast edges of one hex apart', () => {

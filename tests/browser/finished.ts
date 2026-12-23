@@ -7,15 +7,16 @@ import {
 } from '../../src/engine/index.ts';
 import { RESOURCES, type Action, type GameConfig } from '../../src/engine/types.ts';
 
-const config: GameConfig = {
+const configWith = (boardType: 'classic' | 'randomAll'): GameConfig => ({
   playerCount: 4,
-  boardType: 'classic',
+  boardType,
   targetPoints: 8,
   houseRules: { friendlyRobber: false, eventDeck: false, marketDay: false },
-};
+});
 
 /** A save of a game that is over, played to its end at random with a fixed seed. */
-export const finishedGame = (): string => {
+export const finishedGame = (boardType: 'classic' | 'randomAll' = 'classic'): string => {
+  const config = configWith(boardType);
   let random = 7;
   const pick = <T>(items: T[]): T => {
     random = (Math.imul(random, 1103515245) + 12345) >>> 0;

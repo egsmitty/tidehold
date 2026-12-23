@@ -65,6 +65,13 @@ export const aimFor = (draft: Draft, wanted: ResourceCounts): Draft => {
   return { ...draft, iGive, iGet: wanted };
 };
 
+/** Starts a counter from an offer, with no more laid down than the hand can pay. */
+export const counterDraft = ({ iGive, iGet }: MyTerms, hand: ResourceCounts): Draft => {
+  const payable = emptyCounts();
+  for (const resource of RESOURCES) payable[resource] = Math.min(iGive[resource], hand[resource]);
+  return { way: 'counter', iGive: payable, iGet };
+};
+
 /** Another way to trade keeps what you want, and the cards you give as long as they make sense. */
 export const changeWay = (draft: Draft, way: Way): Draft => {
   if (way === 'supply') {

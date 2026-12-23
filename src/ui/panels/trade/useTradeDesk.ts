@@ -7,6 +7,7 @@ import { myView, type MyTerms } from '../terms.ts';
 import {
   aimFor,
   changeWay,
+  counterDraft,
   draftFrom,
   emptyDraft,
   getCard,
@@ -19,6 +20,8 @@ import {
 
 /** Lets the cards of the hand in the tray be laid on the trading table. */
 export interface HandPick {
+  /** The hand the cards come from. A card still flying to the tray is already in it. */
+  hand: ResourceCounts;
   /** Cards already on the table. They no longer lie in the hand. */
   taken: ResourceCounts;
   label: (resource: Resource) => string;
@@ -67,6 +70,7 @@ export const useTradeDesk = (snapshot: GameSnapshot, controller: GameController,
   const handPick: HandPick | null =
     stage === 'compose' || countering
       ? {
+          hand,
           taken: draft.iGive,
           label: (resource) =>
             `Give ${draft.way === 'supply' ? rates[resource] : 1} ${RESOURCE_NAMES[resource]}`,
@@ -92,7 +96,7 @@ export const useTradeDesk = (snapshot: GameSnapshot, controller: GameController,
     /** Starts a counter from the offer that is waiting for an answer. */
     counter: () => {
       if (!countering && view.phase.kind === 'tradePending')
-        setDraft({ ...myView(view.phase.terms, false), way: 'counter' });
+        setDraft(counterDraft(myView(view.phase.terms, false), hand));
     },
     clear: () => setDraft(emptyDraft()),
   };

@@ -5,20 +5,9 @@ import { ResourceIcon } from '../art/index.ts';
 import { cardsText } from '../text/describe.ts';
 
 /** Small icons with counts, read out as one phrase such as "2 wheat and 3 rock". */
-export const CardCounts = ({
-  cards,
-  size = 20,
-  prefix = '',
-}: {
-  cards: ResourceCounts;
-  size?: number;
-  prefix?: string;
-}) => (
+export const CardCounts = ({ cards, size = 20 }: { cards: ResourceCounts; size?: number }) => (
   <span className="card-counts">
-    <span className="sr-only">
-      {prefix}
-      {cardsText(cards)}
-    </span>
+    <span className="sr-only">{cardsText(cards)}</span>
     {RESOURCES.filter((r) => cards[r] > 0).map((resource) => (
       <span
         key={resource}

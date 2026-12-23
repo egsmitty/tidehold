@@ -10,10 +10,12 @@ interface TradeTableProps extends PanelProps {
   onClose: () => void;
   /** Takes your offer back and lays its cards out again. */
   onReopen: (terms: MyTerms) => void;
+  /** Hurries the answers to your offer along. Absent when there is nothing to wait for. */
+  onSkip?: () => void;
 }
 
 /** The trade window for this moment of the game, or nothing. */
-export const TradeTable = ({ desk, onClose, onReopen, ...props }: TradeTableProps) => {
+export const TradeTable = ({ desk, onClose, onReopen, onSkip, ...props }: TradeTableProps) => {
   const { phase } = props.snapshot.view;
   if (desk.stage === 'compose') return <Compose {...props} desk={desk} onClose={onClose} />;
   if (phase.kind !== 'tradePending' || desk.stage === null) return null;
@@ -25,6 +27,7 @@ export const TradeTable = ({ desk, onClose, onReopen, ...props }: TradeTableProp
         terms={terms}
         responses={responses}
         onReopen={marketQueue === null ? onReopen : undefined}
+        onSkip={onSkip}
       />
     );
   const theirs = myView(terms, false);

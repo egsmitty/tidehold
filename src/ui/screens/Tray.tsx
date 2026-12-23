@@ -1,5 +1,5 @@
 import { useId, type CSSProperties } from 'react';
-import { COSTS, countCards, countDevCards } from '../../engine/index.ts';
+import { COSTS, HAND_LIMIT, countCards, countDevCards } from '../../engine/index.ts';
 import {
   DEV_CARDS,
   RESOURCES,
@@ -39,8 +39,6 @@ const CARD_KEYS: Partial<Record<DevCard, string>> = {
 const CARD_STEP = 11;
 const STACK_WIDTH = 30;
 const MOST_IN_STACK = 9;
-/** With more cards than this, a 7 costs half the hand. */
-const SAFE_HAND = 7;
 
 interface TrayProps {
   snapshot: GameSnapshot;
@@ -68,7 +66,7 @@ const plural = (count: number, word: string) => `${count} ${word}${count === 1 ?
 const Hand = ({ view, pick }: Pick<TrayProps, 'view' | 'pick'>) => {
   const { hand } = view.own;
   const total = countCards(hand);
-  const risky = total > SAFE_HAND;
+  const risky = total > HAND_LIMIT;
   const tipId = useId();
   return (
     <section className="hand" aria-label={`Your hand, ${plural(total, 'card')}`}>
@@ -79,17 +77,17 @@ const Hand = ({ view, pick }: Pick<TrayProps, 'view' | 'pick'>) => {
           aria-describedby={tipId}
         >
           <Count value={total} /> {total === 1 ? 'card' : 'cards'}
-          {risky && <span>Over {SAFE_HAND}</span>}
+          {risky && <span>Over {HAND_LIMIT}</span>}
         </p>
         <span role="tooltip" id={tipId} className={risky ? 'tip tip-reason' : 'tip'}>
           {risky
             ? `If anyone rolls a 7 now, you discard ${Math.floor(total / 2)} of your ${total} cards.`
-            : `With more than ${SAFE_HAND} cards in hand, you discard half of them when a 7 is rolled.`}
+            : `With more than ${HAND_LIMIT} cards in hand, you discard half of them when a 7 is rolled.`}
         </span>
       </div>
       <div className="slots">
         {RESOURCES.map((resource) => {
-          const count = hand[resource] - (pick?.taken[resource] ?? 0);
+          const count = pick ? pick.hand[resource] - pick.taken[resource] : hand[resource];
           const drawn = Math.min(count, MOST_IN_STACK);
           const step = Math.min(CARD_STEP, STACK_WIDTH / Math.max(1, drawn - 1));
           const cards = (
@@ -184,7 +182,14 @@ const Standing = ({
   const me = view.players[HUMAN]!;
   const active = turnOf === HUMAN;
   return (
-    <section className="standing" aria-label="Your standing" data-anchor={`player-${HUMAN}`}>
+    <section
+      className="standing"
+      aria-label="Your standing"
+      data-anchor={`player-${HUMAN}`}
+      // Where the focus goes when its button is gone: pressing Enter here does nothing.
+      tabIndex={-1}
+      data-home
+    >
       <Emblem player={HUMAN} size={52} />
       <p className="standing-points">
         <Tally value={view.own.totalPoints} tempo={tempo} />
@@ -258,6 +263,7 @@ export const Tray = (props: TrayProps) => {
               reason={reasons.build[kind]}
               hint={`${stock[pile]} left to place`}
               pressed={tool === kind}
+              tool={kind}
               onClick={() => onTool(kind)}
             >
               <PieceIcon kind={kind} player={HUMAN} size={46} />

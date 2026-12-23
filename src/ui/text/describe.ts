@@ -178,6 +178,7 @@ export const describeEvent = (
 export const describeEvents = (
   events: readonly GameEvent[],
   board: Board,
+  playerCount: number,
 ): (LogLine & { id: number; turn: number | null })[] => {
   const lines: (LogLine & { id: number; turn: number | null })[] = [];
   let refusers: PlayerId[] = [];
@@ -191,7 +192,7 @@ export const describeEvents = (
       lines.push({ id, turn: null, text: `${joinWords(names)} declined.`, player: refusers[0]! });
       return;
     }
-    const everyoneRefused = refusers.length > 0;
+    const everyoneRefused = refusers.length === playerCount - 1;
     refusers = [];
     if (event.type === 'tradeCancelled' && everyoneRefused) return;
     if (event.type === 'turnStarted') {

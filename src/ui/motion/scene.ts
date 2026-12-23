@@ -362,6 +362,8 @@ export const viewSoFar = (
     } else if (item.kind === 'devCard') {
       player.devCount = less(player.devCount);
       if (mine && item.card) devCards[item.card] = less(devCards[item.card]);
+      // A point card counts from the moment it is drawn, and the total would give it away.
+      if (mine && item.card === 'victoryPoint') totalPoints = less(totalPoints);
     } else if (item.kind === 'award') {
       player.visiblePoints = less(player.visiblePoints, AWARD_POINTS);
       if (mine) totalPoints = less(totalPoints, AWARD_POINTS);

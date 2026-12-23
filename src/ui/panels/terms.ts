@@ -6,7 +6,7 @@ import {
   type TradeTerms,
 } from '../../engine/index.ts';
 import { RESOURCES, type Action, type PlayerId, type ResourceCounts } from '../../engine/types.ts';
-import type { Personality, TradeReason } from '../../bots/index.ts';
+import type { Personality } from '../../bots/index.ts';
 import { RESOURCE_NAMES } from '../../shared/strings.ts';
 import { HUMAN, type GameSnapshot } from '../game/controller.ts';
 import { joinWords } from '../text/describe.ts';
@@ -74,8 +74,6 @@ const PRICING: Record<Personality, string> = {
   army: 'Pay up and it is yours.',
 };
 
-const TOO_CLOSE = 'You are too close to winning. No help from me.';
-
 /**
  * What a computer player says with its answer. Every remark follows from things everyone can see,
  * never from the cards behind the answer: a bot that lacks the cards and one that only wants to
@@ -91,26 +89,23 @@ export const remarkFor = (
   if (response.kind === 'accept') return AGREEING[personality];
   if (response.kind === 'counter')
     return (isOpenRequest(terms) ? PRICING : COUNTERING)[personality];
-  const reason = tradeReasons[player];
-  if (reason === 'trade:decline-close-to-winning') return TOO_CLOSE;
+  if (tradeReasons[player] === 'trade:decline-close-to-winning')
+    return 'You are too close to winning. No help from me.';
   if (view.players[player]!.handCount < countCards(terms.want))
     return 'I do not even hold that many cards.';
-  // Without a stated reason, as in a resumed game, the points on the table speak for themselves.
-  if (!reason && view.players[HUMAN]!.visiblePoints >= view.config.targetPoints - 2)
-    return TOO_CLOSE;
   return PASSING[personality];
 };
 
-const OFFER_REMARKS: Partial<Record<TradeReason, string>> = {
-  'trade:offer-for-settlement': 'I have a settlement in mind.',
-  'trade:offer-for-road': 'I want to build a road.',
-  'trade:offer-for-city': 'I am working on a city.',
-  'trade:offer-for-card': 'I would like to buy a card.',
+/**
+ * What a computer player says with an offer of its own. It must not depend on what the offer is
+ * for: "I want a road" would tell that the bot holds the rest of a road.
+ */
+export const OFFER_REMARKS: Record<Personality, string> = {
+  balanced: 'Would this suit you?',
+  expander: 'Care to trade? I like to keep moving.',
+  cityBuilder: 'A small deal between neighbors?',
+  army: 'Here are my terms. Yes or no?',
 };
-
-/** What a computer player says with an offer of its own, if it gave a reason. */
-export const offerRemark = (reason: TradeReason | null | undefined): string | undefined =>
-  reason ? OFFER_REMARKS[reason] : undefined;
 
 /** What the hand lacks to pay `cost`, as a sentence, or null when it can be paid. */
 export const shortageText = (hand: ResourceCounts, cost: ResourceCounts): string | null => {

@@ -1,8 +1,9 @@
-import { useEffect, useId, useRef } from 'react';
+import { useId } from 'react';
 import type { DevCard, PlayerId, PlayerView } from '../../engine/types.ts';
 import { DEV_CARD_EFFECTS, DEV_CARD_NAMES } from '../../shared/strings.ts';
 import { DevCardIcon, Emblem } from '../art/index.ts';
 import { ActionButton } from '../components/ActionButton.tsx';
+import { useDialogFocus } from '../components/useDialogFocus.ts';
 import { HUMAN } from '../game/controller.ts';
 import { nameOf } from '../text/describe.ts';
 
@@ -42,18 +43,9 @@ export const CardView = ({
   onPlay?: () => void;
   onClose: () => void;
 }) => {
-  const section = useRef<HTMLElement>(null);
+  const section = useDialogFocus<HTMLElement>();
   const titleId = useId();
   const textId = useId();
-
-  useEffect(() => {
-    const before = document.activeElement;
-    section.current!.querySelector<HTMLElement>('[data-first]')!.focus({ preventScroll: true });
-    return () => {
-      if (before instanceof HTMLElement && before.isConnected)
-        before.focus({ preventScroll: true });
-    };
-  }, []);
 
   const canPlay = onPlay !== undefined && reason === null;
   return (

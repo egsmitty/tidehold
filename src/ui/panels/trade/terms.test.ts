@@ -92,4 +92,31 @@ describe('words about a trade', () => {
       }
     expect(compared).toBeGreaterThan(0);
   });
+
+  it('does not guess at a reason that a bot did not give', () => {
+    const { state } = createGame(
+      {
+        playerCount: 3,
+        boardType: 'classic',
+        targetPoints: 10,
+        houseRules: { friendlyRobber: false, eventDeck: false, marketDay: false },
+      },
+      'remarks',
+    );
+    const view = getPlayerView(state, 0);
+    const opponent = { level: 'medium', personality: 'balanced' } as const;
+    const refusalAt = (visiblePoints: number) => {
+      const players = view.players.map((player, id) =>
+        id === 0 ? { ...player, visiblePoints } : { ...player, handCount: 5 },
+      );
+      const snapshot = {
+        view: { ...view, players },
+        opponents: [null, opponent, opponent],
+        tradeReasons: [null, null, null],
+      } as unknown as GameSnapshot;
+      const terms = { give: cards({ wood: 1 }), want: cards({ rock: 1 }) };
+      return remarkFor({ kind: 'decline' }, 1, snapshot, terms);
+    };
+    expect(refusalAt(8)).toBe(refusalAt(2));
+  });
 });

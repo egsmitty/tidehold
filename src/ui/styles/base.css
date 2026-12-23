@@ -276,15 +276,15 @@ kbd {
 }
 
 /* In a row of controls the tip spans the row, so it can't be cut off at a panel's edge. */
-:is(.button-row, .pick-row, .panel-foot, .answer) {
+:is(.button-row, .answer) {
   position: relative;
 }
 
-:is(.button-row, .pick-row, .panel-foot, .answer) > .tip-anchor {
+:is(.button-row, .answer) > .tip-anchor {
   position: static;
 }
 
-:is(.button-row, .pick-row, .panel-foot, .answer) > .tip-anchor > .tip {
+:is(.button-row, .answer) > .tip-anchor > .tip {
   right: 0;
   left: 0;
   width: auto;

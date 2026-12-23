@@ -9,15 +9,17 @@ const RECENT_LINES = 120;
 interface LogProps {
   events: readonly GameEvent[];
   board: Board;
+  /** How many play, to tell when an offer was refused by everyone. */
+  players: number;
   /** Opens a card someone played, to read what it does. */
   onCard?: (card: DevCard, player: PlayerId) => void;
 }
 
 /** The story of the game, newest last. Only visible events ever reach it. */
-export const Log = memo(({ events, board, onCard }: LogProps) => {
+export const Log = memo(({ events, board, players, onCard }: LogProps) => {
   const [showAll, setShowAll] = useState(false);
   const list = useRef<HTMLOListElement>(null);
-  const lines = useMemo(() => describeEvents(events, board), [events, board]);
+  const lines = useMemo(() => describeEvents(events, board, players), [events, board, players]);
   const shown = showAll ? lines : lines.slice(-RECENT_LINES);
 
   // Follows the newest line until the reader scrolls up. Only a real upward scroll counts: the

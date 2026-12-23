@@ -1,7 +1,16 @@
 import { EDGES, HEXES, VERTICES } from '../../engine/geometry.ts';
 import { HARBOR_EDGES, pips } from '../../engine/index.ts';
-import type { Board, Building, EdgeId, Harbor, HexId, VertexId } from '../../engine/types.ts';
-import { playerStyle } from '../../shared/playerStyle.ts';
+import type {
+  Board,
+  Building,
+  EdgeId,
+  Harbor,
+  HexId,
+  PlayerId,
+  VertexId,
+} from '../../engine/types.ts';
+import { HUMAN } from '../game/controller.ts';
+import { nameOf } from '../text/describe.ts';
 import { hexPoint, edgePlace } from './layout.ts';
 
 /** Words for every spot on the board, spoken by screen readers. */
@@ -56,6 +65,17 @@ export const edgeLabel = (board: Board, id: EdgeId): string => {
   return `${SIDES[(sixth + 6) % 6]} coast of ${hexLabel(board, first)}`;
 };
 
+const ownerOf = (player: PlayerId): string => (player === HUMAN ? 'your' : `${nameOf(player)}'s`);
+const sentence = (text: string): string => text[0]!.toUpperCase() + text.slice(1);
+
+/** For example "Maren's settlement, forest 6, pasture 8, hills 3". */
+export const houseLabel = (board: Board, { player, kind }: Building, id: VertexId): string =>
+  sentence(`${ownerOf(player)} ${kind}, ${vertexLabel(board, id)}`);
+
+/** For example "Your road, between forest 6 and hills 3". */
+export const roadLabel = (board: Board, player: PlayerId, id: EdgeId): string =>
+  sentence(`${ownerOf(player)} road, ${edgeLabel(board, id)}`);
+
 /** The hex, and who has buildings there: what matters when moving the robber. */
 export const hexTargetLabel = (
   board: Board,
@@ -64,7 +84,7 @@ export const hexTargetLabel = (
 ): string => {
   const owners = HEXES[id]!.vertices.flatMap((vertex) => {
     const building = buildings[vertex];
-    return building ? [`${playerStyle(building.player).name} ${building.kind}`] : [];
+    return building ? [`${ownerOf(building.player)} ${building.kind}`] : [];
   });
   return [hexLabel(board, id), ...(owners.length ? owners : ['no buildings'])].join(', ');
 };

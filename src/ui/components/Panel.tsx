@@ -1,5 +1,6 @@
-import { useEffect, useId, useRef, type ReactNode } from 'react';
+import { useEffect, useId, type ReactNode } from 'react';
 import { slideFrom } from '../motion/slideFrom.ts';
+import { useDialogFocus } from './useDialogFocus.ts';
 
 interface PanelProps {
   title: string;
@@ -15,20 +16,12 @@ interface PanelProps {
  * to decide a trade or a discard. Focus moves in when it opens and back when it closes.
  */
 export const Panel = ({ title, onClose, from, children }: PanelProps) => {
-  const section = useRef<HTMLElement>(null);
+  const section = useDialogFocus<HTMLElement>();
   const titleId = useId();
 
   useEffect(() => {
-    const before = document.activeElement;
-    const panel = section.current!;
-    const first = panel.querySelector<HTMLElement>('[data-first]') ?? panel;
-    first.focus({ preventScroll: true });
-    if (from) slideFrom(panel, from);
-    return () => {
-      if (before instanceof HTMLElement && before.isConnected)
-        before.focus({ preventScroll: true });
-    };
-  }, [from]);
+    if (from) slideFrom(section.current!, from);
+  }, [from, section]);
 
   return (
     <section

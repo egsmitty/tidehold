@@ -2,7 +2,7 @@ import type { PlayerId } from '../../../engine/types.ts';
 import { Emblem } from '../../art/index.ts';
 import { ActionButton } from '../../components/ActionButton.tsx';
 import { nameOf } from '../../text/describe.ts';
-import { offerRemark, respond, shortageText, type MyTerms } from '../terms.ts';
+import { OFFER_REMARKS, respond, shortageText, type MyTerms } from '../terms.ts';
 import type { PanelProps } from '../types.ts';
 import { Mats } from './Mats.tsx';
 import { Outcome } from './Outcome.tsx';
@@ -20,12 +20,12 @@ export const Incoming = ({
   const { hand } = snapshot.view.own;
   const whyNot = controller.whyNot(respond({ kind: 'accept' }));
   const reason = whyNot && (shortageText(hand, terms.iGive) ?? whyNot);
-  const remark = offerRemark(snapshot.tradeReasons[offerer]);
+  const { personality } = snapshot.opponents[offerer]!;
   return (
     <TradeWindow
       title={`${nameOf(offerer)} offers a trade`}
       mark={<Emblem player={offerer} size={38} />}
-      tools={remark && <q>{remark}</q>}
+      tools={<q>{OFFER_REMARKS[personality]}</q>}
       from={`player-${offerer}`}
     >
       <Mats terms={terms} payer={hand} />

@@ -2,6 +2,7 @@ import { useEffect, useState, useSyncExternalStore } from 'react';
 import { createBotClient } from '../worker/client.ts';
 import { quietTipsAfterUse } from './components/tips.ts';
 import { GameController } from './game/controller.ts';
+import { downloadJson } from './game/download.ts';
 import { loadSavedGame, type GameSetup, type RestoredGame } from './game/saves.ts';
 import { randomSeed } from './game/seeds.ts';
 import { loadSettings, saveSettings, type Settings, type Speed } from './game/settings.ts';
@@ -72,6 +73,9 @@ const Table = ({ controller, onSheet, onPlay, onLeave, ...rest }: TableProps) =>
         snapshot={snapshot}
         onRematch={() => onPlay({ ...controller.setup, seed: randomSeed() })}
         onSameBoard={() => onPlay(controller.setup)}
+        onExport={() =>
+          downloadJson(`tidehold-${controller.setup.seed}`, controller.exportReplay())
+        }
         onViewBoard={() => setViewingBoard(true)}
         onNewGame={onLeave}
       />
@@ -126,6 +130,10 @@ export const App = () => {
     sound.setEnabled(settings.sound);
     controller?.setSpeed(settings.speed);
   }, [settings, sound, controller]);
+
+  // The computer players wait while something lies over the table.
+  const reading = sheet !== null;
+  useEffect(() => controller?.setPaused(reading), [controller, reading]);
 
   useEffect(quietTipsAfterUse, []);
 

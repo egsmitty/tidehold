@@ -44,16 +44,6 @@
   padding-inline: var(--space-2);
 }
 
-.pick-row {
-  display: grid;
-  grid-template-columns: repeat(5, 1fr);
-  gap: 5px;
-}
-
-.pick-row > .tip-anchor {
-  display: flex;
-}
-
 .pick {
   display: flex;
   flex-direction: column;

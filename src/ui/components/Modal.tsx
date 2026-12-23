@@ -19,6 +19,8 @@ export const Modal = ({
 }: ModalProps) => {
   const dialog = useRef<HTMLDialogElement>(null);
   const titleId = useId();
+  /** Dragging out of the dialog, to select text for example, must not close it. */
+  const pressedOutside = useRef(false);
 
   // A layout effect, because its cleanup runs while the dialog is still on the page to give focus back.
   useLayoutEffect(() => {
@@ -37,8 +39,11 @@ export const Modal = ({
         event.preventDefault();
         onClose();
       }}
+      onPointerDown={(event) => {
+        pressedOutside.current = event.target === dialog.current;
+      }}
       onClick={(event) => {
-        if (event.target === dialog.current) onClose();
+        if (event.target === dialog.current && pressedOutside.current) onClose();
       }}
     >
       <div className="modal-body">

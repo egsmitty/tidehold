@@ -76,7 +76,7 @@ for (const size of SIZES)
 test('the winner is announced, and a stray Enter does not start a rematch', async ({ page }) => {
   const errors = watchForErrors(page);
   await openWith(page, finishedGame());
-  await resume(page);
+  await page.getByRole('button', { name: 'See the last result' }).click();
   const heading = page.getByRole('heading', { level: 1, name: /won$/ });
   await expect(heading).toBeFocused();
   await page.keyboard.press('Enter');
@@ -123,6 +123,7 @@ test('a replay can be exported, and imported again from the menu', async ({ page
   await page.getByTestId('menu-import').setInputFiles(jsonFile('{"version":1}'));
   await expect(page.locator('.menu-message')).toHaveText(/not a saved game/);
   await page.getByTestId('menu-import').setInputFiles(jsonFile(replay));
+  await page.getByRole('button', { name: 'Replace it' }).click();
   await expect(page.getByRole('dialog', { name: 'Menu' })).toHaveCount(0);
   await expect(page.locator('.game')).toBeVisible();
 });

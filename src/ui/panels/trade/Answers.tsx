@@ -48,6 +48,8 @@ interface AnswersProps extends PanelProps {
   responses: readonly (TradeResponse | null)[];
   /** Takes the offer back and lays it out again. Absent when only one offer is allowed. */
   onReopen?: (terms: MyTerms) => void;
+  /** Hurries the answers along. Present while somebody is still thinking. */
+  onSkip?: () => void;
 }
 
 /** One opponent's place at the table, with their answer and one button to take it. */
@@ -58,7 +60,7 @@ const Answer = ({
   terms,
   player,
   response,
-}: Omit<AnswersProps, 'responses' | 'onReopen'> & {
+}: Omit<AnswersProps, 'responses' | 'onReopen' | 'onSkip'> & {
   player: PlayerId;
   response: TradeResponse | null;
 }) => {
@@ -111,7 +113,7 @@ const Answer = ({
 };
 
 /** Your own offer or request, with everyone's answers side by side as they come in. */
-export const Answers = ({ responses, onReopen, ...props }: AnswersProps) => {
+export const Answers = ({ responses, onReopen, onSkip, ...props }: AnswersProps) => {
   const { terms, act } = props;
   const mine = myView(terms, true);
   const requested = isOpenRequest(terms);
@@ -130,6 +132,11 @@ export const Answers = ({ responses, onReopen, ...props }: AnswersProps) => {
         ))}
       </ul>
       <footer className="trade-foot">
+        {onSkip && (
+          <button type="button" className="button button-big" onClick={onSkip}>
+            Skip <kbd aria-hidden="true">Space</kbd>
+          </button>
+        )}
         <div className="trade-note" aria-live="polite">
           {refused && (
             <p>{requested ? 'Nobody names a price this time.' : 'Nobody wants this trade.'}</p>

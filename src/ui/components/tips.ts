@@ -1,3 +1,9 @@
+/** Moves the focus somewhere sensible without the tip there popping up, as nobody asked for it. */
+export const focusQuietly = (element: HTMLElement | null | undefined): void => {
+  element?.focus({ preventScroll: true });
+  document.documentElement.dataset.focus = 'spent';
+};
+
 /**
  * A tooltip has done its job once its button is used, and must not linger over the table just
  * because the pointer or the focus is still there. Hover tips come back when the pointer moves,

@@ -6,6 +6,7 @@ import type { GameController } from '../game/controller.ts';
 import { downloadJson } from '../game/download.ts';
 import { readReplay, type RestoredGame } from '../game/saves.ts';
 import type { Settings, Speed } from '../game/settings.ts';
+import { ReplaceGame } from './ReplaceGame.tsx';
 
 export const SPEEDS = (Object.keys(SPEED_NAMES) as Speed[]).map((value) => ({
   value,
@@ -91,6 +92,11 @@ export const ShortcutSheet = ({ onClose }: { onClose: () => void }) => (
   </Modal>
 );
 
+const SAVE_TROUBLE = {
+  failed: 'This browser is not letting the game save.',
+  elsewhere: 'A game was opened in another tab, so this one is no longer saved.',
+};
+
 const MenuItem = ({
   name,
   detail,
@@ -125,9 +131,10 @@ export const MenuSheet = ({
 }) => {
   const [message, setMessage] = useState('');
   const [reportText, setReportText] = useState<string | null>(null);
+  /** Read from a file, and waiting for the player to agree to lose this game. */
+  const [replacement, setReplacement] = useState<RestoredGame | null>(null);
   const file = useRef<HTMLInputElement>(null);
   const { view, saveStatus } = controller.getSnapshot();
-  const saveFailed = saveStatus !== 'saved';
   const over = view.phase.kind === 'gameOver';
   const {
     seed,
@@ -141,8 +148,9 @@ export const MenuSheet = ({
   const importFile = async (chosen: File | undefined) => {
     if (!chosen) return;
     const result = readReplay(await chosen.text());
-    if (result.ok) onImport?.(result.game);
-    else setMessage(result.message);
+    if (!result.ok) setMessage(result.message);
+    else if (over) onImport?.(result.game);
+    else setReplacement(result.game);
   };
   const copyReport = async () => {
     const report = controller.bugReport();
@@ -157,57 +165,76 @@ export const MenuSheet = ({
   };
 
   return (
-    <Modal title="Menu" className="menu" closeLabel="Back to the game" onClose={onClose}>
-      {(boardType === 'randomTiles' || boardType === 'randomAll') && (
-        <p>
-          Board seed <span className="seed">{seed}</span>
-        </p>
-      )}
-      <ul className="menu-list">
-        <MenuItem name="Settings" detail="Speed, sound and learning aids" onClick={onSettings} />
-        <MenuItem name="Export replay" detail="Save this game to a file" onClick={download} />
-        {onImport && (
+    <>
+      <Modal title="Menu" className="menu" closeLabel="Back to the game" onClose={onClose}>
+        {(boardType === 'randomTiles' || boardType === 'randomAll') && (
+          <p>
+            Board seed <span className="seed">{seed}</span>
+          </p>
+        )}
+        <ul className="menu-list">
+          <MenuItem name="Settings" detail="Speed, sound and learning aids" onClick={onSettings} />
+          <MenuItem name="Export replay" detail="Save this game to a file" onClick={download} />
+          {onImport && (
+            <MenuItem
+              name="Import a replay"
+              detail="Open a saved file instead of this game"
+              onClick={() => file.current!.click()}
+            />
+          )}
           <MenuItem
-            name="Import a replay"
-            detail="Open a saved file instead of this game"
-            onClick={() => file.current!.click()}
+            name="Copy bug report"
+            detail="The board and every move, to paste"
+            onClick={() => void copyReport()}
+          />
+          <MenuItem
+            name="Leave this game"
+            detail={
+              saveStatus !== 'saved'
+                ? 'This game will be lost'
+                : over
+                  ? 'You can see the result again later'
+                  : 'You can resume it later'
+            }
+            onClick={onLeave}
+          />
+        </ul>
+        <input
+          ref={file}
+          type="file"
+          accept=".json,application/json"
+          hidden
+          data-testid="menu-import"
+          onChange={(event) => {
+            void importFile(event.target.files?.[0]);
+            event.target.value = '';
+          }}
+        />
+        {saveStatus !== 'saved' ? (
+          <p className="notice">{SAVE_TROUBLE[saveStatus]} Export the replay to keep it.</p>
+        ) : (
+          !over && <p className="note">Your game is saved after every move.</p>
+        )}
+        <p className="menu-message" role="status">
+          {message}
+        </p>
+        {reportText && (
+          <textarea
+            readOnly
+            rows={5}
+            aria-label="Bug report"
+            value={reportText}
+            onFocus={(event) => event.target.select()}
           />
         )}
-        <MenuItem
-          name="Copy bug report"
-          detail="The board and every move, to paste"
-          onClick={() => void copyReport()}
-        />
-        <MenuItem
-          name="Leave this game"
-          detail={over || saveFailed ? 'Back to the start screen' : 'You can resume it later'}
-          onClick={onLeave}
-        />
-      </ul>
-      <input
-        ref={file}
-        type="file"
-        accept=".json,application/json"
-        hidden
-        data-testid="menu-import"
-        onChange={(event) => {
-          void importFile(event.target.files?.[0]);
-          event.target.value = '';
-        }}
-      />
-      {!over && !saveFailed && <p className="note">Your game is saved after every move.</p>}
-      <p className="menu-message" role="status">
-        {message}
-      </p>
-      {reportText && (
-        <textarea
-          readOnly
-          rows={5}
-          aria-label="Bug report"
-          value={reportText}
-          onFocus={(event) => event.target.select()}
+      </Modal>
+      {replacement && (
+        <ReplaceGame
+          view={view}
+          onReplace={() => onImport?.(replacement)}
+          onKeep={() => setReplacement(null)}
         />
       )}
-    </Modal>
+    </>
   );
 };

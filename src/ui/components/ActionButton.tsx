@@ -12,6 +12,8 @@ interface ActionButtonProps {
   pressed?: boolean;
   /** Takes the focus when the panel around it opens. */
   first?: boolean;
+  /** Lets the focus find its way back here once the tool is put away. */
+  tool?: string;
   children: ReactNode;
 }
 
@@ -24,6 +26,7 @@ export const ActionButton = ({
   label,
   pressed,
   first,
+  tool,
   children,
 }: ActionButtonProps) => {
   const tipId = useId();
@@ -39,6 +42,7 @@ export const ActionButton = ({
         aria-keyshortcuts={shortcut}
         aria-pressed={pressed}
         data-first={first || undefined}
+        data-tool={tool}
         onClick={() => {
           if (reason === null) onClick();
         }}

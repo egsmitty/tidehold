@@ -1,6 +1,5 @@
 import { memo, useState, type CSSProperties } from 'react';
 import type { Building, EdgeId, HexId, PlayerId, VertexId } from '../../engine/types.ts';
-import { playerStyle } from '../../shared/playerStyle.ts';
 import {
   CityPiece,
   RoadPiece,
@@ -44,11 +43,21 @@ const Landing = ({ y, late, onEnd }: { y: number; late?: boolean; onEnd?: () => 
 );
 
 export const Road = memo(
-  ({ edge, player, fresh }: { edge: EdgeId; player: PlayerId; fresh: boolean }) => {
+  ({
+    edge,
+    player,
+    fresh,
+    label,
+  }: {
+    edge: EdgeId;
+    player: PlayerId;
+    fresh: boolean;
+    label: string;
+  }) => {
     const place = edgePlace(edge);
     const { arriving, settle } = useArrival(fresh);
     return (
-      <g transform={at(place)} role="img" aria-label={`${playerStyle(player).name} road`}>
+      <g transform={at(place)} role="img" aria-label={label}>
         {arriving && <Landing y={8} onEnd={settle} />}
         <g className={arriving ? 'piece piece-drop piece-drop-road' : 'piece'}>
           <RoadPiece player={player} angle={place.angle} />
@@ -80,17 +89,15 @@ interface HouseProps {
   kind: Building['kind'];
   fresh: boolean;
   cheer: boolean;
+  /** Whose it is and where, for screen readers. */
+  label: string;
 }
 
-export const House = memo(({ vertex, player, kind, fresh, cheer }: HouseProps) => {
+export const House = memo(({ vertex, player, kind, fresh, cheer, label }: HouseProps) => {
   const { arriving, settle } = useArrival(fresh);
   const city = kind === 'city';
   return (
-    <g
-      transform={at(vertexPoint(vertex))}
-      role="img"
-      aria-label={`${playerStyle(player).name} ${kind}`}
-    >
+    <g transform={at(vertexPoint(vertex))} role="img" aria-label={label}>
       {arriving && <Landing y={city ? 24 : 18} late={city} onEnd={settle} />}
       <g className={cheer ? 'piece piece-cheer' : 'piece'}>
         <g className={arriving ? `piece-drop${city ? ' piece-drop-city' : ''}` : undefined}>
@@ -113,7 +120,7 @@ export const robberPoint = (hex: HexId) => {
 };
 
 /** Glides to a new hex, hopping over what stands between. */
-export const Robber = ({ hex }: { hex: HexId }) => {
+export const Robber = ({ hex, label }: { hex: HexId; label: string }) => {
   const { x, y } = robberPoint(hex);
   const [start] = useState(hex);
   const [moved, setMoved] = useState(false);
@@ -123,7 +130,7 @@ export const Robber = ({ hex }: { hex: HexId }) => {
       className="robber"
       style={{ transform: `translate(${x}px, ${y}px)` }}
       role="img"
-      aria-label="Robber"
+      aria-label={label}
     >
       {moved && (
         <g key={`dust-${hex}`} className="landing-robber">

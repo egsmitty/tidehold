@@ -4,6 +4,12 @@ import { HUMAN, type GameSnapshot } from '../game/controller.ts';
 import { nameInside, nameOf } from '../text/describe.ts';
 import type { Tool } from './Tray.tsx';
 
+/** Which of Road Builder's roads is being placed. */
+export interface FreeRoads {
+  road: number;
+  of: number;
+}
+
 const PLACE_PROMPTS: Partial<Record<Tool, string>> = {
   road: 'Choose where to build a road.',
   settlement: 'Choose where to build a settlement.',
@@ -30,7 +36,11 @@ const waitingText = (player: PlayerId, { view }: GameSnapshot): string => {
 };
 
 /** One sentence that says what the game is waiting for. */
-export const promptFor = (snapshot: GameSnapshot, tool: Tool | null): string => {
+export const promptFor = (
+  snapshot: GameSnapshot,
+  tool: Tool | null,
+  freeRoads: FreeRoads | null,
+): string => {
   const { view, yourMove, waitingFor } = snapshot;
   const { phase } = view;
   if (phase.kind === 'gameOver') return `${nameOf(phase.winner)} won the game.`;
@@ -51,9 +61,9 @@ export const promptFor = (snapshot: GameSnapshot, tool: Tool | null): string => 
     case 'stealing':
       return 'Choose who to steal from.';
     case 'roadBuilding':
-      return phase.remaining === 2
-        ? 'Free road 1 of 2: choose a spot.'
-        : 'Free road 2 of 2: choose a spot.';
+      return freeRoads
+        ? `Free road ${freeRoads.road} of ${freeRoads.of}: choose a spot.`
+        : 'Choose where to build a road.';
     case 'marketDay':
       return 'Market day. You may make one offer.';
     case 'tradePending':

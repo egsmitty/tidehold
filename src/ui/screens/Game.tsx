@@ -3,6 +3,7 @@ import type { Action, DevCard, GameEvent, PlayerId, PlayerView } from '../../eng
 import { BoardView } from '../board/BoardView.tsx';
 import type { BoardTargets } from '../board/types.ts';
 import { ActionButton } from '../components/ActionButton.tsx';
+import { focusQuietly } from '../components/tips.ts';
 import { Choice } from '../components/controls.tsx';
 import { whyNotBuild } from '../game/availability.ts';
 import { HUMAN, type GameController, type GameSnapshot } from '../game/controller.ts';
@@ -52,12 +53,15 @@ const findReasons = (snapshot: GameSnapshot, controller: GameController): Reason
     endTurn: why({ player: HUMAN, type: 'endTurn' }),
     // Trading is open exactly when a turn could also be ended: during the action phase.
     trade: why({ player: HUMAN, type: 'endTurn' }),
-    build: {
-      road: whyNotBuild('road', snapshot, controller),
-      settlement: whyNotBuild('settlement', snapshot, controller),
-      city: whyNotBuild('city', snapshot, controller),
-      devCard: whyNotBuild('devCard', snapshot, controller),
-    },
+    build:
+      snapshot.view.phase.kind === 'roadBuilding'
+        ? allFor('Place your free roads first.').build
+        : {
+            road: whyNotBuild('road', snapshot, controller),
+            settlement: whyNotBuild('settlement', snapshot, controller),
+            city: whyNotBuild('city', snapshot, controller),
+            devCard: whyNotBuild('devCard', snapshot, controller),
+          },
     card: {
       knight: why({ player: HUMAN, type: 'playKnight' }),
       roadBuilder: why({ player: HUMAN, type: 'playRoadBuilder' }),
@@ -144,6 +148,9 @@ const BANNER_TASKS: Partial<Record<PhaseKind, string>> = {
 };
 const NO_EVENTS: readonly GameEvent[] = [];
 
+/** A second click within this time belongs to the first. */
+const DOUBLE_MS = 500;
+const REFUSAL_MS = 4000;
 /** How soon after the roll End turn starts to listen. */
 const ROLL_GUARD_MS = 500;
 
@@ -236,7 +243,21 @@ export const Game = ({
     if (!placing) return;
     const spot = boardArea.current?.querySelector<SVGElement>('[data-target][tabindex="0"]');
     if (!document.querySelector('dialog[open]')) spot?.focus({ preventScroll: true });
-  }, [placing, phase.kind, freeRoads]);
+  }, [placing, phase.kind, freeRoads, tool]);
+  // When the spots or the Roll button go away, so does the focus. It goes back to the build button
+  // that was used, or to a place in the tray where a stray Enter does no harm.
+  const lastTool = useRef<Tool | null>(null);
+  useEffect(() => {
+    if (tool) lastTool.current = tool;
+  }, [tool]);
+  const canRoll = reasons.roll === null;
+  useEffect(() => {
+    if (placing || canRoll) return;
+    const button = document.querySelector<HTMLElement>(`[data-tool="${lastTool.current}"]`);
+    lastTool.current = null;
+    if (document.activeElement === document.body)
+      focusQuietly(button ?? document.querySelector<HTMLElement>('[data-home]'));
+  }, [placing, canRoll]);
 
   // The roll-off has just ended, or a saved game was opened: whose turn is it?
   useEffect(() => {
@@ -267,27 +288,41 @@ export const Game = ({
         return;
       const { card } = bought;
       showing.current = setTimeout(
-        () => setInspected({ card, by: null, during: after.phase.kind }),
+        () => {
+          showing.current = undefined;
+          setInspected({ card, by: null, during: after.phase.kind });
+        },
         stage.still ? 0 : DRAWN_MS * stage.pace,
       );
     });
     return () => {
       stop();
       clearTimeout(showing.current);
+      showing.current = undefined;
     };
   }, [controller, stage]);
 
   const tidy = () => {
     clearTimeout(showing.current);
+    showing.current = undefined;
     setInspected(null);
     setRoadNote(null);
     setPicks([]);
     desk.clear();
   };
+  /** The engine's reason for turning a move down, shown for a moment. */
+  const [refusal, setRefusal] = useState<string | null>(null);
+  useEffect(() => {
+    if (refusal === null) return;
+    const timer = setTimeout(() => setRefusal(null), REFUSAL_MS);
+    return () => clearTimeout(timer);
+  }, [refusal]);
   const act = (...actions: Action[]) => {
     setTool(null);
     tidy();
-    for (const action of actions) controller.act(action);
+    let problem: string | null = null;
+    for (const action of actions) problem ??= controller.act(action);
+    setRefusal(problem);
   };
   const inspect = useCallback(
     (card: DevCard, by: PlayerId | null) => setInspected({ card, by, during: phase.kind }),
@@ -315,6 +350,7 @@ export const Game = ({
         : first && placements!.moves.length === 1
           ? 'No other spot is free, so you build 1 road.'
           : null;
+  const freeRoad = freeRoads === null ? null : { road: 3 - freeRoads, of: lastRoadNote ? 1 : 2 };
   const confirm = () => {
     if (chosen.length === 0) return;
     act(...chosen.map((move) => move.action));
@@ -344,7 +380,13 @@ export const Game = ({
     if (performance.now() - canEndSince.current < ROLL_GUARD_MS) return;
     act({ player: HUMAN, type: 'endTurn' });
   };
-  const buyCard = () => act({ player: HUMAN, type: 'buyDevCard' });
+  // A double click buys one card, not two: the next has to wait until this one has been shown.
+  const boughtAt = useRef(-Infinity);
+  const buyCard = () => {
+    if (showing.current !== undefined || performance.now() - boughtAt.current < DOUBLE_MS) return;
+    boughtAt.current = performance.now();
+    act({ player: HUMAN, type: 'buyDevCard' });
+  };
   const playCard = (card: DevCard) => {
     if (card === 'knight') act({ player: HUMAN, type: 'playKnight' });
     else if (card === 'roadBuilder') act({ player: HUMAN, type: 'playRoadBuilder' });
@@ -405,9 +447,12 @@ export const Game = ({
       onClose={() => controller.clearSuggestion()}
     />
   );
-  /** Lies over the near half of the sea, like the trading table. */
+  /**
+   * Lies over the near half of the sea, like the trading table. Advice does not close it, because
+   * the cards already chosen would be lost.
+   */
   const choice = (() => {
-    if (!canChoose || advice) return null;
+    if (!canChoose) return null;
     if (phase.kind === 'discarding' && phase.owed[HUMAN]! > 0)
       return <DiscardPanel key="discard" {...panelProps} owed={phase.owed[HUMAN]!} />;
     if (phase.kind === 'stealing') return <StealPanel {...panelProps} victims={phase.victims} />;
@@ -419,7 +464,8 @@ export const Game = ({
     return null;
   })();
 
-  const canSkip = scene.toss !== null || (snapshot.waitingFor !== null && !snapshot.yourMove);
+  const canSkip = scene.toss !== null || snapshot.waitingFor !== null;
+  const showSkip = canSkip && !introOpen && settings.speed !== 'instant';
 
   return (
     <main className="game">
@@ -473,13 +519,8 @@ export const Game = ({
             still={reducedMotion}
           />
         )}
-        {freeRoads !== null && snapshot.yourMove && !waiting ? (
-          <RoadBuilderSign
-            road={3 - freeRoads}
-            of={lastRoadNote ? 1 : 2}
-            picked={chosen.length}
-            note={lastRoadNote}
-          />
+        {freeRoad && snapshot.yourMove && !waiting ? (
+          <RoadBuilderSign {...freeRoad} picked={chosen.length} note={lastRoadNote} />
         ) : (
           roadNote && (
             <p className="road-sign" aria-live="polite">
@@ -496,7 +537,7 @@ export const Game = ({
               ? 'Roll to see who goes first.'
               : tumbling
                 ? `${nameOf(scene.toss!.player)} ${scene.toss!.player === HUMAN ? 'roll' : 'rolls'} the dice.`
-                : (chosenText ?? promptFor(snapshot, tool))}
+                : (refusal ?? chosenText ?? promptFor(snapshot, tool, freeRoad))}
           </p>
           {chosen.length > 0 && (
             <button type="button" className="button button-primary" onClick={confirm}>
@@ -517,7 +558,8 @@ export const Game = ({
               {suggestion === 'thinking' ? 'Thinking' : 'Suggest a move'}
             </ActionButton>
           )}
-          {canSkip && !introOpen && settings.speed !== 'instant' && (
+          {/* The window with the answers covers this line and has a Skip button of its own. */}
+          {showSkip && desk.stage !== 'answers' && (
             <button type="button" className="button" onClick={skip}>
               Skip <kbd aria-hidden="true">Space</kbd>
             </button>
@@ -596,7 +638,12 @@ export const Game = ({
         )}
         {advice}
         {settings.studyMode && <StudyPanel snapshot={snapshot} />}
-        <Log events={introOpen ? NO_EVENTS : shownEvents} board={view.board} onCard={inspect} />
+        <Log
+          events={introOpen ? NO_EVENTS : shownEvents}
+          board={view.board}
+          players={view.players.length}
+          onCard={inspect}
+        />
       </aside>
 
       {/* Before the tray, so that the Tab key goes from the trading table to the hand. */}
@@ -606,6 +653,7 @@ export const Game = ({
           controller={controller}
           act={act}
           desk={desk}
+          onSkip={showSkip ? skip : undefined}
           onClose={() => {
             setTool(null);
             desk.clear();

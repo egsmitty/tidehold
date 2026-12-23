@@ -20,6 +20,7 @@ export default defineConfig({
   webServer: {
     command: `npx vite --config tests/browser/vite.config.ts --port ${PORT} --strictPort`,
     port: PORT,
-    reuseExistingServer: true,
+    // Whatever already runs on this port may be another copy of the app. Better to stop than test it.
+    reuseExistingServer: false,
   },
 });

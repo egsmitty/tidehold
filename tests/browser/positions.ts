@@ -75,6 +75,13 @@ const WANTED = {
   lastRoad: (state) => canPlay(state, 'playRoadBuilder') && state.players[0]!.stock.roads === 1,
   /** About to buy a card that can be played later. */
   buyCard: (state) => canPlay(state, 'buyDevCard') && state.deck.at(-1) === 'knight',
+  /** A road and a settlement can both be built. */
+  builder: (state) => canPlay(state, 'buildRoad') && canPlay(state, 'buildSettlement'),
+  /** Enough to buy two cards, and the first is a point. */
+  buyPoint: (state) =>
+    canPlay(state, 'buyDevCard') &&
+    state.deck.at(-1) === 'victoryPoint' &&
+    (['sheep', 'wheat', 'rock'] as const).every((r) => state.players[0]!.hand[r] >= 2),
   /** Holding a point card. */
   pointCard: (state) => myPhase('actions')(state) && state.players[0]!.devCards.victoryPoint > 0,
   market: (state) => state.phase.kind === 'marketDay' && state.phase.queue[0] === 0,

@@ -1,4 +1,4 @@
-import { useEffect, useRef, type CSSProperties } from 'react';
+import { useEffect, useRef, useState, type CSSProperties } from 'react';
 import { Die, DieFace } from '../art/index.ts';
 import { HUMAN } from '../game/controller.ts';
 import { READ_MS, RETURN_MS, TUMBLE_MS } from './scene.ts';
@@ -74,6 +74,8 @@ export const ThrownDice = ({
   still: boolean;
 }) => {
   const group = useRef<HTMLDivElement>(null);
+  // A throw keeps the speed it set off with, because the stage has already set its timers.
+  const [speed] = useState(pace);
 
   useEffect(() => {
     const rest = document.querySelector(`[data-anchor="${target}"]`)?.getBoundingClientRect();
@@ -88,18 +90,18 @@ export const ThrownDice = ({
         { transform: `translate(${x}px, ${y}px) scale(${rest.height / large.height})` },
       ],
       {
-        duration: RETURN_MS * pace,
-        delay: (TUMBLE_MS + READ_MS) * pace,
+        duration: RETURN_MS * speed,
+        delay: (TUMBLE_MS + READ_MS) * speed,
         easing: 'cubic-bezier(0.5, 0, 0.3, 1)',
         fill: 'forwards',
       },
     );
     return () => travel.cancel();
-    // A throw keeps the speed it set off with.
+    // `still` only matters at the start: turning motion off ends the throw.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [target]);
 
-  const length = { '--tumble': `${TUMBLE_MS * pace}ms`, '--read': `${READ_MS * pace}ms` };
+  const length = { '--tumble': `${TUMBLE_MS * speed}ms`, '--read': `${READ_MS * speed}ms` };
   return (
     <div
       className="throws"

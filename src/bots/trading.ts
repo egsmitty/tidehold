@@ -41,8 +41,9 @@ const BUILD_NOW = { city: 2.5, settlement: 2.5, road: 0.3, card: 0.5 };
 const OTHERS_SHARE = 0.5;
 
 /**
- * Why a trade decision was made; the first label of its explanation. Safe to show anyone, so there
- * is only one way to say "no": anything more exact would tell whether we hold the cards.
+ * Why a trade decision was made; the first label of its explanation. Only the two declines may be
+ * shown to other players: there is one vague "no", because anything more exact would tell whether
+ * we hold the cards. The rest can give away our hand: they say what an offer or deal lets us build.
  */
 export const TRADE_REASONS = [
   'trade:accept-unlocks-build',

@@ -25,6 +25,7 @@ import { HUMAN } from '../game/controller.ts';
 import { randomSeed } from '../game/seeds.ts';
 import { nameOf } from '../text/describe.ts';
 import { BoardEditor } from './BoardEditor.tsx';
+import { ReplaceGame, turnText } from './ReplaceGame.tsx';
 
 interface NewGameProps {
   saved: LoadResult;
@@ -78,16 +79,30 @@ const ResumeCard = ({
   game: RestoredGame;
   onResume: (game: RestoredGame) => void;
 }) => {
-  const { turn, config } = game.state;
+  const { turn, config, phase } = game.state;
   const { totalPoints } = getPlayerView(game.state, HUMAN).own;
+  if (phase.kind === 'gameOver')
+    return (
+      <section className="resume" aria-labelledby="resume-title">
+        <Emblem player={phase.winner} size={52} />
+        <div>
+          <h2 id="resume-title">Last game</h2>
+          <p>
+            {nameOf(phase.winner)} won after {turn} turns.
+          </p>
+        </div>
+        <button type="button" className="block" onClick={() => onResume(game)}>
+          See the last result
+        </button>
+      </section>
+    );
   return (
     <section className="resume" aria-labelledby="resume-title">
       <Emblem player={HUMAN} size={52} />
       <div>
         <h2 id="resume-title">Game in progress</h2>
         <p>
-          {turn === 0 ? 'Still placing settlements' : `Turn ${turn}`}. You have {totalPoints} of{' '}
-          {config.targetPoints} points.
+          {turnText(turn)}. You have {totalPoints} of {config.targetPoints} points.
         </p>
       </div>
       <button
@@ -146,12 +161,17 @@ export const NewGame = ({
     setBeforeEditing(config);
     setEditing(true);
   };
+  /** The game that starting or importing another would overwrite. */
+  const unfinished = saved?.ok && saved.game.state.phase.kind !== 'gameOver' ? saved.game : null;
+  /** What to do once the player agrees to lose it. */
+  const [replacing, setReplacing] = useState<(() => void) | null>(null);
+  const replaceWith = (go: () => void) => (unfinished ? setReplacing(() => go) : go());
   const opponentCount = config.playerCount - 1;
 
   const importFile = async (chosen: File | undefined) => {
     if (!chosen) return;
     const result = readReplay(await chosen.text());
-    if (result.ok) onResume(result.game);
+    if (result.ok) replaceWith(() => onResume(result.game));
     else setImportError(result.message);
   };
 
@@ -201,7 +221,9 @@ export const NewGame = ({
           event.preventDefault();
           const started = usesSeed ? usedSeed : randomSeed();
           if (started)
-            onStart({ config, seed: started, opponents: levels.slice(0, opponentCount) });
+            replaceWith(() =>
+              onStart({ config, seed: started, opponents: levels.slice(0, opponentCount) }),
+            );
         }}
       >
         {saved?.ok && <ResumeCard game={saved.game} onResume={onResume} />}
@@ -340,13 +362,10 @@ export const NewGame = ({
         <div className="setup-foot">
           <button
             type="submit"
-            className={saved?.ok ? 'block block-start' : 'block block-start block-primary'}
+            className={unfinished ? 'block block-start' : 'block block-start block-primary'}
           >
             Start game
           </button>
-          {saved?.ok && (
-            <p className="setup-note">A new game takes the place of the one in progress.</p>
-          )}
           {importError && (
             <p className="notice" role="alert">
               {importError}
@@ -381,6 +400,13 @@ export const NewGame = ({
           </nav>
         </div>
       </form>
+      {replacing && unfinished && (
+        <ReplaceGame
+          view={getPlayerView(unfinished.state, HUMAN)}
+          onReplace={replacing}
+          onKeep={() => setReplacing(null)}
+        />
+      )}
     </main>
   );
 };

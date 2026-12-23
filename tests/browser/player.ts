@@ -73,6 +73,8 @@ const answerPanel = async (panel: Locator): Promise<void> => {
     await panel.locator('.victim').first().click();
   } else if (title.endsWith('offers a trade')) {
     await panel.getByRole('button', { name: /^Decline/ }).click();
+  } else if (title === 'Market day') {
+    await panel.getByRole('button', { name: 'Make no offer' }).click();
   } else if (title === 'Your offer') {
     await expect(panel.locator('.answer-waiting')).toHaveCount(0, { timeout: 20_000 });
     const deal = panel.locator('.answer .button:not([aria-disabled])');

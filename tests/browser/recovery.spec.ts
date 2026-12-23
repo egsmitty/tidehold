@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { startGame, watchForErrors } from './player.ts';
+import { fixRandomness, startGame, watchForErrors } from './player.ts';
 import { savedPositions, type Position } from './positions.ts';
 import { SAVE_KEY as KEY, openWith, resume, savedMoves } from './saves.ts';
 
@@ -17,6 +17,8 @@ const PHASES: Record<
     | 'lastRoad'
     | 'buyCard'
     | 'pointCard'
+    | 'builder'
+    | 'buyPoint'
   >,
   { shows: (page: Page) => Promise<void>; act: (page: Page) => Promise<void> }
 > = {
@@ -171,6 +173,7 @@ test('an offer the player cannot pay says why and leads to Decline', async ({ pa
 test('a second click on Roll does not end the turn, and its tip does not linger', async ({
   page,
 }) => {
+  await fixRandomness(page, 4); // Not a 7, which would keep the turn from being ended.
   await openWith(page, savedPositions().roll);
   await resume(page);
   await page
@@ -184,7 +187,7 @@ test('a second click on Roll does not end the turn, and its tip does not linger'
   );
   expect(lastMove).toBe('roll');
   const endTurn = page.locator('.tray').getByRole('button', { name: /^End turn/ });
-  if ((await endTurn.getAttribute('aria-disabled')) !== null) return; // A 7 comes first.
+  await expect(endTurn).not.toHaveAttribute('aria-disabled', /./);
   await endTurn.click();
   await expect(endTurn).toHaveAttribute('aria-disabled', 'true');
   await expect(page.locator('.tray .tip:visible')).toHaveCount(0);

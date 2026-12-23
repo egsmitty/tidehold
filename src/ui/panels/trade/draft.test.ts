@@ -2,7 +2,15 @@ import { describe, expect, it } from 'vitest';
 import { countCards, emptyCounts } from '../../../engine/index.ts';
 import { RESOURCES, type ResourceCounts } from '../../../engine/types.ts';
 import { MOST_TO_ASK } from '../terms.ts';
-import { aimFor, changeWay, emptyDraft, getCard, giveCard, takeBack } from './draft.ts';
+import {
+  aimFor,
+  changeWay,
+  counterDraft,
+  emptyDraft,
+  getCard,
+  giveCard,
+  takeBack,
+} from './draft.ts';
 
 const cards = (some: Partial<ResourceCounts>): ResourceCounts => ({ ...emptyCounts(), ...some });
 const hand = cards({ wood: 4, sheep: 1 });
@@ -48,6 +56,15 @@ describe('cards on the trading table', () => {
     expect(giveCard(paid, 'sheep', hand, rates).iGive).toEqual(cards({ sheep: 2 }));
     expect(getCard(getCard(paid, 'rock'), 'brick').iGet).toEqual(cards({ brick: 1 }));
     expect(takeBack(paid, 'iGive', 'wood').iGive).toEqual(cards({}));
+  });
+
+  it('starts a counter with no more than the hand can pay', () => {
+    const offered = { iGive: cards({ sheep: 2, brick: 1 }), iGet: cards({ rock: 1 }) };
+    expect(counterDraft(offered, hand)).toEqual({
+      way: 'counter',
+      iGive: cards({ sheep: 1 }),
+      iGet: cards({ rock: 1 }),
+    });
   });
 
   it('keeps what you want when you try another way to trade', () => {

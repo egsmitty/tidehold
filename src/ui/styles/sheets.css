@@ -136,7 +136,34 @@
   display: none;
 }
 
-.menu textarea {
+.ask-answers {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+
+.ask-answers .block {
+  min-height: 56px;
+  font-size: var(--size-lg);
+}
+
+.crashed {
+  display: grid;
+  gap: var(--space-4);
+  width: min(600px, calc(100vw - 48px));
+  padding: var(--space-5);
+  border: 8px solid var(--wood-500);
+  border-radius: 14px;
+  margin: 15vh auto 0;
+  background: var(--wood-800) var(--grain);
+  box-shadow: 0 0 0 3px var(--outline);
+}
+
+.crashed h1 {
+  font: 700 var(--size-2xl) / 1.1 var(--font-display);
+}
+
+:is(.menu, .crashed) textarea {
   width: 100%;
   padding: var(--space-2);
   border: 2px solid var(--line-strong);

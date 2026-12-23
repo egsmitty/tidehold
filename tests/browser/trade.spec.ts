@@ -224,6 +224,20 @@ test('a counter starts from the offer and shows what changed', async ({ page }) 
   await expect(page.getByRole('dialog', { name: /offers a trade$/ })).toBeVisible();
 });
 
+test('a counter starts with no more than the hand can pay', async ({ page }) => {
+  const { players } = await start(page, 'dearOffer');
+  await expect(page.getByRole('dialog', { name: /offers a trade$/ })).toBeVisible();
+  await page.keyboard.press('c');
+  await expect(page.getByRole('dialog', { name: /^Counter / })).toBeVisible();
+  const { hand } = players[0]!;
+  await expect(mat(page, 'You give')).toHaveAccessibleName('You give: nothing');
+  await expect(page.locator('.slot-count')).toHaveText(RESOURCES.map((r) => `${hand[r]} ${r}`));
+  await expect(page.getByRole('button', { name: 'Send counter' })).toHaveAttribute(
+    'aria-disabled',
+    'true',
+  );
+});
+
 for (const [width, height] of [
   [1440, 900],
   [1280, 720],

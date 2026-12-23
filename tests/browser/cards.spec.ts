@@ -121,7 +121,9 @@ test('closing a card gives the focus back without showing the tip again', async 
   await load(page, 'pointCard');
   const card = inHand(page, 'Victory Point');
   await card.click();
-  await view(page).getByRole('button', { name: /^Close/ }).click();
+  await view(page)
+    .getByRole('button', { name: /^Close/ })
+    .click();
   await expect(card).toBeFocused();
   await expect(page.locator('.tray .tip:visible')).toHaveCount(0);
   // Tab is a way of asking, so tips come back with it.

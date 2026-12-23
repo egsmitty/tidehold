@@ -1,4 +1,5 @@
-import { useEffect, useId, useRef, type ReactNode } from 'react';
+import { useEffect, useId, type ReactNode } from 'react';
+import { useDialogFocus } from '../../components/useDialogFocus.ts';
 import { slideFrom } from '../../motion/slideFrom.ts';
 import '../../styles/trade.css';
 
@@ -20,20 +21,12 @@ interface TradeWindowProps {
  * hand stay in view. Focus moves in when it opens and back when it closes.
  */
 export const TradeWindow = ({ title, mark, tools, onClose, from, children }: TradeWindowProps) => {
-  const section = useRef<HTMLElement>(null);
+  const section = useDialogFocus<HTMLElement>();
   const titleId = useId();
 
   useEffect(() => {
-    const before = document.activeElement;
-    const element = section.current!;
-    const first = element.querySelector<HTMLElement>('[data-first]') ?? element;
-    first.focus({ preventScroll: true });
-    if (from) slideFrom(element, from);
-    return () => {
-      if (before instanceof HTMLElement && before.isConnected)
-        before.focus({ preventScroll: true });
-    };
-  }, [from]);
+    if (from) slideFrom(section.current!, from);
+  }, [from, section]);
 
   return (
     <section

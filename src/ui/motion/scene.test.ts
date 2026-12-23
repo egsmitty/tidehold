@@ -98,6 +98,18 @@ describe('planScene', () => {
     expect(checked).toBeGreaterThan(40);
   });
 
+  it('keeps the point of a drawn card back until the card has been seen', () => {
+    let drawn = 0;
+    watchGame('h', 1500, ({ scene, events, before, after }) => {
+      const bought = events.find((event) => event.type === 'boughtDevCard');
+      if (bought?.player !== 0 || bought.card !== 'victoryPoint') return;
+      drawn++;
+      expect(after.own.totalPoints).toBe(before.own.totalPoints + 1);
+      expect(viewSoFar(after, scene.flights).own.totalPoints).toBe(before.own.totalPoints);
+    });
+    expect(drawn).toBeGreaterThan(0);
+  });
+
   it('sends production from hexes that carry the number, never from the robber', () => {
     let cards = 0;
     watchGame('f', 900, ({ scene, events, before }) => {

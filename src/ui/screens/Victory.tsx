@@ -1,15 +1,11 @@
-import { useEffect, useMemo, useRef, type CSSProperties } from 'react';
+import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import { countCards } from '../../engine/index.ts';
-import {
-  RESOURCES,
-  type PlayerId,
-  type PlayerPublicInfo,
-  type PointBreakdown,
-} from '../../engine/types.ts';
+import { RESOURCES, type PlayerId, type PointBreakdown } from '../../engine/types.ts';
 import { playerStyle } from '../../shared/playerStyle.ts';
 import { RESOURCE_NAMES } from '../../shared/strings.ts';
 import { AwardIcon, DevCardIcon, Emblem, PieceIcon, ResourceIcon } from '../art/index.ts';
 import { HUMAN, type GameSnapshot } from '../game/controller.ts';
+import { standings, type Standing } from '../game/standings.ts';
 import { collectStats, expectedRolls } from '../game/stats.ts';
 import { Confetti } from '../motion/Confetti.tsx';
 import { joinWords, nameOf } from '../text/describe.ts';
@@ -81,14 +77,6 @@ const DiceHistogram = ({ rolls, rollCount }: { rolls: number[]; rollCount: numbe
   );
 };
 
-/** Best first, with the winner ahead of anyone on the same points. */
-const standings = (points: PointBreakdown[], winner: PlayerId): PlayerId[] =>
-  points
-    .map((_, player) => player)
-    .sort(
-      (a, b) => Number(b === winner) - Number(a === winner) || points[b]!.total - points[a]!.total,
-    );
-
 const plural = (count: number, one: string, many: string) => `${count} ${count === 1 ? one : many}`;
 
 /** What the winning points came from: "4 settlements, 2 cities and Longest Road". */
@@ -105,15 +93,32 @@ const madeOf = (points: PointBreakdown): string =>
 
 const CITY_POINTS = 2;
 const PLACES = ['1st', '2nd', '3rd', '4th'];
+const placeName = (place: number): string => PLACES[place - 1]!;
+
+/** "2nd", "Tied 2nd", or "2nd or 3rd" when secret cards leave it open. */
+const placeText = ({ bestPlace, worstPlace, tied }: Standing): string =>
+  bestPlace !== worstPlace
+    ? `${placeName(bestPlace)} ${worstPlace - bestPlace > 1 ? 'to' : 'or'} ${placeName(worstPlace)}`
+    : tied
+      ? `Tied ${placeName(bestPlace)}`
+      : placeName(bestPlace);
+
+/** How the human did in a game that someone else won. */
+const myResult = (mine: Standing): string => {
+  const points = plural(mine.points, 'point', 'points');
+  if (mine.bestPlace !== mine.worstPlace)
+    return `You came ${placeText(mine)} with ${points}. Hidden Victory Point cards decide which.`;
+  return `You ${mine.tied ? 'tied for' : 'came'} ${placeName(mine.bestPlace)} with ${points}.`;
+};
 
 const PointsTable = ({
   points,
   winner,
-  players,
+  order,
 }: {
   points: PointBreakdown[];
   winner: PlayerId;
-  players: PlayerPublicInfo[];
+  order: Standing[];
 }) => {
   const columns = [
     {
@@ -131,8 +136,7 @@ const PointsTable = ({
     },
   ] as const;
   /** Opponents who lost keep their unplayed cards secret, so their total may be higher. */
-  const hidesCards = (player: PlayerId) =>
-    player !== winner && player !== HUMAN && players[player]!.devCount > 0;
+  const hidesCards = ({ points: known, most }: Standing) => most > known;
   return (
     <section className="score">
       <h2>
@@ -153,35 +157,41 @@ const PointsTable = ({
           </tr>
         </thead>
         <tbody>
-          {standings(points, winner).map((player, place) => (
-            <tr key={player} className={player === winner ? 'is-winner' : undefined}>
-              <th scope="row">
-                <span className="place-number">{PLACES[place]}</span>
-                <Emblem player={player} size={36} />
-                {nameOf(player)}
-              </th>
-              {columns.map(({ key }) => {
-                const value = points[player]![key];
-                if (key === 'victoryCards' && hidesCards(player))
+          {order.map((standing) => {
+            const { player } = standing;
+            return (
+              <tr key={player} className={player === winner ? 'is-winner' : undefined}>
+                <th scope="row">
+                  <span className="place-number">{placeText(standing)}</span>
+                  <Emblem player={player} size={36} />
+                  {nameOf(player)}
+                </th>
+                {columns.map(({ key }) => {
+                  const value = points[player]![key];
+                  if (key === 'victoryCards' && hidesCards(standing))
+                    return (
+                      <td key={key} className="is-zero">
+                        hidden
+                      </td>
+                    );
                   return (
-                    <td key={key} className="is-zero">
-                      hidden
+                    <td key={key} className={value ? undefined : 'is-zero'}>
+                      {value}
                     </td>
                   );
-                return (
-                  <td key={key} className={value ? undefined : 'is-zero'}>
-                    {value}
-                  </td>
-                );
-              })}
-              <td className="total">{points[player]!.total}</td>
-            </tr>
-          ))}
+                })}
+                <td className="total">
+                  {hidesCards(standing) && <small>at least</small>} {standing.points}
+                </td>
+              </tr>
+            );
+          })}
         </tbody>
       </table>
-      {players.some((_, player) => hidesCards(player)) && (
+      {order.some(hidesCards) && (
         <p className="note">
-          Only the winner shows their Victory Point cards, so a total marked hidden may be higher.
+          Only the winner shows their Victory Point cards, so the others may have more points than
+          this.
         </p>
       )}
     </section>
@@ -192,6 +202,8 @@ interface VictoryProps {
   snapshot: GameSnapshot;
   onRematch: () => void;
   onSameBoard: () => void;
+  /** Saves the replay and returns the file's name. */
+  onExport: () => string;
   onViewBoard: () => void;
   onNewGame: () => void;
 }
@@ -200,6 +212,7 @@ export const Victory = ({
   snapshot,
   onRematch,
   onSameBoard,
+  onExport,
   onViewBoard,
   onNewGame,
 }: VictoryProps) => {
@@ -211,6 +224,7 @@ export const Victory = ({
   // The heading, not a button: whoever ends the game with Enter must not start the next one too.
   const title = useRef<HTMLHeadingElement>(null);
   useEffect(() => title.current?.focus(), []);
+  const [message, setMessage] = useState('');
   const won = events.findLast((event) => event.type === 'gameWon');
   if (!won) return null;
   const { winner, points } = won;
@@ -224,7 +238,7 @@ export const Victory = ({
     '--paint-dark': dark,
     '--paint-ink': ink,
   };
-  const myPlace = PLACES[standings(points, winner).indexOf(HUMAN)];
+  const order = standings(points, winner, view.players);
 
   return (
     <main className="victory">
@@ -239,11 +253,7 @@ export const Victory = ({
             <b>{points[winner]!.total} points</b> after {stats.turns} turns, with{' '}
             {madeOf(points[winner]!)}.
           </p>
-          {winner !== HUMAN && (
-            <p>
-              You came {myPlace} with {plural(points[HUMAN]!.total, 'point', 'points')}.
-            </p>
-          )}
+          {winner !== HUMAN && <p>{myResult(order.find(({ player }) => player === HUMAN)!)}</p>}
         </div>
       </header>
       <nav className="victory-actions" aria-label="What next">
@@ -273,8 +283,21 @@ export const Victory = ({
             <small>See how it ended</small>
           </span>
         </button>
+        <button
+          type="button"
+          className="block"
+          onClick={() => setMessage(`Saved ${onExport()} to your downloads.`)}
+        >
+          <span>
+            Export replay
+            <small>Save this game to a file</small>
+          </span>
+        </button>
       </nav>
-      <PointsTable points={points} winner={winner} players={view.players} />
+      <p className="victory-message" role="status">
+        {message}
+      </p>
+      <PointsTable points={points} winner={winner} order={order} />
       <div className="victory-lower">
         <DiceHistogram rolls={stats.rolls} rollCount={stats.rollCount} />
         <section className="gained">

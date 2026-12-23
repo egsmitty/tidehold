@@ -5,6 +5,7 @@ import { MissingNumber, NumberChip } from './NumberChip.tsx';
 import { House, LitRoad, Road, Robber } from './Pieces.tsx';
 import { Sea } from './Sea.tsx';
 import { Targets } from './Targets.tsx';
+import { hexLabel, houseLabel, roadLabel } from './labels.ts';
 import { VIEW_BOX, at, hexPath, hexPoint, vertexPoint } from './layout.ts';
 import type { BoardViewProps } from './types.ts';
 
@@ -94,7 +95,15 @@ export const BoardView = ({
         )}
         {roads.map(
           (player, edge) =>
-            player !== null && <Road key={edge} edge={edge} player={player} fresh={opened} />,
+            player !== null && (
+              <Road
+                key={edge}
+                edge={edge}
+                player={player}
+                fresh={opened}
+                label={roadLabel(board, player, edge)}
+              />
+            ),
         )}
         {houses.map(({ vertex, player, kind }) => (
           <House
@@ -104,12 +113,13 @@ export const BoardView = ({
             kind={kind}
             fresh={opened}
             cheer={player === cheering}
+            label={houseLabel(board, { player, kind }, vertex)}
           />
         ))}
         {litRoad.map((edge, i) => (
           <LitRoad key={edge} edge={edge} order={i} />
         ))}
-        {robber !== null && <Robber hex={robber} />}
+        {robber !== null && <Robber hex={robber} label={`Robber, ${hexLabel(board, robber)}`} />}
         {targets?.kind !== 'hex' && spots}
       </svg>
     </div>

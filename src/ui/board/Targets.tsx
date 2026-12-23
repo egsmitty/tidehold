@@ -145,7 +145,8 @@ export const Targets = ({
       const next = nextSpot(spots, id, direction);
       group.current?.querySelector<SVGGElement>(`[data-target="${next}"]`)?.focus();
     } else if (event.key === 'Enter' || event.key === ' ') {
-      onSelect?.(id);
+      // Holding the key down must not choose a spot and then confirm it as well.
+      if (!event.repeat) onSelect?.(id);
     } else {
       return;
     }

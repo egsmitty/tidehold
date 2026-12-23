@@ -196,7 +196,6 @@ export const Counter = ({
         emptyGive={HAND_HINT}
         emptyGet="Click a card below to ask for it."
         onTakeBack={desk.takeBack}
-        payer={hand}
       />
       <div className="trade-choices">
         <div className="original">
