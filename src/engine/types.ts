@@ -23,9 +23,18 @@ export interface HouseRules {
   marketDay: boolean;
 }
 
+export const BOARD_TYPES = ['classic', 'randomTiles', 'randomAll', 'custom'] as const;
+/**
+ * classic: the fixed beginner island. randomTiles: shuffled terrain, numbers in the usual spiral.
+ * randomAll: terrain and numbers both shuffled, kept fair. custom: `customBoard`.
+ */
+export type BoardType = (typeof BOARD_TYPES)[number];
+
 export interface GameConfig {
   playerCount: 3 | 4;
-  boardType: 'balanced' | 'standard';
+  boardType: BoardType;
+  /** Required when boardType is 'custom', and ignored otherwise. */
+  customBoard?: Board;
   /** 8 to 12; the base game is 10. */
   targetPoints: number;
   houseRules: HouseRules;
@@ -163,31 +172,33 @@ export interface PlayerView extends PublicState {
   eventDeckSize: number;
 }
 
-export type Action = { player: PlayerId } & (
-  | { type: 'roll' }
-  | { type: 'endTurn' }
-  /** Roads and settlements are free during setup, and roads during Road Builder. */
-  | { type: 'buildRoad'; edge: EdgeId }
-  | { type: 'buildSettlement'; vertex: VertexId }
-  | { type: 'buildCity'; vertex: VertexId }
-  | { type: 'buyDevCard' }
-  | { type: 'playKnight' }
-  | { type: 'playRoadBuilder' }
-  /** Two resources, or fewer only when the supply holds fewer than two cards. */
-  | { type: 'playHarvest'; resources: Resource[] }
-  | { type: 'playMonopoly'; resource: Resource }
-  | { type: 'moveRobber'; hex: HexId }
-  | { type: 'steal'; victim: PlayerId }
-  | { type: 'discard'; cards: ResourceCounts }
-  /** Gives cards at the player's best rate for one card of `want`. */
-  | { type: 'supplyTrade'; give: Resource; want: Resource }
-  | { type: 'offerTrade'; terms: TradeTerms }
-  | { type: 'respondTrade'; response: TradeResponse }
-  /** Completes `partner`'s acceptance or counter. */
-  | { type: 'completeTrade'; partner: PlayerId }
-  | { type: 'cancelTrade' }
-  | { type: 'passMarket' }
-);
+export type Action = { player: PlayerId } &
+  /** `entropy` (0 to 2^32 - 1) feeds true randomness in; without it the game's own seed is used. */
+  (
+    | { type: 'roll'; entropy?: number }
+    | { type: 'endTurn' }
+    /** Roads and settlements are free during setup, and roads during Road Builder. */
+    | { type: 'buildRoad'; edge: EdgeId }
+    | { type: 'buildSettlement'; vertex: VertexId }
+    | { type: 'buildCity'; vertex: VertexId }
+    | { type: 'buyDevCard' }
+    | { type: 'playKnight' }
+    | { type: 'playRoadBuilder' }
+    /** Two resources, or fewer only when the supply holds fewer than two cards. */
+    | { type: 'playHarvest'; resources: Resource[] }
+    | { type: 'playMonopoly'; resource: Resource }
+    | { type: 'moveRobber'; hex: HexId }
+    | { type: 'steal'; victim: PlayerId }
+    | { type: 'discard'; cards: ResourceCounts }
+    /** Gives cards at the player's best rate for one card of `want`. */
+    | { type: 'supplyTrade'; give: Resource; want: Resource }
+    | { type: 'offerTrade'; terms: TradeTerms }
+    | { type: 'respondTrade'; response: TradeResponse }
+    /** Completes `partner`'s acceptance or counter. */
+    | { type: 'completeTrade'; partner: PlayerId }
+    | { type: 'cancelTrade' }
+    | { type: 'passMarket' }
+  );
 export type ActionType = Action['type'];
 
 export interface PointBreakdown {
@@ -243,6 +254,9 @@ export type ApplyResult =
 export interface Replay {
   version: 1;
   config: GameConfig;
+  /** Decides the board. */
   seed: string;
+  /** Decides the deck, the roll-off and any roll without its own entropy. Derived from the seed if absent. */
+  entropy?: number;
   actions: Action[];
 }

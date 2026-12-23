@@ -4,7 +4,10 @@ Import everything from `src/engine/index.ts`. Data shapes are in `types.ts`; ids
 `geometry.ts` (`HEXES`, `VERTICES`, `EDGES`, `COAST`, `edgeBetween`; positions use a hex side of 1).
 
 ```ts
-createGame(config: GameConfig, seed: string): { state: GameState; events: GameEvent[] }
+createGame(config: GameConfig, seed: string, entropy?: number): { state: GameState; events: GameEvent[] }
+createBoard(config, seed): Board                    // same board createGame will use; for previews
+boardProblem(board): string | null                  // why a custom board can't be played
+HARBOR_EDGES: EdgeId[9]                             // the only edges a harbor may use
 applyAction(state, action): ApplyResult            // pure
 applyInPlace(state, action, events?: GameEvent[]): RuleError | null // mutates; for search
 cloneState(state): GameState

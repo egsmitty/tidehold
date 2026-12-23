@@ -32,3 +32,7 @@ export const shuffle = <T>(rng: Rng, items: T[]): T[] => {
   }
   return items;
 };
+
+/** Whether a value can be used as a generator state: a whole number that fits 32 bits. */
+export const isEntropy = (value: unknown): value is number =>
+  Number.isInteger(value) && (value as number) >= 0 && (value as number) <= 0xffffffff;
