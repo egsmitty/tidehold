@@ -1,5 +1,13 @@
 import { describe, expect, it } from 'vitest';
-import { HEXES, countCards, createGame, playersToAct, robberSpots } from './index.ts';
+import {
+  type GameState,
+  HEXES,
+  VERTICES,
+  countCards,
+  createGame,
+  playersToAct,
+  robberSpots,
+} from './index.ts';
 import {
   CONFIG,
   cards,
@@ -10,15 +18,16 @@ import {
   refused,
   rigRoll,
   run,
+  setHex,
 } from './testkit.ts';
 
 const rules = (part: Partial<typeof CONFIG.houseRules>) => ({
   houseRules: { ...CONFIG.houseRules, ...part },
 });
 
-describe('friendly robber', () => {
-  const corners = HEXES[9]!.vertices;
+const corners = HEXES[9]!.vertices;
 
+describe('friendly robber', () => {
   it('keeps away from opponents with 2 or fewer visible points', () => {
     const state = emptyIsland(rules({ friendlyRobber: true }));
     place(state, 1, corners[0]!);
@@ -38,25 +47,32 @@ describe('friendly robber', () => {
     expect(robberSpots(off, 0)).toContain(9);
   });
 
-  it('is ignored when it would leave no hex', () => {
+  it('protects at exactly 2 points and stops at 3', () => {
     const state = emptyIsland(rules({ friendlyRobber: true }));
-    HEXES.forEach((hex, id) => {
-      state.buildings[hex.vertices[0]!] = { player: 1 + (id % 3), kind: 'settlement' };
-      state.buildings[hex.vertices[3]!] = { player: 1 + (id % 3), kind: 'settlement' };
-    });
-    state.config.targetPoints = 12;
-    const crowded = robberSpots(state, 0);
-    // These players have many points, so nothing is protected.
-    expect(crowded).toHaveLength(18);
-    // Protect everything by leaving each player one building's worth of points on every hex.
-    const tiny = emptyIsland(rules({ friendlyRobber: true }));
-    tiny.board = state.board;
-    const hub = HEXES[9]!;
-    tiny.robber = 9;
-    place(tiny, 1, hub.vertices[0]!);
-    const blocked = robberSpots(tiny, 0);
-    expect(blocked.length).toBeLessThan(18);
-    expect(blocked).not.toContain(9);
+    place(state, 1, corners[0]!);
+    place(state, 1, coastCorner(0));
+    expect(robberSpots(state, 0)).not.toContain(9);
+    place(state, 1, coastCorner(4));
+    expect(robberSpots(state, 0)).toContain(9);
+  });
+
+  it('is ignored when it would leave no hex', () => {
+    // Three opponents with 2 points each can't touch 18 hexes unless buildings are packed in, so
+    // the corners are simply assigned here, each to an opponent who keeps 2 points or fewer.
+    const state = emptyIsland(rules({ friendlyRobber: true }));
+    const uncovered = new Set(HEXES.map((_, hex) => hex).filter((hex) => hex !== state.robber));
+    let placed = 0;
+    while (uncovered.size > 0) {
+      const reach = VERTICES.map((v) => v.hexes.filter((h) => uncovered.has(h)).length);
+      const vertex = reach.indexOf(Math.max(...reach));
+      VERTICES[vertex]!.hexes.forEach((h) => uncovered.delete(h));
+      state.buildings[vertex] = { player: 1 + Math.floor(placed++ / 2), kind: 'settlement' };
+    }
+    expect(robberSpots(state, 0)).toEqual(HEXES.map((_, hex) => hex).filter((h) => h !== 0));
+    // Free up one hex and the rule applies again.
+    HEXES[18]!.vertices.forEach((v) => (state.buildings[v] = null));
+    expect(robberSpots(state, 0)).toContain(18);
+    expect(robberSpots(state, 0).length).toBeLessThan(18);
   });
 });
 
@@ -78,6 +94,20 @@ describe('event deck', () => {
       state = { ...after, phase: { kind: 'beforeRoll' } };
     }
     expect(seen.size).toBe(30);
+  });
+
+  it('holds each of the 36 results once', () => {
+    const { state } = createGame({ ...CONFIG, ...rules({ eventDeck: true }) }, 'all');
+    const dice = state.eventDeck.map((card) => {
+      const start: GameState = {
+        ...state,
+        eventDeck: [0, 1, 2, 3, 4, 5, 6, 7, card],
+        phase: { kind: 'beforeRoll' },
+      };
+      return run(start, { player: state.activePlayer, type: 'roll' }).state.dice!.join();
+    });
+    const faces = [1, 2, 3, 4, 5, 6];
+    expect(dice.sort()).toEqual(faces.flatMap((a) => faces.map((b) => `${a},${b}`)));
   });
 });
 
@@ -114,6 +144,16 @@ describe('market day', () => {
     );
     expect(closed.phase).toEqual({ kind: 'actions' });
     expect(events.at(-1)).toEqual({ type: 'marketClosed' });
+  });
+
+  it('opens after the 12 has produced', () => {
+    const state = emptyIsland(rules({ marketDay: true }));
+    setHex(state, 9, 'forest', 12);
+    place(state, 0, corners[0]!, 'city');
+    const { state: after, events } = run(rigRoll(state, 12), { player: 0, type: 'roll' });
+    expect(after.players[0]!.hand.wood).toBe(2);
+    expect(after.phase.kind).toBe('marketDay');
+    expect(events.map((e) => e.type)).toEqual(['rolled', 'produced', 'marketOpened']);
   });
 
   it('opens only on a 12, and only when switched on', () => {

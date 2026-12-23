@@ -80,7 +80,17 @@ describe('boards', () => {
 
   it('classic is always the same island', () => {
     expect(distinct(ofType('classic'))).toBe(1);
-    expect(ofType('classic')[0]!.hexes[9]).toEqual({ terrain: 'desert', number: null });
+    const { hexes, harbors } = ofType('classic')[0]!;
+    // Written out a second time on purpose, so that a slip in either copy shows up.
+    expect(hexes.map((h) => `${h.terrain} ${h.number}`)).toEqual([
+      ...['mountains 10', 'pasture 2', 'forest 9'],
+      ...['fields 12', 'hills 6', 'pasture 4', 'hills 10'],
+      ...['fields 9', 'forest 11', 'desert null', 'forest 3', 'mountains 8'],
+      ...['forest 8', 'mountains 3', 'fields 4', 'pasture 5'],
+      ...['hills 5', 'fields 6', 'pasture 11'],
+    ]);
+    const clockwise = [...harbors].sort((a, b) => COAST.indexOf(a.edge) - COAST.indexOf(b.edge));
+    expect(clockwise.map((h) => h.kind).join()).toBe('any,wheat,rock,any,sheep,any,any,brick,wood');
   });
 
   it('random tiles shuffles terrain but keeps the numbers in their usual order', () => {
@@ -95,6 +105,14 @@ describe('boards', () => {
       byDesert.set(desert, numbers);
     }
     expect(byDesert.size).toBeGreaterThan(10);
+
+    // Around the outside counterclockwise, then the inner ring, then the center.
+    const path = [0, 3, 7, 12, 16, 17, 18, 15, 11, 6, 2, 1, 4, 8, 13, 14, 10, 5, 9];
+    for (const { hexes } of made)
+      expect(path.flatMap((h) => hexes[h]!.number ?? [])).toEqual([
+        5, 2, 6, 3, 8, 10, 9, 12, 11, 4, 8, 10, 9, 4, 5, 6, 3, 11,
+      ]);
+    expect(distinct(made.map((b) => b.harbors))).toBeGreaterThan(90);
   });
 
   it('random tiles and numbers also keeps equal numbers apart', () => {

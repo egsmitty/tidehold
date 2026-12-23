@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { COSTS, EDGES, getLegalActions } from './index.ts';
+import { COSTS, EDGES, HEXES, createGame, getLegalActions } from './index.ts';
 import {
+  CONFIG,
   cards,
   coast,
   coastCorner,
@@ -15,6 +16,28 @@ import {
 } from './testkit.ts';
 
 describe('development cards', () => {
+  it('come as 14 Knights, 5 points and 2 each of the rest', () => {
+    const { deck } = createGame(CONFIG, 'deck').state;
+    const count = (card: string) => deck.filter((c) => c === card).length;
+    expect(['knight', 'victoryPoint', 'roadBuilder', 'harvest', 'monopoly'].map(count)).toEqual([
+      14, 5, 2, 2, 2,
+    ]);
+  });
+
+  it('cost exactly 1 sheep, 1 wheat and 1 rock', () => {
+    const state = emptyIsland();
+    give(state, 0, { wood: 1, brick: 1, sheep: 2, wheat: 2, rock: 2 });
+    const after = run(state, { player: 0, type: 'buyDevCard' }).state;
+    expect(after.players[0]!.hand).toEqual(
+      cards({ wood: 1, brick: 1, sheep: 1, wheat: 1, rock: 1 }),
+    );
+    for (const missing of ['sheep', 'wheat', 'rock'] as const) {
+      const short = emptyIsland();
+      give(short, 0, { sheep: 1, wheat: 1, rock: 1, [missing]: 0 });
+      expect(refused(short, { player: 0, type: 'buyDevCard' })).toMatch(/costs/);
+    }
+  });
+
   it('are bought from the top of the deck until it is empty', () => {
     const state = emptyIsland();
     give(state, 0, { sheep: 2, wheat: 2, rock: 2 });
@@ -55,6 +78,41 @@ describe('development cards', () => {
     expect(
       refused(played, { player: 0, type: 'playHarvest', resources: ['wood', 'wood'] }),
     ).toMatch(/already played/);
+  });
+
+  it('can be played again on your next turn', () => {
+    let state = emptyIsland();
+    giveCards(state, 0, { monopoly: 2 });
+    const play = { player: 0, type: 'playMonopoly', resource: 'wood' } as const;
+    state = run(state, play).state;
+    expect(refused(state, play)).toMatch(/already played/);
+    for (let player = 0; player < 4; player++) {
+      state = run(state, { player, type: 'endTurn' }).state;
+      state.phase = { kind: 'actions' };
+    }
+    expect(run(state, play).state.players[0]!.playedDevCards.monopoly).toBe(2);
+  });
+
+  it.each(['beforeRoll', 'actions'] as const)('steal with a Knight, then return to %s', (kind) => {
+    const corners = HEXES[9]!.vertices;
+    for (const victims of [[1], [1, 2]]) {
+      const state = emptyIsland();
+      state.phase = { kind };
+      giveCards(state, 0, { knight: 1 });
+      for (const victim of victims) {
+        place(state, victim, corners[victim * 2]!);
+        give(state, victim, { rock: 1 });
+      }
+      let after = run(
+        state,
+        { player: 0, type: 'playKnight' },
+        { player: 0, type: 'moveRobber', hex: 9 },
+      ).state;
+      if (victims.length > 1) after = run(after, { player: 0, type: 'steal', victim: 1 }).state;
+      expect(after.players[0]!.hand.rock).toBe(1);
+      expect(after.players[1]!.hand.rock).toBe(0);
+      expect(after.phase).toEqual({ kind });
+    }
   });
 
   it('allow a Knight before the roll, which then still has to happen', () => {

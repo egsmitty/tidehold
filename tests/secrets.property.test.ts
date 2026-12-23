@@ -12,6 +12,7 @@ import {
   getPlayerView,
   getVisibleEvents,
   nextInt,
+  pointsOf,
   seedToState,
 } from '../src/engine/index.ts';
 import { configs, playRandomly } from './randomPlay.ts';
@@ -41,6 +42,12 @@ const reshuffleSecrets = (state: GameState, viewer: number, rng: Rng): GameState
     for (const c of Object.keys(p.devCards) as (keyof typeof p.devCards)[]) p.devCards[c] = 0;
     for (let i = 0; i < devSize; i++) p.devCards[draw(devPool)] += 1;
   });
+  // Any subset of the held cards could have been bought this turn.
+  next.players.forEach((p, id) => {
+    if (id === viewer) return;
+    for (const c of Object.keys(p.devCards) as (keyof typeof p.devCards)[])
+      p.boughtThisTurn[c] = nextInt(rng, p.devCards[c] + 1);
+  });
   next.deck = next.deck.map(() => draw(devPool));
   next.rng = nextInt(rng, 2 ** 31);
   next.eventDeck.reverse();
@@ -59,13 +66,17 @@ it('keeps hidden information out of views and visible events', () => {
             getPlayerView(state, viewer),
           );
           for (const event of getVisibleEvents(events, viewer)) {
-            if (event.type === 'boughtDevCard' && event.player !== viewer)
-              expect(event.card).toBeNull();
-            if (event.type === 'stole' && ![event.player, event.victim].includes(viewer))
-              expect(event.resource).toBeNull();
+            if (event.type === 'boughtDevCard')
+              expect(event.card !== null).toBe(event.player === viewer);
+            if (event.type === 'stole')
+              expect(event.resource !== null).toBe([event.player, event.victim].includes(viewer));
             if (event.type === 'gameWon')
               event.points.forEach((p, id) => {
-                if (id !== viewer && id !== event.winner) expect(p.victoryCards).toBe(0);
+                if (id === viewer || id === event.winner) expect(p).toEqual(pointsOf(state, id));
+                else {
+                  expect(p.victoryCards).toBe(0);
+                  expect(p.total).toBe(p.settlements + p.cities + p.longestRoad + p.largestArmy);
+                }
               });
           }
         }

@@ -77,9 +77,14 @@ const visiblePoints = (state: PublicState, player: PlayerId) => {
   };
 };
 
+/** The same total without building a breakdown: this runs after every action. */
 export const visiblePointsOf = (state: PublicState, player: PlayerId): number => {
-  const p = visiblePoints(state, player);
-  return p.settlements + p.cities + p.longestRoad + p.largestArmy;
+  let points = 0;
+  for (const building of state.buildings)
+    if (building?.player === player) points += building.kind === 'city' ? 2 : 1;
+  if (state.longestRoad === player) points += AWARD_POINTS;
+  if (state.largestArmy === player) points += AWARD_POINTS;
+  return points;
 };
 
 export const pointsOf = (state: GameState, player: PlayerId): PointBreakdown => {

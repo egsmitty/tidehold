@@ -7,6 +7,7 @@ import {
   HEXES,
   VERTICES,
   edgeBetween,
+  getVisibleEvents,
   longestTrail,
   pointsOf,
 } from './index.ts';
@@ -297,6 +298,31 @@ describe('winning', () => {
     giveCards(state, 0, { knight: 1 });
     const after = run(state, { player: 0, type: 'playKnight' }).state;
     expect(after.phase).toEqual({ kind: 'gameOver', winner: 0 });
+  });
+
+  it('reveals the winner’s point cards to everyone, and nobody else’s', () => {
+    const state = ninePoints(0);
+    giveCards(state, 1, { victoryPoint: 2 });
+    give(state, 0, COSTS.devCard);
+    state.deck = [...state.deck.filter((c) => c !== 'victoryPoint'), 'victoryPoint'];
+    const { events } = run(state, { player: 0, type: 'buyDevCard' });
+    const seenBy = (viewer: number) => {
+      const won = getVisibleEvents(events, viewer).at(-1)!;
+      if (won.type !== 'gameWon') throw new Error('expected a win');
+      return won.points.map((p) => [p.victoryCards, p.total]);
+    };
+    expect(seenBy(2)).toEqual([
+      [1, 10],
+      [0, 0],
+      [0, 0],
+      [0, 0],
+    ]);
+    expect(seenBy(1)).toEqual([
+      [1, 10],
+      [2, 2],
+      [0, 0],
+      [0, 0],
+    ]);
   });
 
   it('respects the target', () => {

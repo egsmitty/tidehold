@@ -122,9 +122,10 @@ export const playRandomly = (
   seed: string,
   steps: number,
   visit: (state: GameState, action: Action, events: GameEvent[]) => void,
+  entropy?: number,
 ) => {
   const rng: Rng = { state: seedToState(`${seed}/play`) };
-  const { state: start, events } = createGame(config, seed);
+  const { state: start, events } = createGame(config, seed, entropy);
   let state = start;
   const actions: Action[] = [];
   for (let i = 0; i < steps && state.phase.kind !== 'gameOver'; i++) {

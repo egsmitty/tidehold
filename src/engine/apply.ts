@@ -12,7 +12,7 @@ import {
   emptyDevCounts,
 } from './constants.ts';
 import { HEXES, VERTICES } from './geometry.ts';
-import { pointsOf, roadSpots, robberVictims, supplyRates } from './queries.ts';
+import { pointsOf, roadSpots, robberVictims, supplyRates, visiblePointsOf } from './queries.ts';
 import { longestTrail } from './roads.ts';
 import { type Rng, nextInt } from './rng.ts';
 import { cloneState, newEventDeck } from './state.ts';
@@ -254,7 +254,8 @@ const startTurn = (state: GameState, player: PlayerId, log: Log) => {
 const checkForWinner = (state: GameState, log: Log) => {
   if (state.turn === 0) return;
   const winner = state.activePlayer;
-  if (pointsOf(state, winner).total < state.config.targetPoints) return;
+  const points = visiblePointsOf(state, winner) + state.players[winner]!.devCards.victoryPoint;
+  if (points < state.config.targetPoints) return;
   state.phase = { kind: 'gameOver', winner };
   log?.push({ type: 'gameWon', winner, points: state.players.map((_, id) => pointsOf(state, id)) });
 };

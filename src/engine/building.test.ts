@@ -1,5 +1,13 @@
 import { describe, expect, it } from 'vitest';
-import { COSTS, EDGES, VERTICES, getLegalActions, longestTrail, supplyRates } from './index.ts';
+import {
+  COSTS,
+  EDGES,
+  type Harbor,
+  VERTICES,
+  getLegalActions,
+  longestTrail,
+  supplyRates,
+} from './index.ts';
 import {
   cards,
   coast,
@@ -197,6 +205,22 @@ describe('supply rates', () => {
     expect(supplyRates(both, 0)).toEqual(cards({ wood: 3, brick: 3, sheep: 2, wheat: 3, rock: 3 }));
     expect(run(both, trade('sheep')).state.players[0]!.hand).toMatchObject({ sheep: 4, rock: 1 });
     expect(supplyRates(both, 1).sheep).toBe(4);
+  });
+
+  it.each([0, 1])('keep the 2:1 rate whichever harbor is listed first (%i)', (order) => {
+    const state = emptyIsland();
+    const harbors: Harbor[] = [
+      { edge: coast(0, 1)[0]!, kind: 'any' },
+      { edge: coast(5, 1)[0]!, kind: 'sheep' },
+    ];
+    state.board.harbors = order === 0 ? harbors : harbors.reverse();
+    place(state, 0, coastCorner(0));
+    place(state, 0, coastCorner(5), 'city');
+    // The robber beside a harbor doesn't close it.
+    state.robber = EDGES[harbors[0]!.edge]!.hexes[0]!;
+    expect(supplyRates(state, 0)).toEqual(
+      cards({ wood: 3, brick: 3, sheep: 2, wheat: 3, rock: 3 }),
+    );
   });
 
   it('refuse a trade that is short, for the same resource, or for one the supply lacks', () => {
