@@ -1,12 +1,14 @@
-/* Modal dialogs: rules, settings, menu, shortcuts and the roll-off. */
+/* Modal dialogs: rules, settings, menu and shortcuts. The roll-off adds to these in game.css. */
 .modal {
-  width: min(560px, calc(100vw - 48px));
+  width: min(600px, calc(100vw - 48px));
   max-height: calc(100vh - 48px);
   padding: 0;
-  border: 6px solid var(--wood-600);
-  border-radius: var(--radius-lg);
+  border: 8px solid var(--wood-500);
+  border-radius: 14px;
   background: var(--wood-800) var(--grain);
-  box-shadow: var(--shadow-dialog);
+  box-shadow:
+    0 0 0 3px var(--outline),
+    var(--shadow-dialog);
   color: var(--text-body);
 }
 
@@ -31,127 +33,269 @@
   font: 700 var(--size-2xl) / 1 var(--font-display);
 }
 
+.modal-head .button {
+  min-height: 48px;
+  padding: 0 var(--space-5);
+  border: 2px solid var(--outline);
+  border-radius: 8px;
+  background: var(--wood-500);
+  font-weight: var(--weight-bold);
+}
+
+/* The way out stays in sight however far down the page is. */
+:is(.how-to, .settings, .menu, .shortcuts) .modal-head {
+  position: sticky;
+  z-index: 3;
+  top: 0;
+  padding: var(--space-4) var(--space-5) 14px;
+  border-bottom: 2px solid var(--outline);
+  margin: calc(-1 * var(--space-5)) calc(-1 * var(--space-5)) 0;
+  background: var(--wood-700);
+}
+
+.settings {
+  width: min(700px, calc(100vw - 48px));
+}
+
 .settings h3 {
-  padding-top: var(--space-3);
-  border-top: 1px solid var(--line);
+  padding-top: var(--space-2);
+  font-size: var(--size-lg);
 }
 
 .settings .choice legend {
   margin-bottom: var(--space-2);
+  font-size: var(--size-lg);
+  font-weight: var(--weight-bold);
+}
+
+.settings .choice-bar {
+  overflow: hidden;
+  border: 2px solid var(--outline);
+  border-radius: 8px;
+  box-shadow: 0 0 0 1px var(--line-strong);
+}
+
+.settings .choice-bar label + label {
+  border-left: 2px solid var(--outline);
+}
+
+.settings .choice-bar span {
+  padding: 0;
+  background: var(--wood-600);
+  font-weight: var(--weight-medium);
+  line-height: 48px;
+}
+
+.settings .choice-bar label:hover input:not(:checked) + span {
+  background: var(--wood-500);
+}
+
+.settings .choice-bar input:checked + span {
+  background: var(--wood-200);
+  box-shadow: inset 0 -5px 0 var(--accent);
+  font-weight: var(--weight-bold);
+}
+
+.settings .choice-bar input:focus-visible + span {
+  outline: 4px solid var(--focus);
+  outline-offset: -4px;
+}
+
+.toggles {
+  display: grid;
+  gap: var(--space-2);
 }
 
 .menu-list {
   display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: var(--space-3);
+  gap: 10px;
+}
+
+.block small {
+  display: block;
+  margin-top: 3px;
+  color: inherit;
+  font-size: var(--size-sm);
+  font-weight: var(--weight-regular);
+}
+
+.menu-list .block {
+  justify-content: flex-start;
+  width: 100%;
+  min-height: 62px;
+  font-size: var(--size-lg);
+  text-align: left;
+}
+
+.menu-message {
+  color: var(--text-warn);
+  font-weight: var(--weight-medium);
+}
+
+.menu-message:empty {
+  display: none;
 }
 
 .menu textarea {
   width: 100%;
-  border: 1px solid var(--line-strong);
+  padding: var(--space-2);
+  border: 2px solid var(--line-strong);
+  border-radius: 8px;
   background: var(--wood-900);
 }
 
 .shortcuts {
-  width: min(780px, calc(100vw - 48px));
+  width: min(860px, calc(100vw - 48px));
 }
 
 .shortcut-groups {
   columns: 2;
-  column-gap: var(--space-6);
+  column-gap: var(--space-5);
 }
 
 .shortcut-groups section {
-  margin-bottom: var(--space-4);
+  padding: var(--space-3) var(--space-4);
+  border: 2px solid var(--outline);
+  border-radius: var(--radius-lg);
+  margin-bottom: var(--space-3);
+  background: rgb(20 13 9 / 0.62);
   break-inside: avoid;
+}
+
+.shortcut-groups h3 {
+  margin-bottom: 6px;
+  font-size: var(--size-lg);
 }
 
 .shortcut-groups dl > div {
   display: grid;
-  grid-template-columns: 4.6rem 1fr;
-  align-items: baseline;
+  grid-template-columns: 5.2rem 1fr;
+  align-items: center;
   padding: 3px 0;
 }
 
+/* Drawn as the keys they are. */
 .shortcut-groups kbd {
-  color: var(--text-strong);
-  opacity: 1;
-}
-
-.roll-off {
-  width: min(480px, calc(100vw - 48px));
-}
-
-.roll-off li {
-  display: grid;
-  grid-template-columns: auto 1fr auto;
-  gap: var(--space-3);
-  align-items: center;
-  padding: var(--space-2) var(--space-3);
-  border-radius: var(--radius-sm);
-}
-
-.roll-off li.is-winner {
-  background: var(--wood-600);
-}
-
-.roll-off-totals {
-  color: var(--text-strong);
-  font-size: var(--size-xl);
+  display: inline-block;
+  min-width: 32px;
+  padding: 0 7px;
+  border: 2px solid var(--outline);
+  border-radius: 6px;
+  background: var(--wood-100);
+  box-shadow: 0 3px 0 var(--wood-300);
+  color: var(--ink-strong);
+  font-size: var(--size-sm);
   font-weight: var(--weight-bold);
-  font-variant-numeric: tabular-nums;
+  line-height: 24px;
+  opacity: 1;
 }
 
 /* How to play */
 .how-to {
-  width: min(940px, calc(100vw - 48px));
+  width: min(1040px, calc(100vw - 48px));
+  scroll-padding-top: 160px;
+}
+
+.lesson-nav {
+  position: sticky;
+  z-index: 2;
+  top: 80px;
+  display: flex;
+  gap: 2px;
+  margin: calc(-1 * var(--space-4)) calc(-1 * var(--space-5)) 0;
+  background: var(--outline);
+  box-shadow: 0 6px 12px rgb(0 0 0 / 0.4);
+}
+
+.lesson-nav button {
+  flex: auto;
+  min-height: 46px;
+  padding: 0 var(--space-2);
+  border: 0;
+  background: var(--wood-600);
+  color: var(--text-strong);
+  cursor: pointer;
+  font-weight: var(--weight-medium);
+}
+
+.lesson-nav button:hover {
+  background: var(--wood-500);
+}
+
+.lesson-nav button:focus-visible {
+  outline-offset: -3px;
+}
+
+.lessons {
+  display: grid;
+  gap: var(--space-5);
 }
 
 .lesson {
   display: grid;
-  gap: var(--space-2);
+  gap: var(--space-3);
+  font-size: 1.0625rem;
 }
 
 .lesson + .lesson {
-  padding-top: var(--space-4);
-  border-top: 1px solid var(--line);
+  padding-top: var(--space-5);
+  border-top: 3px solid var(--line);
+}
+
+.lesson h3 {
+  color: var(--text-strong);
+  font: 700 1.9rem / 1.1 var(--font-display);
+}
+
+.lesson h4 {
+  margin: 0 0 var(--space-1);
+  color: var(--text-strong);
+  font-size: var(--size-lg);
 }
 
 .lesson p {
-  max-width: 72ch;
+  max-width: 76ch;
 }
 
-.lesson-board {
+.lesson-board,
+.lesson-columns {
+  display: grid;
   grid-template-columns: 1fr 1fr;
   gap: var(--space-5);
 }
 
-.lesson-board > div:last-child {
+.lesson-board > div,
+.lesson-columns > div {
   display: grid;
-  gap: var(--space-2);
+  gap: var(--space-3);
   align-content: start;
+}
+
+.lesson-columns > div {
+  padding: var(--space-3) var(--space-4);
+  border: 2px solid var(--outline);
+  border-radius: var(--radius-lg);
+  background: rgb(20 13 9 / 0.62);
 }
 
 .lesson-art {
   overflow: hidden;
-  min-height: 330px;
-  border-radius: var(--radius-md);
+  height: 340px;
+  border: 3px solid var(--outline);
+  border-radius: var(--radius-lg);
 }
 
-.lesson-columns {
-  grid-template-columns: 1fr 1fr;
-  gap: var(--space-5);
-}
-
-.with-dice {
+.lesson-board figcaption {
   display: grid;
   grid-template-columns: auto auto 1fr;
   gap: var(--space-2);
+  align-items: start;
+  margin-top: var(--space-3);
 }
 
 .pays {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
+  grid-template-columns: 1fr 1fr;
   gap: var(--space-2) var(--space-4);
 }
 
@@ -159,7 +303,6 @@
   display: flex;
   gap: 6px;
   align-items: center;
-  font-size: var(--size-sm);
   line-height: 1.2;
 }
 
@@ -168,12 +311,52 @@
   display: block;
 }
 
+.steps {
+  display: grid;
+  gap: var(--space-2);
+  counter-reset: step;
+}
+
+.steps li {
+  position: relative;
+  min-height: 34px;
+  padding: 4px 0 0 46px;
+  counter-increment: step;
+}
+
+.steps li::before {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 34px;
+  height: 34px;
+  border: 2px solid var(--outline);
+  border-radius: 50%;
+  background: var(--wood-100);
+  color: var(--ink-strong);
+  content: counter(step);
+  font-weight: var(--weight-bold);
+  line-height: 30px;
+  text-align: center;
+}
+
+.rule-list {
+  display: grid;
+  gap: var(--space-2);
+}
+
+.rule-list li {
+  padding-left: var(--space-3);
+  border-left: 4px solid var(--accent);
+}
+
 .cost-table {
   border-collapse: collapse;
 }
 
-.cost-table tr + tr {
-  border-top: 1px solid var(--line);
+.cost-table tr + tr,
+.cost-table tbody tr {
+  border-top: 2px solid var(--line);
 }
 
 .cost-table th,
@@ -182,7 +365,13 @@
   text-align: left;
 }
 
-.cost-table th {
+.cost-table thead th {
+  color: var(--text-muted);
+  font-size: var(--size-sm);
+  font-weight: var(--weight-medium);
+}
+
+.cost-table tbody th {
   display: flex;
   gap: var(--space-3);
   align-items: center;
@@ -192,7 +381,7 @@
 .card-list {
   display: grid;
   grid-template-columns: 1fr 1fr;
-  gap: var(--space-3) var(--space-5);
+  gap: var(--space-4) var(--space-5);
 }
 
 .card-list li {
@@ -205,5 +394,14 @@
 @media (width < 1000px) {
   .lesson-board {
     grid-template-columns: 1fr;
+  }
+
+  .lesson-nav {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+  }
+
+  .how-to {
+    scroll-padding-top: 200px;
   }
 }

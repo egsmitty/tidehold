@@ -1,4 +1,4 @@
-import { EDGES, VERTICES } from '../../engine/geometry.ts';
+import { EDGES, VERTICES, isOpenRequest } from '../../engine/index.ts';
 import {
   RESOURCES,
   type Action,
@@ -49,8 +49,15 @@ export interface LogLine {
   major?: boolean;
 }
 
-/** One plain sentence for an event, or null for events that need no line of their own. */
-export const describeEvent = (event: GameEvent, board: Board): LogLine | null => {
+/**
+ * One plain sentence for an event, or null for events that need no line of their own. Answers read
+ * differently when they are answers to an open request (`requested`).
+ */
+export const describeEvent = (
+  event: GameEvent,
+  board: Board,
+  requested = false,
+): LogLine | null => {
   const line = (player: PlayerId, rest: string, major = false): LogLine => ({
     text: `${nameOf(player)} ${rest}.`,
     player,
@@ -110,6 +117,8 @@ export const describeEvent = (event: GameEvent, board: Board): LogLine | null =>
         `traded ${event.giveCount} ${RESOURCE_NAMES[event.give]} for 1 ${RESOURCE_NAMES[event.want]} with the supply`,
       );
     case 'tradeOffered':
+      if (isOpenRequest(event.terms))
+        return line(event.player, `asked for ${cardsText(event.terms.want)}`);
       return line(
         event.player,
         `offered ${cardsText(event.terms.give)} for ${cardsText(event.terms.want)}`,
@@ -118,6 +127,11 @@ export const describeEvent = (event: GameEvent, board: Board): LogLine | null =>
       const { response } = event;
       if (response.kind === 'accept') return line(event.player, 'accepted the offer');
       if (response.kind === 'decline') return line(event.player, 'declined');
+      if (requested)
+        return line(
+          event.player,
+          `would give ${cardsText(response.terms.want)} for ${cardsText(response.terms.give)}`,
+        );
       return line(
         event.player,
         `countered: ${cardsText(response.terms.want)} for ${cardsText(response.terms.give)}`,
@@ -129,7 +143,7 @@ export const describeEvent = (event: GameEvent, board: Board): LogLine | null =>
         `gave ${nameInside(event.partner)} ${cardsText(event.terms.give)} for ${cardsText(event.terms.want)}`,
       );
     case 'tradeCancelled':
-      return line(event.player, 'withdrew the offer');
+      return line(event.player, `withdrew the ${requested ? 'request' : 'offer'}`);
     case 'longestRoadChanged':
       return event.holder === null
         ? { text: 'Nobody holds Longest Road now.', player: null, major: true }
@@ -161,7 +175,9 @@ export const describeEvents = (
 ): (LogLine & { id: number; turn: number | null })[] => {
   const lines: (LogLine & { id: number; turn: number | null })[] = [];
   let refusers: PlayerId[] = [];
+  let requested = false;
   events.forEach((event, id) => {
+    if (event.type === 'tradeOffered') requested = isOpenRequest(event.terms);
     if (event.type === 'tradeResponded' && event.response.kind === 'decline') {
       if (refusers.length > 0) lines.pop();
       refusers.push(event.player);
@@ -176,7 +192,7 @@ export const describeEvents = (
       lines.push({ id, turn: event.turn, text: '', player: event.player });
       return;
     }
-    const line = describeEvent(event, board);
+    const line = describeEvent(event, board, requested);
     if (line) lines.push({ id, turn: null, ...line });
   });
   return lines;
@@ -215,6 +231,7 @@ export const describeAction = (action: Action, board: Board): string => {
     case 'supplyTrade':
       return `Trade ${RESOURCE_NAMES[action.give]} for ${RESOURCE_NAMES[action.want]} with the supply`;
     case 'offerTrade':
+      if (isOpenRequest(action.terms)) return `Ask for ${cardsText(action.terms.want)}`;
       return `Offer ${cardsText(action.terms.give)} for ${cardsText(action.terms.want)}`;
     case 'respondTrade':
       return action.response.kind === 'accept'

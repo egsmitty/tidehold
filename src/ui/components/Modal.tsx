@@ -3,7 +3,8 @@ import { useEffect, useId, useRef, type ReactNode } from 'react';
 interface ModalProps {
   title: string;
   onClose: () => void;
-  closeLabel?: string;
+  /** null when the content has its own way out. */
+  closeLabel?: string | null;
   className?: string;
   children: ReactNode;
 }
@@ -22,6 +23,7 @@ export const Modal = ({
   useEffect(() => {
     const element = dialog.current!;
     element.showModal();
+    element.querySelector<HTMLElement>('[data-first]')?.focus();
     return () => element.close();
   }, []);
 
@@ -41,9 +43,11 @@ export const Modal = ({
       <div className="modal-body">
         <header className="modal-head">
           <h2 id={titleId}>{title}</h2>
-          <button type="button" className="button" onClick={onClose}>
-            {closeLabel}
-          </button>
+          {closeLabel !== null && (
+            <button type="button" className="button" onClick={onClose}>
+              {closeLabel}
+            </button>
+          )}
         </header>
         {children}
       </div>

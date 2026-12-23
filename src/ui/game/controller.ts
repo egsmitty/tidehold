@@ -1,4 +1,10 @@
-import type { BotDecision, BotInput, Personality } from '../../bots/index.ts';
+import {
+  TRADE_REASONS,
+  type BotDecision,
+  type BotInput,
+  type Personality,
+  type TradeReason,
+} from '../../bots/index.ts';
 import {
   applyAction,
   checkAction,
@@ -62,13 +68,20 @@ export interface GameSnapshot {
   introOpen: boolean;
   lastMoves: readonly (BotMove | null)[];
   suggestion: Suggestion | 'thinking' | null;
+  /**
+   * Why each computer player made, answered or refused the trade now on the table, where known.
+   * Only these fixed labels: the numbers behind them could give away a hand.
+   */
+  tradeReasons: readonly (TradeReason | null)[];
   /** Problems worth telling the player about; empty in a healthy game. */
   problems: readonly string[];
   saveFailed: boolean;
 }
 
 /** How long each computer move stays on screen at least before the next, in milliseconds. */
-const PAUSE: Record<Speed, number> = { slow: 1500, normal: 800, fast: 300, instant: 0 };
+const PAUSE: Record<Speed, number> = { slow: 2500, medium: 1400, fast: 500, instant: 0 };
+/** After a long scene there is still a moment to take in the result, as a share of the pause. */
+const BREATH = 0.5;
 
 /** Answers to an offer are quick to read; a played card takes longer. */
 const PAUSE_SCALE: Partial<Record<Action['type'], number>> = {
@@ -76,8 +89,8 @@ const PAUSE_SCALE: Partial<Record<Action['type'], number>> = {
   playMonopoly: 1.6,
   playHarvest: 1.4,
   offerTrade: 1.3,
-  respondTrade: 0.6,
-  endTurn: 0.4,
+  respondTrade: 0.8,
+  endTurn: 0.7,
   passMarket: 0.5,
 };
 
@@ -101,7 +114,7 @@ export class GameController {
   private snapshot: GameSnapshot;
   private readonly watchers = new Set<() => void>();
   private readonly eventWatchers = new Set<EventWatcher>();
-  private speed: Speed = 'normal';
+  private speed: Speed = 'medium';
   private endPause: (() => void) | null = null;
   /** Until then the last move is still being shown. */
   private busyUntil = 0;
@@ -136,12 +149,15 @@ export class GameController {
       opponents,
       ...this.visiblePart(),
       waitingFor: null,
-      introOpen: this.actions.length === 0,
+      introOpen: !restored?.saved.begun,
       lastMoves: opponents.map(() => null),
       suggestion: null,
+      tradeReasons: opponents.map(() => null),
       problems: [],
       saveFailed: false,
     };
+    // Saved before the first move too, so that a reload during the roll-off keeps its result.
+    if (!restored) this.snapshot.saveFailed = !saveGame(this.savedGame());
   }
 
   // For React's useSyncExternalStore, so these are bound.
@@ -158,13 +174,16 @@ export class GameController {
   }
 
   setSpeed(speed: Speed): void {
+    // A higher speed takes effect at once rather than after a pause of the old length.
+    const faster = PAUSE[speed] < PAUSE[this.speed];
     this.speed = speed;
-    if (speed === 'instant') this.skip();
+    if (faster) this.skip();
   }
 
   /** Closes the roll-off and lets play begin. Also starts a resumed game. */
   begin(): void {
     this.update({ introOpen: false });
+    if (this.actions.length === 0) saveGame(this.savedGame());
     void this.runBots();
   }
 
@@ -191,7 +210,7 @@ export class GameController {
     if (!this.snapshot.yourMove || this.snapshot.suggestion === 'thinking') return;
     const askedAt = this.actions.length;
     this.update({ suggestion: 'thinking' });
-    const { action, explanation, error } = await this.ask(HUMAN, 'hard', 'balanced', 'suggest');
+    const { action, explanation, error } = await this.ask(HUMAN, 'advisor', 'balanced', 'suggest');
     if (this.disposed || this.actions.length !== askedAt) return;
     // A fallback move is only there to keep a game going. It isn't advice.
     if (error !== undefined) {
@@ -237,6 +256,7 @@ export class GameController {
       entropy: this.entropy,
       actions: this.actions,
       opponents: this.setup.opponents,
+      begun: !this.snapshot.introOpen,
     };
   }
 
@@ -262,7 +282,7 @@ export class GameController {
     this.update({ problems: [...this.snapshot.problems, problem] });
   }
 
-  private apply(chosen: Action): string | null {
+  private apply(chosen: Action, reason: TradeReason | null = null): string | null {
     // Dice are truly random. Recording the randomness in the action keeps replays exact.
     const action = chosen.type === 'roll' ? { ...chosen, entropy: freshEntropy() } : chosen;
     const result = applyAction(this.state, action);
@@ -276,15 +296,22 @@ export class GameController {
     const next = this.visiblePart();
     const visible = getVisibleEvents(result.events, HUMAN);
     const waits = [...this.eventWatchers].map((watcher) => watcher(visible, next.view) ?? 0);
+    const scene = Math.max(0, ...waits);
     const least = action.player === HUMAN ? 0 : PAUSE[this.speed] * (PAUSE_SCALE[action.type] ?? 1);
-    this.busyUntil = performance.now() + Math.max(least, ...waits);
-    this.update({ ...next, suggestion: null, saveFailed });
+    const breath = scene > 0 ? PAUSE[this.speed] * BREATH : 0;
+    this.busyUntil = performance.now() + Math.max(least, scene + breath);
+    const tradeReasons = this.snapshot.tradeReasons.map((old, id) => {
+      if (next.view.phase.kind !== 'tradePending') return null;
+      if (id === action.player) return reason;
+      return action.type === 'offerTrade' ? null : old;
+    });
+    this.update({ ...next, suggestion: null, tradeReasons, saveFailed });
     return null;
   }
 
   private ask(
     player: PlayerId,
-    level: OpponentLevel,
+    level: OpponentLevel | 'advisor',
     personality: Personality,
     purpose: 'move' | 'suggest',
   ) {
@@ -333,7 +360,9 @@ export class GameController {
     if (this.actions.length !== askedAt) return;
     if (decision.error !== undefined) this.report(decision.error);
 
-    const problem = this.apply(decision.action);
+    const label = decision.explanation?.[0]?.label;
+    const reason = TRADE_REASONS.find((known) => known === label) ?? null;
+    const problem = this.apply(decision.action, reason);
     if (problem !== null) throw new Error(`A computer player's move was refused: ${problem}`);
     if (decision.explanation) {
       const move = { player, action: decision.action, explanation: decision.explanation };

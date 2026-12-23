@@ -37,7 +37,17 @@ export const startGame = async (page: Page, options: { target?: number } = {}): 
   for (let points = 10; points > (options.target ?? 10); points--)
     await page.getByRole('button', { name: 'Less points to win' }).click();
   await page.getByRole('button', { name: 'Start game' }).click();
-  await page.getByRole('button', { name: 'Start placing' }).click();
+  await rollForFirst(page);
+};
+
+/** Goes through the roll-off. A tie for first place means throwing again. */
+export const rollForFirst = async (page: Page): Promise<void> => {
+  const dialog = page.locator('.roll-off');
+  const button = dialog.locator('.button-primary:not([aria-disabled])');
+  await expect(async () => {
+    await button.click({ timeout: 1000 });
+    await expect(dialog).toHaveCount(0, { timeout: 100 });
+  }).toPass();
 };
 
 const usable = (page: Page, name: string): Locator =>
@@ -72,12 +82,11 @@ const answerPanel = async (panel: Locator): Promise<void> => {
     // Asks for what one of the goals still needs, in return for the last card that can be given.
     const goal = panel.locator('.goal').first();
     if (await goal.isVisible()) await goal.click();
-    const give = panel.locator('button[aria-label$="to give"][aria-label^="More"]');
-    const spare = give.and(panel.locator(':not([aria-disabled])'));
+    const spare = panel.page().locator('.slot-pick:not([aria-disabled])');
     if ((await spare.count()) > 0) await spare.last().click();
     const offer = panel.getByRole('button', { name: 'Offer to everyone' });
     if ((await offer.getAttribute('aria-disabled')) === null) await offer.click();
-    else await panel.getByRole('button', { name: 'Close' }).click();
+    else await panel.getByRole('button', { name: /^Close/ }).click();
   } else if (title === 'Harvest') {
     await panel.locator('.pick:not([aria-disabled])').first().click();
     await panel.locator('.pick:not([aria-disabled])').first().click();

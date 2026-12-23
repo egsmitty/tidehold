@@ -1,33 +1,93 @@
 .victory {
   display: grid;
-  gap: var(--space-5);
+  gap: var(--space-4);
   align-content: center;
-  width: min(1180px, 100%);
+  width: min(1240px, 100%);
   min-height: 100%;
-  padding: var(--space-5) var(--space-6);
+  padding: var(--space-4) var(--space-5);
   margin: 0 auto;
 }
 
+/* A plank in the winner's paint. */
 .victory-head {
   display: grid;
-  grid-template-columns: auto 1fr auto;
+  grid-template-columns: auto 1fr;
   gap: var(--space-5);
   align-items: center;
+  padding: var(--space-3) var(--space-6);
+  border: 3px solid var(--outline);
+  border-radius: 14px;
+  background:
+    linear-gradient(rgb(255 255 255 / 0.16), transparent 45%, rgb(0 0 0 / 0.18)),
+    var(--paint) var(--grain);
+  box-shadow:
+    inset 0 0 0 4px var(--paint-light),
+    0 6px 0 var(--paint-dark),
+    0 6px 0 3px var(--outline),
+    0 18px 30px rgb(0 0 0 / 0.5);
+  color: var(--paint-ink);
+}
+
+/* The winner's token would vanish on a plank of the same color without its own ring. */
+.victory-head > svg:first-child {
+  border-radius: 50%;
+  background: var(--paint-dark);
+  box-shadow: 0 0 0 6px var(--accent);
 }
 
 .victory-head h1 {
-  font: 700 var(--size-3xl) / 1 var(--font-display);
+  color: inherit;
+  font: 700 5.25rem / 0.95 var(--font-display);
+  margin-bottom: 10px;
+  outline: none;
 }
 
 .victory-head p {
-  margin-top: var(--space-1);
-  font-size: var(--size-lg);
+  font-size: 1.25rem;
+  line-height: 1.35;
+}
+
+.victory-head b {
+  color: inherit;
 }
 
 .victory-actions {
   display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: var(--space-3);
+  grid-auto-columns: 1fr;
+  grid-auto-flow: column;
+  gap: 14px;
+  margin-top: 6px;
+}
+
+.victory-actions .block {
+  min-height: 62px;
+  font-size: var(--size-lg);
+  text-align: center;
+}
+
+.score,
+.histogram,
+.gained {
+  min-width: 0;
+  padding: var(--space-3) var(--space-4);
+  border: 2px solid var(--outline);
+  border-radius: var(--radius-lg);
+  background: rgb(20 13 9 / 0.7);
+  box-shadow:
+    inset 0 3px 7px rgb(0 0 0 / 0.6),
+    0 1px 0 rgb(255 226 176 / 0.2);
+}
+
+.score h2 small {
+  margin-left: var(--space-2);
+  color: var(--text-body);
+  font-weight: var(--weight-regular);
+}
+
+.score .note,
+.gained .note {
+  margin-top: var(--space-2);
+  color: var(--text-body);
 }
 
 .points-table,
@@ -41,24 +101,30 @@
 .points-table td,
 .gained th,
 .gained td {
-  padding: var(--space-2) var(--space-3);
+  padding: 7px var(--space-3);
   text-align: center;
 }
 
-.points-table thead th {
+.gained th,
+.gained td {
+  padding: 6px;
+}
+
+:is(.points-table, .gained) thead th {
+  color: var(--text-strong);
   font-size: var(--size-sm);
   font-weight: var(--weight-medium);
   vertical-align: bottom;
 }
 
-.points-table thead svg {
+:is(.points-table, .gained) thead svg {
   display: block;
-  margin: 0 auto 4px;
+  margin: 0 auto 2px;
 }
 
 .points-table tbody tr,
 .gained tbody tr {
-  border-top: 1px solid var(--line);
+  border-top: 2px solid var(--line);
 }
 
 .points-table th:first-child,
@@ -74,17 +140,35 @@
   color: var(--text-strong);
 }
 
+.points-table tbody :is(th, td) {
+  font-size: var(--size-lg);
+}
+
+.place-number {
+  width: 2.2em;
+  color: var(--text-muted);
+}
+
 .points-table .is-winner {
-  background: var(--wood-700);
+  background: #6b4a12;
+  box-shadow: inset 6px 0 0 var(--accent);
+}
+
+.points-table .is-winner .place-number {
+  color: var(--accent-hover);
 }
 
 .is-zero {
   color: var(--text-muted);
 }
 
-.points-table .total {
+.points-table .is-winner .is-zero {
+  color: var(--wood-200);
+}
+
+.points-table tbody .total {
   color: var(--text-strong);
-  font-size: var(--size-xl);
+  font-size: 2rem;
   font-weight: var(--weight-bold);
   line-height: 1;
 }
@@ -97,7 +181,7 @@
 .victory-lower {
   display: grid;
   grid-template-columns: 1fr 1fr;
-  gap: var(--space-6);
+  gap: var(--space-4);
 }
 
 .histogram figcaption {
@@ -108,7 +192,7 @@
 .histogram svg {
   display: block;
   width: 100%;
-  max-height: 250px;
+  max-height: 260px;
 }
 
 .legend {
@@ -132,12 +216,13 @@
 }
 
 .legend li.legend-line::before {
-  height: 3px;
+  height: 4px;
   background: var(--sea-foam);
 }
 
 .histogram .axis {
   stroke: var(--line-strong);
+  stroke-width: 2;
 }
 
 .histogram .bar {
@@ -157,17 +242,16 @@
   pointer-events: none;
   stroke: var(--sea-foam);
   stroke-linejoin: round;
-  stroke-width: 2;
+  stroke-width: 3;
 }
 
 .histogram text {
-  fill: var(--text-body);
-  font-size: 13px;
+  fill: var(--text-strong);
+  font-size: 15px;
   text-anchor: middle;
 }
 
 .histogram .bar-count {
-  fill: var(--text-strong);
   font-weight: var(--weight-bold);
   paint-order: stroke;
   pointer-events: none;
@@ -175,25 +259,34 @@
   stroke-width: 5;
 }
 
-.histogram .bar-label {
-  font-size: 14px;
-}
-
-.gained .note {
-  margin-top: var(--space-2);
-}
-
 @media (width < 1000px) {
-  .victory-head {
-    grid-template-columns: auto 1fr;
+  .victory {
+    align-content: start;
   }
 
-  .victory-actions {
-    grid-column: 1 / -1;
-    grid-template-columns: repeat(4, 1fr);
+  .victory-head {
+    padding: var(--space-3) var(--space-5);
+  }
+
+  .victory-head h1 {
+    font-size: 4.25rem;
+  }
+
+  .victory-actions .block {
+    padding: 4px var(--space-2);
+    font-size: var(--size-md);
   }
 
   .victory-lower {
     grid-template-columns: 1fr;
+  }
+
+  .points-table th,
+  .points-table td {
+    padding-inline: 6px;
+  }
+
+  .points-table tbody th {
+    gap: var(--space-2);
   }
 }

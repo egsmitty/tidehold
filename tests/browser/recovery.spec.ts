@@ -1,29 +1,13 @@
 import { expect, test, type Page } from '@playwright/test';
 import { startGame, watchForErrors } from './player.ts';
 import { savedPositions, type Position } from './positions.ts';
+import { SAVE_KEY as KEY, openWith, resume, savedMoves } from './saves.ts';
 
-const KEY = 'tidehold.autosave';
-
-/** Puts a save in place before the page first loads, but not again when it is reloaded. */
-const openWith = async (page: Page, save: string) => {
-  await page.addInitScript(
-    ([key, text]) => {
-      if (sessionStorage.getItem('placed')) return;
-      sessionStorage.setItem('placed', 'yes');
-      localStorage.setItem(key!, text!);
-    },
-    [KEY, save],
-  );
-  await page.goto('/');
-};
-const resume = (page: Page) => page.getByRole('button', { name: 'Resume' }).click();
 const panel = (page: Page, name: string | RegExp) => page.getByRole('dialog', { name });
-const savedMoves = (page: Page) =>
-  page.evaluate((key) => JSON.parse(localStorage.getItem(key)!).actions.length as number, KEY);
 
 /** What the screen shows in each phase, and one click or two that move the game on. */
 const PHASES: Record<
-  Exclude<Position, 'roll' | 'dearOffer'>,
+  Exclude<Position, 'roll' | 'dearOffer' | 'noneHeld' | 'richTurn'>,
   { shows: (page: Page) => Promise<void>; act: (page: Page) => Promise<void> }
 > = {
   discard: {

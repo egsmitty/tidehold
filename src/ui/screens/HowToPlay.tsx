@@ -1,8 +1,25 @@
-import { COSTS, type Building } from '../../engine/index.ts';
-import { DEV_CARDS } from '../../engine/types.ts';
-import { createBoard, EDGES, HEXES, VERTICES } from '../../engine/index.ts';
-import { DEV_CARD_EFFECTS, DEV_CARD_NAMES } from '../../shared/strings.ts';
-import { AwardIcon, CardBack, DevCardIcon, Die, PieceIcon, ResourceIcon } from '../art/index.ts';
+import { useId, useRef, type ReactNode } from 'react';
+import {
+  COSTS,
+  createBoard,
+  DEV_DECK,
+  EDGES,
+  HEXES,
+  PIECE_LIMITS,
+  VERTICES,
+  type Building,
+} from '../../engine/index.ts';
+import { DEV_CARDS, type Resource, type Terrain } from '../../engine/types.ts';
+import { DEV_CARD_EFFECTS, DEV_CARD_NAMES, RESOURCE_NAMES } from '../../shared/strings.ts';
+import {
+  AwardIcon,
+  CardBack,
+  DevCardIcon,
+  Die,
+  PieceIcon,
+  ResourceIcon,
+  TerrainSwatch,
+} from '../art/index.ts';
 import { BoardView } from '../board/BoardView.tsx';
 import { CostIcons } from '../components/Cards.tsx';
 import { Modal } from '../components/Modal.tsx';
@@ -17,170 +34,314 @@ const EXAMPLE_BOARD = createBoard(
   'example',
 );
 
-/** A settlement and road on the hill with an 6, and a rival further along. */
-const exampleBuildings = (): (Building | null)[] => {
-  const buildings = Array<Building | null>(VERTICES.length).fill(null);
-  buildings[HEXES[4]!.vertices[1]!] = { player: 0, kind: 'settlement' };
-  buildings[HEXES[13]!.vertices[3]!] = { player: 2, kind: 'city' };
-  return buildings;
-};
-const exampleRoads = (): (number | null)[] => {
-  const roads = Array<number | null>(EDGES.length).fill(null);
-  roads[VERTICES[HEXES[4]!.vertices[1]!]!.edges[0]!] = 0;
-  roads[VERTICES[HEXES[13]!.vertices[3]!]!.edges[0]!] = 2;
-  return roads;
-};
-const BUILDINGS = exampleBuildings();
-const ROADS = exampleRoads();
+/** A red settlement on the hills with a 6, and a blue city with no 6 beside it. */
+const RED_CORNER = HEXES[4]!.vertices[1]!;
+const BLUE_CORNER = HEXES[13]!.vertices[3]!;
+const BUILDINGS = VERTICES.map((_, vertex): Building | null => {
+  if (vertex === RED_CORNER) return { player: 0, kind: 'settlement' };
+  return vertex === BLUE_CORNER ? { player: 2, kind: 'city' } : null;
+});
+const ROADS = EDGES.map((_, edge) => {
+  if (edge === VERTICES[RED_CORNER]!.edges[0]) return 0;
+  return edge === VERTICES[BLUE_CORNER]!.edges[0] ? 2 : null;
+});
+
+const LAND: [Terrain, Resource][] = [
+  ['forest', 'wood'],
+  ['hills', 'brick'],
+  ['pasture', 'sheep'],
+  ['fields', 'wheat'],
+  ['mountains', 'rock'],
+];
 
 const BUILD_ROWS = [
-  { kind: 'road', name: 'Road', cost: COSTS.road, worth: 'Reaches new corners' },
+  { kind: 'road', name: 'Road', worth: 'Leads to new corners', limit: PIECE_LIMITS.roads },
   {
     kind: 'settlement',
     name: 'Settlement',
-    cost: COSTS.settlement,
-    worth: '1 point, 1 card per roll',
+    worth: '1 point. Takes 1 card from a tile that pays',
+    limit: PIECE_LIMITS.settlements,
   },
-  { kind: 'city', name: 'City', cost: COSTS.city, worth: '2 points, 2 cards per roll' },
+  {
+    kind: 'city',
+    name: 'City',
+    worth: '2 points. Takes 2 cards. Replaces a settlement',
+    limit: PIECE_LIMITS.cities,
+  },
 ] as const;
 
-export const HowToPlay = ({ onClose }: { onClose: () => void }) => (
-  <Modal title="How to play" className="how-to" onClose={onClose}>
-    <div className="lesson lesson-board">
-      <div className="lesson-art" inert>
-        <BoardView
-          board={EXAMPLE_BOARD}
-          robber={9}
-          buildings={BUILDINGS}
-          roads={ROADS}
-          highlightNumber={6}
-          reducedMotion
-        />
-      </div>
-      <div>
-        <h3>Be first to 10 points</h3>
-        <p>
-          You settle an island. Settlements and cities stand on corners, where up to three tiles
-          meet. Roads run along the edges between them.
-        </p>
-        <h3>Every roll pays someone</h3>
-        <p className="with-dice">
-          <Die value={2} size={34} />
-          <Die value={4} size={34} />
-          <span>
-            Two dice are rolled each turn. Every tile with that number pays the settlements and
-            cities on its corners. The dots under a number show how often it comes up, and 6 and 8
-            are the best.
-          </span>
-        </p>
-        <ul className="pays">
-          {(
-            [
-              ['wood', 'Forest'],
-              ['brick', 'Hills'],
-              ['sheep', 'Pasture'],
-              ['wheat', 'Fields'],
-              ['rock', 'Mountains'],
-            ] as const
-          ).map(([resource, terrain]) => (
-            <li key={resource}>
-              <ResourceIcon resource={resource} size={34} />
+const Lesson = ({ title, children }: { title: string; children: ReactNode }) => {
+  const id = useId();
+  return (
+    <section className="lesson" aria-labelledby={id}>
+      <h3 id={id} tabIndex={-1}>
+        {title}
+      </h3>
+      {children}
+    </section>
+  );
+};
+
+const LESSONS = [
+  'The goal',
+  'Your turn',
+  'Building',
+  'Trading',
+  'Rolling a 7',
+  'Cards',
+  'Awards',
+  'House rules',
+];
+
+export const HowToPlay = ({ onClose }: { onClose: () => void }) => {
+  const lessons = useRef<HTMLDivElement>(null);
+  const goTo = (index: number) => {
+    const heading = lessons.current!.querySelectorAll('h3')[index]!;
+    heading.focus({ preventScroll: true });
+    heading.closest('section')!.scrollIntoView();
+  };
+
+  return (
+    <Modal title="How to play" className="how-to" onClose={onClose}>
+      <nav className="lesson-nav" aria-label="Rules by topic">
+        {LESSONS.map((name, i) => (
+          <button key={name} type="button" onClick={() => goTo(i)}>
+            {name}
+          </button>
+        ))}
+      </nav>
+      <div ref={lessons} className="lessons">
+        <Lesson title="Be first to 10 points">
+          <div className="lesson-board">
+            <figure>
+              <div className="lesson-art" inert>
+                <BoardView
+                  board={EXAMPLE_BOARD}
+                  robber={9}
+                  buildings={BUILDINGS}
+                  roads={ROADS}
+                  highlightNumber={6}
+                  reducedMotion
+                />
+              </div>
+              <figcaption>
+                <Die value={2} size={34} />
+                <Die value={4} size={34} />
+                <span>
+                  A 6 is rolled. The red settlement stands beside the hills with a 6, so it takes 1
+                  brick. The blue city has no 6 beside it and gets nothing.
+                </span>
+              </figcaption>
+            </figure>
+            <div>
+              <p>
+                You settle an island. Settlements and cities stand on corners, where up to three
+                tiles meet. Roads run along the edges between them.
+              </p>
+              <p>
+                Each roll pays everyone with a building beside a tile of that number. The dots under
+                a number show how often it comes up. 6 and 8 are the best.
+              </p>
+              <ul className="pays">
+                {LAND.map(([terrain, resource]) => (
+                  <li key={resource}>
+                    <TerrainSwatch terrain={terrain} size={46} />
+                    <ResourceIcon resource={resource} size={30} />
+                    <span>
+                      {terrain}
+                      <b>{RESOURCE_NAMES[resource]}</b>
+                    </span>
+                  </li>
+                ))}
+              </ul>
+              <p>
+                You can only win on your own turn, as soon as you have enough points. A new game can
+                also be set to 8 to 12 points.
+              </p>
+            </div>
+          </div>
+        </Lesson>
+
+        <Lesson title="Your turn">
+          <p>
+            <b>To start,</b> the highest roll goes first. Everyone places a settlement and a road,
+            then does it again in reverse order. Your second settlement gives you one card for each
+            tile it touches, except the desert.
+          </p>
+          <ol className="steps">
+            <li>
+              <b>Roll the dice.</b> You may play one development card first. Every roll is truly
+              random.
+            </li>
+            <li>
+              <b>Trade, build and buy</b> as often as you can afford, in any order. You may play a
+              development card if you have not played one yet.
+            </li>
+            <li>
+              <b>End your turn.</b>
+            </li>
+          </ol>
+          <p>
+            There are 19 cards of each resource. If the supply cannot pay everyone a resource,
+            nobody gets that resource. If it is owed to only one player, they take what is left.
+          </p>
+        </Lesson>
+
+        <Lesson title="Building">
+          <table className="cost-table">
+            <thead>
+              <tr>
+                <th scope="col">Piece</th>
+                <th scope="col">Cost</th>
+                <th scope="col">What it does</th>
+                <th scope="col">You have</th>
+              </tr>
+            </thead>
+            <tbody>
+              {BUILD_ROWS.map(({ kind, name, worth, limit }) => (
+                <tr key={kind}>
+                  <th scope="row">
+                    <PieceIcon kind={kind} player={0} size={44} />
+                    {name}
+                  </th>
+                  <td>
+                    <CostIcons cost={COSTS[kind]} size={30} />
+                  </td>
+                  <td>{worth}</td>
+                  <td>{limit}</td>
+                </tr>
+              ))}
+              <tr>
+                <th scope="row">
+                  <CardBack size={44} />
+                  Development card
+                </th>
+                <td>
+                  <CostIcons cost={COSTS.devCard} size={30} />
+                </td>
+                <td>The top card of the deck. See Cards</td>
+                <td>
+                  <span className="sr-only">No limit</span>
+                </td>
+              </tr>
+            </tbody>
+          </table>
+          <ul className="rule-list">
+            <li>
+              A road must join your own roads or buildings. It cannot pass through an
+              opponent&apos;s building.
+            </li>
+            <li>
+              A settlement must touch one of your roads. The corners next to it must be empty,
+              whoever owns the building there.
+            </li>
+          </ul>
+        </Lesson>
+
+        <Lesson title="Trading">
+          <div className="lesson-columns">
+            <div>
+              <h4>With the other players</h4>
+              <p>
+                On your turn, offer cards for cards. Each opponent accepts, declines or names other
+                terms, and you choose which deal to take. Both sides must give something, and not
+                the same resource.
+              </p>
+              <p>
+                You can also ask an open question: “What would you take for a rock?” Each opponent
+                names a price or declines, and nothing changes hands until you pick one.
+              </p>
+            </div>
+            <div>
+              <h4>With the supply</h4>
+              <p>The supply always takes 4 of one resource for 1 of another, if it has the card.</p>
+              <p>
+                With a building at a <b>3:1</b> harbor you pay 3 of any one resource. At a{' '}
+                <b>2:1</b> harbor you pay 2 of the resource it shows. A harbor works as soon as you
+                build there.
+              </p>
+            </div>
+          </div>
+        </Lesson>
+
+        <Lesson title="Rolling a 7">
+          <ol className="steps">
+            <li>
+              Nobody gets any cards. Everyone with <b>more than 7 resource cards</b> discards half
+              of them, rounded down. With 9 cards you discard 4.
+            </li>
+            <li>
+              The roller moves the <b>robber</b> to another tile. That tile pays nothing while the
+              robber stands on it.
+            </li>
+            <li>
+              The roller <b>steals</b> one random resource card from an opponent with a building on
+              that tile, choosing whom if there are several.
+            </li>
+          </ol>
+        </Lesson>
+
+        <Lesson title="Development cards">
+          <p>
+            Play at most one each turn, and never on the turn you bought it. Victory Point cards are
+            not played: they count by themselves, even on the turn you buy them. These cards cannot
+            be traded, stolen or discarded.
+          </p>
+          <ul className="card-list">
+            {DEV_CARDS.map((card) => (
+              <li key={card}>
+                <DevCardIcon card={card} size={58} />
+                <span>
+                  <b>
+                    {DEV_CARD_NAMES[card]} <small>{DEV_DECK[card]} in the deck</small>
+                  </b>
+                  {DEV_CARD_EFFECTS[card]}
+                </span>
+              </li>
+            ))}
+          </ul>
+        </Lesson>
+
+        <Lesson title="Two awards, 2 points each">
+          <ul className="card-list">
+            <li>
+              <AwardIcon award="longestRoad" size={58} />
               <span>
-                {terrain}
-                <b>{resource}</b>
+                <b>Longest Road</b>
+                The first unbroken road of 5 takes it, and only a longer one takes it away. Branches
+                do not add up. An opponent&apos;s settlement on your road cuts it in two. If that
+                leaves two others tied for longest, nobody holds the award until one is ahead.
               </span>
             </li>
-          ))}
-        </ul>
+            <li>
+              <AwardIcon award="largestArmy" size={58} />
+              <span>
+                <b>Largest Army</b>
+                The first to play 3 Knights takes it, and only someone who has played more takes it
+                away.
+              </span>
+            </li>
+          </ul>
+        </Lesson>
+
+        <Lesson title="House rules">
+          <p>These are off unless you turn them on for a new game.</p>
+          <ul className="rule-list">
+            <li>
+              <b>Friendly robber.</b> The robber cannot go to a tile where an opponent with 2 or
+              fewer visible points has a building. If that leaves no tile, it can go anywhere.
+            </li>
+            <li>
+              <b>Event deck.</b> Rolls are drawn from a deck of all 36 results of two dice. It is
+              shuffled again when 6 are left.
+            </li>
+            <li>
+              <b>Market day.</b> After the cards for a 12 are paid, each player in turn may make one
+              offer to all the others.
+            </li>
+          </ul>
+        </Lesson>
       </div>
-    </div>
-
-    <div className="lesson">
-      <h3>Your turn</h3>
-      <p>
-        Roll first. Then trade, build and buy as much as you can afford, in any order, and end your
-        turn. New settlements need one of your roads and must be at least two edges from any other
-        building.
-      </p>
-      <table className="cost-table">
-        <tbody>
-          {BUILD_ROWS.map(({ kind, name, cost, worth }) => (
-            <tr key={kind}>
-              <th scope="row">
-                <PieceIcon kind={kind} player={0} size={36} />
-                {name}
-              </th>
-              <td>
-                <CostIcons cost={cost} size={26} />
-              </td>
-              <td>{worth}</td>
-            </tr>
-          ))}
-          <tr>
-            <th scope="row">
-              <CardBack size={36} />
-              Development card
-            </th>
-            <td>
-              <CostIcons cost={COSTS.devCard} size={26} />
-            </td>
-            <td>A surprise, listed below</td>
-          </tr>
-        </tbody>
-      </table>
-    </div>
-
-    <div className="lesson lesson-columns">
-      <section>
-        <h3>Trading</h3>
-        <p>
-          On your turn, offer cards to the other players. They can accept, decline or counter. The
-          supply always takes 4 of one resource for 1 of another. Build at a harbor to pay only 3,
-          or 2 of the resource it shows.
-        </p>
-      </section>
-      <section>
-        <h3>When a 7 is rolled</h3>
-        <p>
-          Anyone holding more than 7 resource cards discards half. Then the roller moves the robber.
-          Its tile pays nothing while it stands there, and the roller steals a card from someone
-          beside it.
-        </p>
-      </section>
-    </div>
-
-    <div className="lesson">
-      <h3>Development cards</h3>
-      <p>Play at most one each turn, and never on the turn you bought it.</p>
-      <ul className="card-list">
-        {DEV_CARDS.map((card) => (
-          <li key={card}>
-            <DevCardIcon card={card} size={44} />
-            <span>
-              <b>{DEV_CARD_NAMES[card]}</b>
-              {DEV_CARD_EFFECTS[card]}
-            </span>
-          </li>
-        ))}
-      </ul>
-    </div>
-
-    <div className="lesson">
-      <h3>Two awards, 2 points each</h3>
-      <ul className="card-list">
-        <li>
-          <AwardIcon award="longestRoad" size={44} />
-          <span>
-            <b>Longest Road</b>The first unbroken road of 5 takes it. A longer one takes it away.
-          </span>
-        </li>
-        <li>
-          <AwardIcon award="largestArmy" size={44} />
-          <span>
-            <b>Largest Army</b>The first to play 3 Knights takes it. Playing more takes it away.
-          </span>
-        </li>
-      </ul>
-    </div>
-  </Modal>
-);
+    </Modal>
+  );
+};

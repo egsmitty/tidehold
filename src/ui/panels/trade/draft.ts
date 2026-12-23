@@ -1,0 +1,81 @@
+import { countCards, emptyCounts } from '../../../engine/index.ts';
+import { RESOURCES, type Resource, type ResourceCounts } from '../../../engine/types.ts';
+import { MOST_TO_ASK, type MyTerms } from '../terms.ts';
+
+/** What the cards on the table are for. */
+export type Way = 'offer' | 'request' | 'supply' | 'counter';
+export type Side = keyof MyTerms;
+
+/** The cards laid out so far, before anyone else sees them. */
+export interface Draft extends MyTerms {
+  way: Way;
+}
+
+export const emptyDraft = (way: Way = 'offer'): Draft => ({
+  way,
+  iGive: emptyCounts(),
+  iGet: emptyCounts(),
+});
+
+const only = (resource: Resource, count: number): ResourceCounts => ({
+  ...emptyCounts(),
+  [resource]: count,
+});
+
+const without = (cards: ResourceCounts, resource: Resource): ResourceCounts => ({
+  ...cards,
+  [resource]: 0,
+});
+
+/** Lays down one card, or for the supply the whole price. */
+export const giveCard = (
+  draft: Draft,
+  resource: Resource,
+  hand: ResourceCounts,
+  rates: ResourceCounts,
+): Draft => {
+  // A trade can't have the same resource on both sides, so the newest choice wins.
+  const iGet = without(draft.iGet, resource);
+  if (draft.way === 'supply') return { ...draft, iGet, iGive: only(resource, rates[resource]) };
+  const count = Math.min(hand[resource], draft.iGive[resource] + 1);
+  return {
+    // Giving something turns a request into an offer.
+    way: draft.way === 'request' ? 'offer' : draft.way,
+    iGet,
+    iGive: { ...draft.iGive, [resource]: count },
+  };
+};
+
+export const getCard = (draft: Draft, resource: Resource): Draft => {
+  const iGive = without(draft.iGive, resource);
+  if (draft.way === 'supply') return { ...draft, iGive, iGet: only(resource, 1) };
+  const count = Math.min(MOST_TO_ASK, draft.iGet[resource] + 1);
+  return { ...draft, iGive, iGet: { ...draft.iGet, [resource]: count } };
+};
+
+export const takeBack = (draft: Draft, side: Side, resource: Resource): Draft => {
+  const left = draft.way === 'supply' ? 0 : Math.max(0, draft[side][resource] - 1);
+  return { ...draft, [side]: { ...draft[side], [resource]: left } };
+};
+
+/** Asks for exactly these cards. */
+export const aimFor = (draft: Draft, wanted: ResourceCounts): Draft => {
+  const iGive = { ...draft.iGive };
+  for (const resource of RESOURCES) if (wanted[resource] > 0) iGive[resource] = 0;
+  return { ...draft, iGive, iGet: wanted };
+};
+
+/** Another way to trade keeps what you want, and the cards you give as long as they make sense. */
+export const changeWay = (draft: Draft, way: Way): Draft => {
+  if (way === 'supply') {
+    const wanted = RESOURCES.find((resource) => draft.iGet[resource] > 0);
+    return { way, iGive: emptyCounts(), iGet: wanted ? only(wanted, 1) : emptyCounts() };
+  }
+  return { ...draft, way, iGive: way === 'request' ? emptyCounts() : draft.iGive };
+};
+
+/** Puts earlier terms back on the table. */
+export const draftFrom = (terms: MyTerms): Draft => ({
+  ...terms,
+  way: countCards(terms.iGive) === 0 ? 'request' : 'offer',
+});

@@ -1,0 +1,659 @@
+/* The trading table: a plank laid over the near half of the sea, with two felt mats on it. */
+.trade-window {
+  --give: #6e2f1d;
+  --give-light: #ffb08a;
+  --get: #1d5140;
+  --get-light: #9fe0bd;
+
+  position: relative;
+  z-index: 1;
+  display: flex;
+  grid-area: sea;
+  flex-direction: column;
+  gap: 10px;
+  align-self: end;
+  justify-self: center;
+  width: calc(100% - 20px);
+  max-width: 900px;
+  max-height: calc(100% - 20px);
+  padding: 10px 14px 14px;
+  border: 2px solid #120b07;
+  border-radius: var(--radius-lg);
+  margin-bottom: 10px;
+  overflow: hidden auto;
+  background:
+    linear-gradient(rgb(255 226 176 / 0.12), transparent 40px),
+    var(--wood-600) var(--grain);
+  box-shadow:
+    inset 0 0 0 2px var(--wood-400),
+    0 6px 0 #120b07,
+    0 -8px 30px rgb(0 0 0 / 0.55);
+}
+
+.trade-window:focus-visible {
+  outline-offset: -4px;
+}
+
+.trade-window:not(.is-handed) {
+  animation: rise calc(240ms * var(--tempo, 1)) var(--ease-out);
+}
+
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(40px);
+  }
+}
+
+/* The tray's glow would wash over the lower edge of the table. */
+.game:has(.trade-window) .tray::after {
+  animation: none;
+  opacity: 0;
+}
+
+.trade-head {
+  display: flex;
+  gap: var(--space-3);
+  align-items: center;
+  min-height: 44px;
+}
+
+.trade-head h2 {
+  font: var(--weight-bold) 1.8rem/1 var(--font-display);
+  white-space: nowrap;
+}
+
+.trade-head q {
+  color: var(--text-body);
+}
+
+.trade-close {
+  min-height: 44px;
+  margin-left: auto;
+}
+
+.trade-ways .choice-bar span {
+  display: grid;
+  height: 44px;
+  padding-block: 0;
+  place-items: center;
+}
+
+.trade-window .button {
+  min-height: 44px;
+}
+
+.trade-window .button-big {
+  min-height: 50px;
+}
+
+/* Mats */
+.mats {
+  position: relative;
+  display: grid;
+  flex: none;
+  grid-template-columns: 1fr 1fr;
+  gap: 14px;
+}
+
+.mats-swap {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 44px;
+  fill: var(--wood-900);
+  transform: translate(-50%, -50%);
+}
+
+.mats-swap circle {
+  fill: var(--wood-200);
+  stroke: #120b07;
+  stroke-width: 2;
+}
+
+.mat {
+  min-width: 0;
+  padding: 6px var(--space-3) 8px;
+  border: 1px solid #120b07;
+  border-radius: var(--radius-md);
+  box-shadow:
+    inset 0 3px 10px rgb(0 0 0 / 0.55),
+    0 1px 0 rgb(255 226 176 / 0.25);
+}
+
+.mat-iGive {
+  background: var(--give);
+}
+
+/* Clear of the disc between the mats. */
+.mat-iGet {
+  padding-left: 32px;
+  background: var(--get);
+}
+
+.mat h3 {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  font-size: var(--size-lg);
+}
+
+.side-arrow {
+  width: 14px;
+  fill: currentcolor;
+}
+
+.mat-iGive .side-arrow,
+.terms-iGive .side-arrow {
+  color: var(--give-light);
+}
+
+.mat-iGet .side-arrow,
+.terms-iGet .side-arrow {
+  color: var(--get-light);
+}
+
+.piles {
+  display: flex;
+  gap: 4px;
+  align-items: center;
+  height: 98px;
+}
+
+.mat-empty {
+  max-width: 230px;
+  color: var(--text-strong);
+}
+
+.pile {
+  display: flex;
+  flex: 0 1 84px;
+  flex-direction: column;
+  gap: 3px;
+  align-items: center;
+  min-width: 0;
+  padding: 3px 0;
+  border: 0;
+  border-radius: var(--radius-md);
+  background: none;
+  color: var(--text-strong);
+  font-size: var(--size-sm);
+  font-weight: var(--weight-medium);
+  line-height: 1.1;
+  animation: lay-down calc(180ms * var(--tempo, 1)) var(--ease-out);
+}
+
+button.pile {
+  cursor: pointer;
+}
+
+button.pile:hover {
+  background: rgb(0 0 0 / 0.3);
+}
+
+button.pile:hover .pile-cards {
+  transform: translateY(-3px);
+}
+
+@keyframes lay-down {
+  from {
+    opacity: 0;
+    transform: translateY(-14px) scale(1.12);
+  }
+}
+
+.pile-cards {
+  position: relative;
+  width: calc(50px + (var(--drawn) - 1) * 5px);
+  height: 70px;
+  transition: transform 90ms var(--ease-out);
+}
+
+.pile-card {
+  position: absolute;
+  left: calc(var(--place) * 5px);
+}
+
+.pile-card .resource-card {
+  width: 50px;
+  height: 70px;
+}
+
+.pile-count {
+  position: absolute;
+  right: -8px;
+  bottom: -4px;
+  min-width: 28px;
+  padding: 1px 6px;
+  border: 2px solid var(--wood-100);
+  border-radius: 14px;
+  background: var(--wood-900);
+  font-size: var(--size-lg);
+  line-height: 1.2;
+  text-align: center;
+}
+
+.pile.is-short .pile-cards {
+  border-radius: 5px;
+  outline: 3px dashed var(--text-warn);
+  outline-offset: 2px;
+}
+
+.pile.is-short .pile-name {
+  margin-top: 4px;
+  color: var(--text-warn);
+}
+
+/* Low mats: the title and the cards share one line. */
+.mats.is-low .mat {
+  display: flex;
+  gap: var(--space-4);
+  align-items: center;
+}
+
+.mats.is-low h3 {
+  flex: none;
+}
+
+.mats.is-low .piles {
+  gap: var(--space-3);
+  height: 48px;
+}
+
+.mats.is-low .mat-empty {
+  line-height: 1.2;
+}
+
+.mats.is-low .pile {
+  flex: 0 1 auto;
+  padding: 0;
+}
+
+.mats.is-low .pile-name {
+  display: none;
+}
+
+.mats.is-low .pile-cards {
+  width: calc(36px + (var(--drawn) - 1) * 5px);
+  height: 46px;
+}
+
+.mats.is-low .pile-card .resource-card {
+  width: 36px;
+  height: 46px;
+}
+
+.mats.is-low .pile-card svg {
+  width: 26px;
+}
+
+/* What can be laid on the mats */
+.trade-choices {
+  display: grid;
+  flex: none;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+}
+
+.choices > p {
+  margin-bottom: 4px;
+  color: var(--text-strong);
+  font-size: var(--size-sm);
+}
+
+.choices-row {
+  position: relative;
+  display: flex;
+  gap: 6px;
+}
+
+.choices-row > * {
+  position: static;
+  flex: 1 1 0;
+  min-width: 0;
+}
+
+.choices-row > .tip-anchor > .tip {
+  right: 0;
+  left: 0;
+  width: auto;
+  max-width: none;
+  transform: none;
+}
+
+.card-choice,
+.goal {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  height: 64px;
+  padding: 5px 2px 4px;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-md);
+  background: var(--wood-800);
+  box-shadow: 0 3px 0 #120b07;
+  color: var(--text-strong);
+  cursor: pointer;
+  font-size: var(--size-sm);
+  font-weight: var(--weight-medium);
+  line-height: 1.1;
+}
+
+.goal svg {
+  height: 34px;
+}
+
+:is(.card-choice, .goal):hover:not([aria-disabled]) {
+  border-color: var(--accent);
+  background: var(--wood-500);
+}
+
+.card-choice .resource-card {
+  width: 34px;
+  height: 36px;
+}
+
+.has-rate {
+  display: grid;
+  grid-template: 1fr auto / auto auto;
+  gap: 2px 4px;
+  place-content: center;
+  place-items: center;
+}
+
+.has-rate > :last-child {
+  grid-column: 1 / -1;
+}
+
+.rate {
+  font-size: var(--size-lg);
+}
+
+.card-choice.can-pay {
+  border: 2px solid var(--accent);
+  background: var(--wood-900);
+}
+
+.card-choice[aria-disabled] {
+  border-style: dashed;
+  background: none;
+  box-shadow: none;
+  color: var(--text-body);
+}
+
+.card-choice[aria-disabled] .resource-card {
+  opacity: 0.4;
+}
+
+.original {
+  align-self: center;
+  color: var(--text-strong);
+}
+
+/* Foot */
+.trade-foot {
+  display: flex;
+  flex: none;
+  gap: 10px;
+  align-items: center;
+}
+
+.trade-note {
+  flex: 1;
+  color: var(--text-strong);
+  line-height: 1.3;
+}
+
+/* The text beside these buttons already gives the reason. */
+:is(.trade-foot, .answer) .tip {
+  display: none;
+}
+
+.outcome-good {
+  color: var(--text-good);
+}
+
+.outcome-bad,
+.changes,
+.changes b,
+.cannot-pay {
+  color: var(--text-warn);
+}
+
+.cannot-pay {
+  font-weight: var(--weight-bold);
+}
+
+.trade-note .cannot-pay {
+  font-size: var(--size-lg);
+}
+
+.answer-buttons {
+  display: flex;
+  flex: 0 1 460px;
+  gap: 10px;
+}
+
+.answer-buttons > .tip-anchor {
+  flex: 1;
+}
+
+.answer-buttons .button {
+  width: 100%;
+  min-height: 56px;
+  padding: 0 var(--space-2);
+  font-size: var(--size-lg);
+}
+
+/* Answers: one place at the table for each opponent */
+.answers {
+  display: grid;
+  grid-auto-columns: minmax(0, 1fr);
+  grid-auto-flow: column;
+  gap: 10px;
+}
+
+.answer {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  min-height: 116px;
+  padding: 8px 10px 10px;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-md);
+  background: var(--wood-800);
+  font-size: var(--size-sm);
+  line-height: 1.25;
+}
+
+.answer-accept,
+.answer-counter {
+  border: 2px solid var(--accent);
+}
+
+.answer header {
+  display: flex;
+  gap: var(--space-2);
+  align-items: center;
+}
+
+.answer header b {
+  display: block;
+  font-size: var(--size-md);
+  line-height: 1.15;
+}
+
+.answer-status {
+  display: flex;
+  gap: 5px;
+  align-items: center;
+  color: var(--text-strong);
+}
+
+.answer-status svg {
+  width: 16px;
+  fill: none;
+  stroke: currentcolor;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-width: 2.6;
+}
+
+.answer-accept .answer-status {
+  color: var(--text-good);
+}
+
+.answer-decline .answer-status {
+  color: var(--text-danger);
+}
+
+.answer-waiting .answer-status svg {
+  stroke-width: 3.6;
+  animation: pulse calc(700ms * var(--tempo, 1)) ease-in-out infinite alternate;
+}
+
+@keyframes pulse {
+  to {
+    opacity: 0.35;
+  }
+}
+
+.answer > .tip-anchor {
+  margin-top: auto;
+}
+
+.answer .button {
+  width: 100%;
+  padding: 0 var(--space-2);
+}
+
+.answer-terms {
+  display: grid;
+  gap: 4px;
+}
+
+.terms-line {
+  display: flex;
+  gap: var(--space-2);
+  align-items: center;
+  justify-content: space-between;
+  padding: 2px 8px;
+  border-radius: var(--radius-sm);
+  color: var(--text-strong);
+}
+
+.terms-line > span:first-child {
+  display: flex;
+  flex: none;
+  gap: 4px;
+  align-items: center;
+}
+
+.terms-line .card-counts {
+  gap: 0 8px;
+  justify-content: flex-end;
+}
+
+.terms-line .card-count {
+  font-size: var(--size-lg);
+}
+
+.terms-iGive {
+  background: var(--give);
+}
+
+.terms-iGet {
+  background: var(--get);
+}
+
+/* Hand cards in the tray that can be laid on the table */
+.slots > .tip-anchor:has(> .slot-pick) {
+  flex: none;
+}
+
+.slot-pick {
+  height: 100%;
+  border: 0;
+  background: rgb(255 226 176 / 0.2);
+  color: inherit;
+  cursor: pointer;
+}
+
+.slot-pick:not([aria-disabled]) {
+  box-shadow: inset 0 0 0 2px var(--accent);
+}
+
+.slot-pick:hover:not([aria-disabled]) {
+  background: rgb(255 226 176 / 0.36);
+}
+
+.slot-pick:hover:not([aria-disabled]) .fan {
+  transform: translateY(-4px);
+}
+
+@media (width < 1000px) {
+  .slots > .tip-anchor:has(> .slot-pick) {
+    flex: 1;
+  }
+}
+
+/* Little height: smaller cards, so that more of the board stays in view. */
+@media (height < 800px) or (width < 1000px) {
+  .trade-window {
+    gap: 8px;
+    padding: 6px 12px 10px;
+  }
+
+  .mat {
+    padding-block: 3px 5px;
+  }
+
+  .mats:not(.is-low) .piles {
+    height: 78px;
+  }
+
+  .mats:not(.is-low) .pile-cards {
+    width: calc(40px + (var(--drawn) - 1) * 5px);
+    height: 52px;
+  }
+
+  .mats:not(.is-low) .pile-card .resource-card {
+    width: 40px;
+    height: 52px;
+  }
+
+  .mat-empty {
+    line-height: 1.3;
+  }
+
+  .choices > p {
+    margin-bottom: 2px;
+  }
+
+  .card-choice,
+  .goal {
+    height: 56px;
+    padding-block: 3px;
+  }
+
+  .goal svg {
+    height: 30px;
+  }
+
+  .card-choice .resource-card {
+    width: 30px;
+    height: 32px;
+  }
+
+  .trade-window .button-big {
+    min-height: 46px;
+  }
+
+  .answer-buttons .button {
+    min-height: 54px;
+  }
+}

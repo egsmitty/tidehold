@@ -188,24 +188,15 @@
 }
 
 .board-area .board-art {
-  height: calc(100% - 52px);
+  height: calc(100% - 46px);
 }
 
 .dice {
   position: absolute;
-  bottom: 66px;
+  bottom: 58px;
   left: var(--space-4);
-  display: flex;
-  gap: var(--space-2);
-  align-items: center;
+  font-size: 50px;
   pointer-events: none;
-}
-
-.dice b {
-  margin-left: var(--space-1);
-  font-size: var(--size-2xl);
-  line-height: 1;
-  text-shadow: 0 2px 0 var(--sea-abyss);
 }
 
 .prompt {
@@ -217,8 +208,8 @@
   gap: var(--space-3);
   align-items: center;
   justify-content: center;
-  min-height: 52px;
-  padding: 5px var(--space-4) 7px;
+  height: 46px;
+  padding: 4px var(--space-4) 6px;
   background: var(--wood-800);
 }
 
@@ -253,6 +244,29 @@
 
 .side-nav .button {
   flex: 1 0 auto;
+}
+
+.speed {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: var(--space-2);
+  align-items: center;
+  color: var(--text-strong);
+  font-size: var(--size-sm);
+  font-weight: var(--weight-medium);
+  line-height: 1.1;
+}
+
+.speed > span {
+  width: min-content;
+}
+
+.speed .choice-bar span {
+  padding: 0.4rem 2px;
+}
+
+.speed .choice-bar label {
+  flex: auto;
 }
 
 .log {
@@ -309,86 +323,227 @@
   font-weight: var(--weight-medium);
 }
 
-/* Your tray: a carved shelf with one groove for each resource. */
+/*
+ * Your tray: a thick wooden player board. Things lie in grooves cut into it; buttons are blocks
+ * that stand on it. It lights up in your color while it is your turn.
+ */
 .tray {
+  --tray-inner: 142px;
+
   position: relative;
+  z-index: 2;
   display: grid;
   grid-area: tray;
-  grid-template-columns: auto auto minmax(150px, 1fr) auto;
-  gap: var(--space-4);
-  align-items: stretch;
-  padding: var(--space-3) var(--space-4);
-  border-top: 6px solid var(--wood-600);
-  margin-top: var(--space-3);
-  background: var(--wood-700) var(--grain);
+  grid-template-columns: auto auto minmax(0, 1fr) auto;
+  gap: var(--space-3);
+  height: calc(var(--tray-inner) + 24px);
+  padding: 9px var(--space-3) 9px;
+  border-top: 6px solid var(--wood-500);
+  margin-top: 10px;
+  background:
+    linear-gradient(rgb(255 226 176 / 0.1), transparent 14px, transparent 80%, rgb(0 0 0 / 0.35)),
+    var(--wood-600) var(--grain);
+  box-shadow:
+    0 -2px 0 #120b07,
+    0 -10px 24px rgb(0 0 0 / 0.4);
+  isolation: isolate;
+}
+
+/* The paint of your turn. It fades in, so that only opacity has to move. */
+.tray::before,
+.tray::after {
+  position: absolute;
+  z-index: -1;
+  content: '';
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity calc(380ms * var(--tempo, 1));
+}
+
+.tray::before {
+  inset: -6px 0 0;
+  border-top: 6px solid var(--player-0-light);
+  background: var(--grain), linear-gradient(#b32c1b, #7d1a10);
+}
+
+.tray::after {
+  inset: auto 0 100%;
+  height: 34px;
+  margin-bottom: 6px;
+  background: linear-gradient(transparent, rgb(238 106 78 / 0.55));
+}
+
+.tray.is-mine::before {
+  opacity: 1;
+}
+
+.tray.is-mine::after {
+  opacity: 1;
+  animation: tray-glow calc(1500ms * var(--tempo, 1)) ease-in-out 4 alternate;
+}
+
+@keyframes tray-glow {
+  from {
+    opacity: 0.35;
+  }
+}
+
+.standing,
+.hand,
+.dev-cards {
+  min-width: 0;
+  padding: var(--space-2);
+  border-radius: var(--radius-md);
+  background: rgb(20 13 9 / 0.86);
+  box-shadow:
+    inset 0 3px 7px rgb(0 0 0 / 0.75),
+    0 1px 0 rgb(255 226 176 / 0.22);
 }
 
 .standing {
+  position: relative;
   display: grid;
-  grid-template-columns: auto auto;
-  gap: 0 var(--space-3);
-  align-content: center;
+  grid-template-columns: auto 1fr;
+  gap: 4px var(--space-2);
+  align-content: space-between;
   align-items: center;
-}
-
-/* On the edge of the tray, above the score rather than over it. */
-.standing .turn-flag {
-  top: -18px;
-  left: var(--space-4);
-  right: auto;
+  width: 144px;
 }
 
 .standing-points b {
   display: block;
-  font-size: var(--size-2xl);
-  line-height: 1;
+  font-size: 2.9rem;
+  line-height: 0.95;
 }
 
 .standing-points span {
   font-size: var(--size-xs);
+  white-space: nowrap;
 }
 
 .standing-line {
   display: flex;
   grid-column: 1 / -1;
-  gap: var(--space-3);
-  margin-top: var(--space-2);
-  color: var(--text-strong);
+  justify-content: space-between;
 }
 
 .standing-line > span {
   display: inline-flex;
   gap: 4px;
   align-items: center;
+  font-size: var(--size-lg);
 }
 
-.hand {
+.turn-plate {
+  grid-column: 1 / -1;
+  overflow: hidden;
+  height: 28px;
+  border-radius: var(--radius-sm);
+  background: var(--wood-800);
+  color: var(--text-muted);
+  font-size: var(--size-sm);
+  line-height: 28px;
+  text-align: center;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.turn-plate[data-on='true'] {
+  background: var(--accent);
+  color: var(--accent-ink);
+  font-size: var(--size-lg);
+  font-weight: var(--weight-bold);
+}
+
+.hand,
+.dev-cards {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.pile-label {
   display: flex;
   gap: 6px;
+  align-items: baseline;
+  height: 26px;
+  padding: 0 var(--space-2);
+  border-radius: var(--radius-sm);
+  color: var(--text-strong);
+  font-weight: var(--weight-medium);
+  line-height: 26px;
+  white-space: nowrap;
+}
+
+.pile-label b {
+  font-size: 1.5rem;
+}
+
+.pile-label abbr {
+  text-decoration: none;
+}
+
+.pile-label.is-risky,
+.pile-label.is-risky b {
+  color: #2a0c05;
+}
+
+.pile-label.is-risky {
+  background: #ff9a5c;
+}
+
+.pile-label.is-risky span {
+  margin-left: 4px;
+  font-weight: var(--weight-bold);
+}
+
+.hand > .tip-anchor {
+  align-self: start;
+}
+
+.hand > .tip-anchor > .tip {
+  left: 0;
+  transform: none;
+}
+
+.slots {
+  display: flex;
+  flex: 1;
+  gap: 5px;
 }
 
 .slot {
   display: flex;
   flex-direction: column;
   align-items: center;
-  justify-content: flex-end;
-  width: 74px;
-  padding: 7px 4px 4px;
+  justify-content: space-between;
+  width: 75px;
+  padding: 4px 0 2px;
   border-radius: var(--radius-sm);
-  background: var(--wood-900);
-  box-shadow: inset 0 3px 6px rgb(0 0 0 / 0.6);
+  background: rgb(255 226 176 / 0.09);
 }
 
-.slot p {
-  margin-top: 3px;
+.slot-count {
+  color: var(--text-strong);
   font-size: var(--size-sm);
+  line-height: 1;
+  white-space: nowrap;
 }
 
-.slot p b {
-  font-size: var(--size-lg);
+.slot-count b {
+  font-size: 1.7rem;
+  line-height: 1;
 }
 
-.slot.is-empty p,
+.slot.is-empty {
+  background: rgb(255 226 176 / 0.03);
+}
+
+.slot.is-empty .resource-card {
+  opacity: 0.22;
+}
+
+.slot.is-empty .slot-count,
 .slot.is-empty b {
   color: var(--text-muted);
   font-weight: var(--weight-regular);
@@ -397,14 +552,13 @@
 /* Cards lie on one spot and are spread by transforms, so that they can shift as the hand changes. */
 .fan {
   display: grid;
-  height: 58px;
+  height: 64px;
   place-items: center;
 }
 
 .fan-card {
   grid-area: 1 / 1;
-  transform: translateX(calc(var(--place) * 6px)) rotate(calc(var(--place) * 4deg));
-  transform-origin: 50% 130%;
+  transform: translate(calc(var(--place) * var(--step)), calc(var(--place) * 1px));
   transition: transform calc(300ms * var(--tempo, 1)) var(--ease-out);
   animation: tuck-in calc(260ms * var(--tempo, 1)) var(--ease-out);
 }
@@ -416,34 +570,38 @@
   }
 }
 
-.dev-cards {
+.dev-row {
   display: flex;
-  gap: var(--space-2);
+  flex: 1;
+  gap: 7px;
   align-items: stretch;
   min-width: 0;
 }
 
-.dev-cards > .tip-anchor {
-  flex: 0 1 76px;
+.dev-row > .tip-anchor {
+  flex: 0 1 88px;
   min-width: 0;
   animation: tuck-in calc(260ms * var(--tempo, 1)) var(--ease-out);
 }
 
-/* With four or five kinds there is no room for names. The picture, key and tooltip remain. */
-.dev-cards:has(> :nth-child(4)) .dev-card-name {
-  display: none;
-}
-
 .empty-note {
   display: flex;
-  gap: var(--space-3);
+  gap: var(--space-2);
   align-items: center;
+  padding: 0 var(--space-2);
   color: var(--text-muted);
   font-size: var(--size-sm);
+  line-height: 1.25;
 }
 
 .empty-note svg {
+  flex: none;
   opacity: 0.35;
+}
+
+/* With many kinds there is no room for names. The picture, count and tooltip remain. */
+.dev-row:has(> :nth-child(3)) .dev-card-name {
+  display: none;
 }
 
 .dev-card {
@@ -455,15 +613,22 @@
   justify-content: center;
   width: 100%;
   min-width: 0;
-  padding: 5px 3px;
-  border: 2px solid var(--ink-strong);
-  border-radius: 5px;
+  padding: 5px 2px;
+  border: 3px solid var(--ink-strong);
+  border-radius: 7px;
   background: var(--wood-100);
+  box-shadow:
+    0 0 0 1px var(--wood-300),
+    0 4px 6px rgb(0 0 0 / 0.5);
   color: var(--ink-strong);
   cursor: pointer;
   font-size: var(--size-xs);
   font-weight: var(--weight-bold);
-  line-height: 1.1;
+  line-height: 1.05;
+}
+
+.dev-card svg {
+  max-width: 100%;
 }
 
 .dev-card:hover:not([aria-disabled]) {
@@ -476,94 +641,286 @@
 
 .dev-card kbd {
   position: absolute;
-  top: 3px;
-  left: 3px;
+  top: 2px;
+  left: 2px;
 }
 
 .dev-count,
 .new-mark {
   position: absolute;
-  top: -6px;
-  right: -6px;
-  min-width: 22px;
+  right: -4px;
+  bottom: -4px;
+  min-width: 28px;
   padding: 2px 5px;
-  border-radius: var(--radius-sm);
+  border: 2px solid var(--wood-100);
+  border-radius: 13px;
   background: var(--wood-900);
   color: var(--text-strong);
+  font-size: var(--size-md);
   text-align: center;
 }
 
 .new-mark {
-  top: auto;
-  bottom: -6px;
+  top: -6px;
+  bottom: auto;
+  font-size: var(--size-xs);
 }
 
+/* Blocks of wood with a thick front edge. They sink when pressed; one that can't be used lies flat. */
 .actions {
   display: flex;
-  gap: 6px;
-  align-items: stretch;
+  gap: 10px;
+}
+
+.builds {
+  display: grid;
+  grid-template: 1fr 1fr / 142px 142px;
+  gap: 9px;
+}
+
+.mains {
+  display: grid;
+  grid-template-rows: 5fr 7fr;
+  gap: 9px;
+  width: 172px;
+}
+
+:is(.builds, .mains) > .tip-anchor {
+  min-width: 0;
+}
+
+.build,
+.action-trade,
+.action-main {
+  --edge: var(--wood-400);
+
+  position: relative;
+  width: 100%;
+  border: 2px solid #120b07;
+  border-radius: 8px;
+  margin-bottom: 5px;
+  background: linear-gradient(rgb(255 255 255 / 0.28), transparent 45%) var(--face);
+  box-shadow:
+    inset 0 2px 0 rgb(255 255 255 / 0.4),
+    0 5px 0 var(--edge),
+    0 5px 0 2px #120b07,
+    0 10px 12px rgb(0 0 0 / 0.45);
+  color: var(--ink);
+  cursor: pointer;
+  font-weight: var(--weight-bold);
 }
 
 .build {
-  position: relative;
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
+  --face: var(--wood-200);
+  --ink: var(--ink-strong);
+
+  display: grid;
+  grid-template: 1fr 1fr / 46px 1fr;
+  column-gap: 5px;
   align-items: center;
-  justify-content: space-between;
-  width: 86px;
-  padding: 6px 4px;
-  border: 1px solid var(--line-strong);
-  border-radius: var(--radius-sm);
-  background: var(--wood-600);
-  box-shadow: 0 3px 0 var(--wood-900);
-  color: var(--text-strong);
-  cursor: pointer;
-  font-size: var(--size-sm);
-  font-weight: var(--weight-medium);
+  justify-items: start;
+  padding: 0 4px;
+  font-size: 0.9rem;
+  line-height: 1;
 }
 
-.build:hover:not([aria-disabled]) {
-  background: var(--wood-500);
+.build > svg {
+  grid-row: 1 / -1;
+  justify-self: center;
 }
 
-.build[aria-pressed='true'] {
-  border-color: var(--accent);
-  box-shadow: inset 0 0 0 2px var(--accent);
+.build-name {
+  align-self: end;
+  padding-bottom: 3px;
 }
 
-.build[aria-disabled] {
-  border-color: var(--line);
-  background: none;
-  box-shadow: none;
-  color: var(--text-muted);
+.build .cost {
+  align-self: start;
 }
 
-.build[aria-disabled] > svg {
-  opacity: 0.5;
+.action-trade,
+.action-main {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  justify-content: center;
+  padding: 0 var(--space-2);
+  font-size: 1.55rem;
+  line-height: 1;
+  white-space: nowrap;
+}
+
+.action-trade {
+  --face: #1a6a70;
+  --edge: #0b3d43;
+  --ink: #ffffff;
+}
+
+.trade-icon {
+  width: 34px;
+  fill: currentcolor;
+}
+
+.action-main {
+  --face: var(--accent);
+  --edge: #9a6a17;
+  --ink: var(--accent-ink);
+}
+
+.action-main.is-roll {
+  font-size: 1.6rem;
+}
+
+.action-main.is-roll::after {
+  position: absolute;
+  inset: -2px;
+  border: 4px solid #fff3d3;
+  border-radius: inherit;
+  content: '';
+  opacity: 0;
+  pointer-events: none;
+  animation: invite calc(900ms * var(--tempo, 1)) ease-in-out 600ms infinite alternate;
+}
+
+@keyframes invite {
+  to {
+    opacity: 0.95;
+  }
+}
+
+.build kbd,
+.action-trade kbd,
+.action-main kbd {
+  position: absolute;
+  top: 3px;
+  right: 3px;
 }
 
 .build kbd {
-  position: absolute;
-  top: 4px;
-  left: 4px;
+  right: auto;
+  left: 3px;
 }
 
-.actions > .tip-anchor:nth-last-child(-n + 2) > .tip {
+:is(.build, .action-trade, .action-main):hover:not([aria-disabled]) {
+  filter: brightness(1.12);
+  transform: translateY(-2px);
+}
+
+:is(.build, .action-trade, .action-main):active:not([aria-disabled]),
+:is(.build, .action-trade)[aria-pressed='true'] {
+  box-shadow:
+    inset 0 3px 6px rgb(0 0 0 / 0.45),
+    0 1px 0 var(--edge),
+    0 1px 0 2px #120b07;
+  transform: translateY(4px);
+}
+
+:is(.build, .action-trade)[aria-pressed='true'] {
+  outline: 3px solid var(--focus);
+  outline-offset: 1px;
+}
+
+:is(.build, .action-trade, .action-main)[aria-disabled] {
+  border-color: rgb(18 11 7 / 0.7);
+  background: rgb(20 13 9 / 0.72);
+  box-shadow: inset 0 3px 6px rgb(0 0 0 / 0.55);
+  color: var(--text-muted);
+}
+
+[aria-disabled] > :is(svg, .cost) {
+  opacity: 0.55;
+}
+
+/* These stand at the right edge of the window. */
+.mains > .tip-anchor > .tip,
+.builds > .tip-anchor:nth-child(even) > .tip {
   right: 0;
   left: auto;
   transform: none;
 }
 
-.action-trade,
-.action-main {
-  flex-direction: column;
-  height: 100%;
+/* Rolling for who goes first. */
+.modal.roll-off {
+  width: min(760px, calc(100vw - 32px));
+  /* Not hidden: that would still let the focus scroll it after a die that is flying past. */
+  overflow: clip;
 }
 
-.action-main {
-  width: 104px;
+.roll-off .modal-head {
+  min-height: 42px;
+}
+
+.roll-off .modal-body {
+  position: relative;
+}
+
+.rollers {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: var(--space-3);
+}
+
+.rollers-3 {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.rollers li {
+  display: grid;
+  gap: 4px;
+  justify-items: center;
+  padding: var(--space-3) var(--space-1) var(--space-2);
+  border: 3px solid transparent;
+  border-radius: var(--radius-md);
+  background: rgb(20 13 9 / 0.6);
+  font-size: 40px;
+}
+
+.rollers .is-next {
+  border-color: var(--accent);
+}
+
+.rollers .is-winner {
+  border-color: var(--accent-hover);
+  background: #7a5414;
+}
+
+.rollers .is-out {
+  opacity: 0.55;
+}
+
+.roller-name {
   font-size: var(--size-lg);
+}
+
+.roller-earlier {
+  min-height: 1.4em;
+  font-size: var(--size-sm);
+}
+
+/* Where the dice land: a felt-lined tray. */
+.roll-table {
+  position: relative;
+  height: clamp(170px, 30vh, 250px);
+  border: 6px solid var(--wood-500);
+  border-radius: var(--radius-lg);
+  background: radial-gradient(ellipse, var(--sea-mid), var(--sea-deep));
+  box-shadow: inset 0 6px 18px rgb(0 0 0 / 0.55);
+}
+
+.roll-table [role='status'] {
+  position: absolute;
+  right: var(--space-3);
+  bottom: var(--space-2);
+  left: var(--space-3);
+  color: var(--text-strong);
+  font-size: var(--size-lg);
+  font-weight: var(--weight-medium);
+  text-align: center;
+}
+
+.roll-table .throws {
+  bottom: 32px;
+  font-size: 92px;
 }
 
 .back-to-results {
@@ -574,40 +931,60 @@
   transform: translateX(-50%);
 }
 
+@media (width >= 1400px) and (height >= 800px) {
+  .tray {
+    --tray-inner: 164px;
+
+    gap: var(--space-4);
+    padding-inline: var(--space-4);
+  }
+
+  .slot {
+    width: 86px;
+  }
+
+  .fan {
+    height: 80px;
+  }
+
+  .fan .resource-card {
+    width: 54px;
+    height: 74px;
+  }
+
+  .builds {
+    grid-template-columns: 158px 158px;
+  }
+
+  .build {
+    grid-template-columns: 54px 1fr;
+    font-size: 1rem;
+  }
+
+  .mains {
+    width: 196px;
+  }
+
+  .action-trade,
+  .action-main,
+  .action-main.is-roll {
+    font-size: 1.7rem;
+  }
+}
+
 @media (width < 1400px) {
   .game {
     grid-template-columns: 228px minmax(0, 1fr) 300px;
   }
-
-  .tray {
-    gap: var(--space-3);
-    padding: var(--space-2) var(--space-3);
-  }
-
-  .slot {
-    width: 64px;
-  }
-
-  .build {
-    width: 78px;
-  }
-
-  .action-main {
-    width: 92px;
-  }
-
-  .dev-cards > .tip-anchor {
-    flex-basis: 66px;
-  }
 }
 
-/* Tablet: everyone in a row above the board, your things in two rows below it. */
+/* Tablet: everyone in a row above the board, your things in rows below it, beside the log. */
 @media (width < 1000px) {
   .game {
     grid-template:
       'opponents opponents' auto
       'sea sea' minmax(0, 1fr)
-      'tray side' auto / minmax(0, 1fr) 312px;
+      'tray side' auto / minmax(0, 1fr) 300px;
   }
 
   .opponents {
@@ -641,9 +1018,17 @@
   }
 
   .tray {
-    grid-template-columns: auto minmax(0, 1fr);
-    gap: var(--space-3) var(--space-4);
-    align-content: start;
+    grid-template: 112px 124px 146px / auto minmax(0, 1fr);
+    gap: 9px;
+    height: auto;
+    border-right: 6px solid var(--wood-500);
+    border-top-right-radius: 10px;
+  }
+
+  .tray::before {
+    inset: -6px -6px 0 0;
+    border-right: 6px solid var(--player-0-light);
+    border-top-right-radius: inherit;
   }
 
   .hand,
@@ -651,11 +1036,36 @@
     grid-column: 1 / -1;
   }
 
+  .standing {
+    gap: 0 var(--space-2);
+    padding: 6px;
+  }
+
+  .standing-points b {
+    font-size: 2rem;
+  }
+
+  .turn-plate {
+    height: 24px;
+    line-height: 24px;
+  }
+
   .hand {
     order: 1;
+    gap: 2px;
+    padding: 5px;
+  }
+
+  .fan {
+    height: 58px;
+  }
+
+  .fan .resource-card {
+    height: 54px;
   }
 
   .actions {
+    flex-direction: column;
     order: 2;
   }
 
@@ -664,30 +1074,31 @@
     width: auto;
   }
 
-  .dev-cards {
-    min-height: 66px;
+  .builds {
+    flex: 1;
+    grid-template: 1fr / repeat(4, 1fr);
   }
 
-  .actions {
-    display: grid;
-    grid-template-columns: repeat(4, 1fr);
+  .build {
+    grid-template: 38px auto auto / 1fr;
+    gap: 2px;
+    align-content: center;
+    justify-items: center;
+    padding: 0;
   }
 
-  .build,
-  .action-main,
-  .action-trade {
-    width: 100%;
-    min-height: 44px;
+  .build > svg {
+    grid-row: 1;
+    height: 38px;
   }
 
-  .actions > :nth-child(5),
-  .actions > :nth-child(6) {
-    grid-column: span 2;
+  .build-name {
+    padding: 0;
   }
 
-  .action-main,
-  .action-trade {
-    flex-direction: row;
+  .mains {
+    grid-template: 54px / 1fr 1fr;
+    width: auto;
   }
 
   /* The board gives up some height while a choice is open, so little has to scroll. */

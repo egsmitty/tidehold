@@ -23,6 +23,8 @@ export interface GameSetup {
 /** A replay plus who was playing. Extra fields don't stop other tools reading it as a Replay. */
 export interface SavedGame extends Replay {
   opponents: OpponentLevel[];
+  /** Whether the roll-off has been seen. */
+  begun?: boolean;
 }
 
 export interface RestoredGame {
@@ -142,10 +144,11 @@ export const readReplay = (
       return fail(`Move ${index + 1} of ${data.actions.length} cannot be played: ${problem}`);
   }
   const actions = data.actions as Action[];
+  const begun = data.begun === true || actions.length > 0;
   return {
     ok: true,
     game: {
-      saved: { version: 1, config, seed: data.seed, entropy, actions, opponents },
+      saved: { version: 1, config, seed: data.seed, entropy, actions, opponents, begun },
       state,
       events,
     },

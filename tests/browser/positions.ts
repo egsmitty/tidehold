@@ -1,5 +1,6 @@
 import {
   applyInPlace,
+  countCards,
   createGame,
   emptyCounts,
   getLegalActions,
@@ -70,6 +71,15 @@ const WANTED = {
   myOffer: (state) => myPhase('actions')(state) && state.turn > 20 && offerBy(state, 0, 2),
   botOffer: (state) =>
     state.phase.kind === 'actions' && state.activePlayer === 1 && offerBy(state, 1, 0),
+  /** Plenty to pay with on the human's turn. */
+  richTurn: (state) =>
+    myPhase('actions')(state) &&
+    RESOURCES.filter((r) => state.players[0]!.hand[r] >= 2).length >= 3 &&
+    state.players.slice(1).every(({ hand }) => countCards(hand) >= 4),
+  /** On the human's turn, with a resource that no opponent holds. */
+  noneHeld: (state) =>
+    myPhase('actions')(state) &&
+    RESOURCES.some((r) => state.players.every((player, id) => id === 0 || player.hand[r] === 0)),
   dearOffer: (state) =>
     state.phase.kind === 'actions' && state.activePlayer === 1 && offerTooDear(state),
 } satisfies Record<string, (state: GameState) => boolean | Action | null>;

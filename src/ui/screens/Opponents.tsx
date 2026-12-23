@@ -4,7 +4,7 @@ import { RESOURCES } from '../../engine/types.ts';
 import { PERSONALITIES } from '../../bots/personalities.ts';
 import { LEVEL_NAMES, RESOURCE_NAMES } from '../../shared/strings.ts';
 import { AwardIcon, CardBack, DevCardIcon, Emblem, PieceIcon, ResourceIcon } from '../art/index.ts';
-import type { PlayerView } from '../../engine/types.ts';
+import type { PlayerId, PlayerView } from '../../engine/types.ts';
 import { HUMAN, type GameSnapshot } from '../game/controller.ts';
 import { Count, Tally } from '../motion/Tally.tsx';
 import { nameOf } from '../text/describe.ts';
@@ -13,21 +13,23 @@ interface OpponentsProps {
   snapshot: GameSnapshot;
   /** The view as it should look at this moment of an animation. */
   view: PlayerView;
+  /** Whose turn to mark; null before the first and after the last. */
+  turnOf: PlayerId | null;
   /** The turn marker is on its way to whoever is active. */
   turnMoving: boolean;
   tempo: number;
 }
 
 /** What everyone at the table can see about each opponent. */
-export const Opponents = memo(({ snapshot, view, turnMoving, tempo }: OpponentsProps) => {
-  const { opponents, waitingFor } = snapshot;
+export const Opponents = memo(({ snapshot, view, turnOf, turnMoving, tempo }: OpponentsProps) => {
+  const { opponents } = snapshot;
   // The table's seating, starting from the player on your left.
   return (
     <section className="opponents" aria-label="Opponents">
       {view.players.map((player, id) => {
         const info = opponents[id];
         if (id === HUMAN || !info) return null;
-        const active = view.activePlayer === id && view.phase.kind !== 'gameOver';
+        const active = turnOf === id;
         return (
           <article
             key={id}
@@ -98,7 +100,7 @@ export const Opponents = memo(({ snapshot, view, turnMoving, tempo }: OpponentsP
               </p>
             )}
             <p className="turn-flag" data-anchor={`turn-${id}`} data-on={active && !turnMoving}>
-              {active && (waitingFor === id ? 'Playing now' : 'Their turn')}
+              {active && 'Playing now'}
             </p>
           </article>
         );

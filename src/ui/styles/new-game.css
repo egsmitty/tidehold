@@ -1,7 +1,94 @@
 /* The start screen and the board editor: the island on the left, a plank of choices on the right. */
+:root {
+  /* The near-black line drawn round everything that can be picked up or pressed. */
+  --outline: #120b07;
+}
+
+/* A thick block of wood to press, like the ones on the player's board during a game. */
+.block {
+  --face: var(--wood-500);
+  --edge: var(--wood-700);
+
+  position: relative;
+  display: inline-flex;
+  gap: var(--space-2);
+  align-items: center;
+  justify-content: center;
+  min-height: 48px;
+  padding: 0 var(--space-4);
+  border: 2px solid var(--outline);
+  border-radius: 8px;
+  margin-bottom: 4px;
+  background: linear-gradient(rgb(255 255 255 / 0.13), transparent 50%) var(--face);
+  box-shadow:
+    inset 0 1px 0 rgb(255 226 176 / 0.4),
+    0 4px 0 var(--edge),
+    0 4px 0 2px var(--outline);
+  color: var(--text-strong);
+  cursor: pointer;
+  font-weight: var(--weight-bold);
+  line-height: 1.15;
+}
+
+.block-small {
+  min-height: 44px;
+  padding: 0 var(--space-3);
+}
+
+.block-primary {
+  --face: var(--accent);
+  --edge: #9a6a17;
+
+  color: var(--accent-ink);
+}
+
+.block-start {
+  width: 100%;
+  min-height: 60px;
+  font-size: 1.5rem;
+}
+
+.block:hover:not([aria-disabled]),
+label:hover > .block {
+  filter: brightness(1.12);
+}
+
+.block:active:not([aria-disabled]),
+.block[aria-pressed='true'],
+input:checked + .block {
+  box-shadow:
+    inset 0 2px 5px rgb(0 0 0 / 0.35),
+    0 1px 0 var(--edge),
+    0 1px 0 2px var(--outline);
+  transform: translateY(3px);
+}
+
+/* What is chosen is pale wood with a brass ring: a change of lightness, not only of color. */
+.block[aria-pressed='true'],
+input:checked + .block {
+  --face: var(--wood-200);
+  --edge: var(--wood-400);
+
+  outline: 3px solid var(--accent);
+  outline-offset: 2px;
+  color: var(--ink-strong);
+}
+
+.block:focus-visible,
+input:focus-visible + .block {
+  outline: 4px solid var(--focus);
+  outline-offset: 3px;
+}
+
+.block[aria-disabled] {
+  background: var(--wood-900);
+  box-shadow: inset 0 3px 6px rgb(0 0 0 / 0.55);
+  color: var(--text-muted);
+}
+
 .new-game {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(430px, 480px);
+  grid-template-columns: minmax(0, 1fr) minmax(560px, 40%);
   height: 100%;
 }
 
@@ -16,7 +103,9 @@
   top: var(--space-5);
   left: var(--space-6);
   font: 700 var(--size-3xl) / 1 var(--font-display);
-  text-shadow: 0 3px 0 var(--sea-abyss);
+  outline: none;
+  pointer-events: none;
+  text-shadow: 0 4px 0 var(--sea-abyss);
 }
 
 .preview-board {
@@ -35,8 +124,14 @@
   gap: var(--space-4);
   overflow-y: auto;
   padding: var(--space-5) var(--space-5) var(--space-4);
-  border-left: 6px solid var(--wood-700);
+  border-left: 8px solid var(--wood-500);
   background: var(--wood-800) var(--grain);
+  box-shadow: inset 2px 0 0 var(--outline);
+}
+
+/* It scrolls; nothing in it may be squeezed instead. */
+.setup > * {
+  flex: none;
 }
 
 .setup > h2 {
@@ -44,105 +139,210 @@
 }
 
 .resume {
-  display: flex;
-  gap: var(--space-4);
-  align-items: center;
-  justify-content: space-between;
-  padding: var(--space-3) var(--space-4);
-  border: 1px solid var(--accent);
-  border-radius: var(--radius-md);
-  background: var(--wood-900);
-}
-
-.resume span {
-  display: block;
-  color: var(--text-muted);
-  font-size: var(--size-sm);
-}
-
-.setup-group {
-  display: grid;
-  gap: var(--space-2);
-  padding-bottom: var(--space-3);
-  border-bottom: 1px solid var(--line);
-}
-
-.setup-group > .choice {
-  display: flow-root;
-}
-
-.setup-group > .choice legend {
-  float: left;
-  line-height: 38px;
-}
-
-.setup-group > .choice .choice-bar {
-  float: right;
-  width: 190px;
-}
-
-.seats li {
   display: grid;
   grid-template-columns: auto 1fr auto;
   gap: var(--space-3);
   align-items: center;
-  padding: var(--space-1) 0;
+  padding: var(--space-3) var(--space-4);
+  border: 3px solid var(--accent);
+  border-radius: var(--radius-lg);
+  background: var(--wood-700);
+  box-shadow: 0 0 0 2px var(--outline);
 }
 
-.seat-name {
-  color: var(--text-strong);
+.resume p {
+  margin-top: 2px;
+}
+
+.resume .block {
+  min-height: 56px;
+  padding: 0 var(--space-5);
+  font-size: var(--size-lg);
+}
+
+/* Each step of setting up lies in its own groove. */
+.setup-group,
+.house-rules {
+  display: grid;
+  gap: var(--space-3);
+  padding: var(--space-3) var(--space-4) var(--space-4);
+  border: 2px solid var(--outline);
+  border-radius: var(--radius-lg);
+  background: rgb(20 13 9 / 0.62);
+  box-shadow:
+    inset 0 3px 7px rgb(0 0 0 / 0.6),
+    0 1px 0 rgb(255 226 176 / 0.2);
+}
+
+.setup .choice legend,
+.setup .field > label,
+.setup .field > span:first-child,
+.board-types legend,
+.house-rules legend {
+  font-size: var(--size-lg);
+  font-weight: var(--weight-bold);
+}
+
+/* A legend sits on its fieldset's border unless it floats. */
+.board-types legend,
+.house-rules legend {
+  float: left;
+  width: 100%;
+}
+
+.setup .choice-bar {
+  overflow: hidden;
+  border: 2px solid var(--outline);
+  border-radius: 8px;
+  box-shadow: 0 0 0 1px var(--line-strong);
+}
+
+.setup .choice-bar label + label {
+  border-left: 2px solid var(--outline);
+}
+
+.setup .choice-bar span {
+  padding: 0 var(--space-3);
+  background: var(--wood-600);
   font-weight: var(--weight-medium);
+  line-height: 44px;
+}
+
+.setup .choice-bar label:hover input:not(:checked) + span {
+  background: var(--wood-500);
+}
+
+.setup .choice-bar input:checked + span {
+  background: var(--wood-200);
+  box-shadow: inset 0 -5px 0 var(--accent);
+  font-weight: var(--weight-bold);
+}
+
+.setup .choice-bar input:focus-visible + span {
+  outline: 4px solid var(--focus);
+  outline-offset: -4px;
+}
+
+.opponent-count {
+  display: flow-root;
+}
+
+.opponent-count legend {
+  float: left;
+  line-height: 48px;
+}
+
+.opponent-count .choice-bar {
+  float: right;
+  width: 200px;
+}
+
+.opponent-count .choice-bar span {
+  font-size: var(--size-xl);
+}
+
+.rivals {
+  display: grid;
+  gap: var(--space-2);
+}
+
+.rivals li {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  gap: var(--space-3);
+  align-items: center;
+}
+
+.rivals p {
+  line-height: 1.25;
+}
+
+.rivals b {
+  display: block;
+  font-size: var(--size-lg);
+}
+
+.rivals p span {
+  font-size: var(--size-sm);
 }
 
 .board-types {
   display: grid;
-  grid-template-columns: 1.3fr 1fr;
-  gap: var(--space-2);
+  grid-template-columns: 1fr 1fr;
+  gap: 10px 12px;
 }
 
 .board-types legend {
-  margin-bottom: var(--space-2);
+  grid-column: 1 / -1;
 }
 
 .board-types label {
   position: relative;
+  display: grid;
   cursor: pointer;
 }
 
 .board-types input {
   position: absolute;
+  z-index: 1;
   inset: 0;
+  width: 100%;
+  height: 100%;
   margin: 0;
   cursor: pointer;
   opacity: 0;
 }
 
-.board-types span {
-  display: block;
-  padding: var(--space-2) 10px;
-  border: 1px solid var(--line-strong);
-  border-radius: var(--radius-sm);
-  background: var(--wood-900);
+.block-choice {
+  gap: 10px;
+  justify-content: flex-start;
+  min-height: 78px;
+  padding: 6px 10px;
 }
 
-.board-types label:hover span {
-  background: var(--wood-700);
+/* Three tiles that touch, as they do on the island. */
+.board-art-mini {
+  position: relative;
+  flex: none;
+  width: 68px;
+  height: 62px;
 }
 
-.board-types input:checked + span {
-  border-color: var(--wood-200);
-  background: var(--wood-200);
+.board-art-mini > span {
+  position: absolute;
+  top: 0;
+  left: 0;
+  display: grid;
+  place-items: center;
+}
+
+.board-art-mini > span > * {
+  grid-area: 1 / 1;
+}
+
+.board-art-mini > span:nth-child(2) {
+  left: 30px;
+}
+
+.board-art-mini > span:nth-child(3) {
+  top: 26px;
+  left: 15px;
+}
+
+.board-art-mini b {
+  z-index: 1;
+  min-width: 18px;
+  border: 1.5px solid var(--ink-strong);
+  border-radius: 9px;
+  background: var(--wood-100);
   color: var(--ink-strong);
-  font-weight: var(--weight-bold);
-}
-
-.board-types input:focus-visible + span {
-  outline: 3px solid var(--focus);
-  outline-offset: 2px;
+  font-size: 12px;
+  line-height: 15px;
+  text-align: center;
 }
 
 .setup-note {
-  color: var(--text-muted);
+  color: var(--text-body);
   font-size: var(--size-sm);
 }
 
@@ -150,82 +350,193 @@
   display: flex;
   gap: var(--space-3);
   align-items: center;
-  min-height: 40px;
+  min-height: 48px;
 }
 
 .field > span:first-child {
   margin-right: auto;
 }
 
+.field > span small {
+  display: block;
+  font-size: var(--size-sm);
+  font-weight: var(--weight-regular);
+}
+
 .field input {
   flex: 1;
   min-width: 0;
-  height: 40px;
+  height: 48px;
   padding: 0 var(--space-3);
-  border: 1px solid var(--line-strong);
-  border-radius: var(--radius-sm);
+  border: 2px solid var(--line-strong);
+  border-radius: 8px;
   background: var(--wood-900);
   color: var(--text-strong);
 }
 
+.setup .stepper {
+  grid-template-columns: 52px 64px 52px;
+}
+
+.setup .stepper button {
+  width: 52px;
+  height: 48px;
+  border: 2px solid var(--outline);
+  border-radius: 8px;
+  background: var(--wood-500);
+  box-shadow: 0 0 0 1px var(--line-strong);
+}
+
+.setup .stepper button:hover:not([aria-disabled]) {
+  background: var(--wood-400);
+}
+
+.setup .stepper button[aria-disabled] {
+  background: var(--wood-900);
+  color: var(--text-muted);
+}
+
+.setup .stepper svg {
+  width: 20px;
+}
+
+.setup .stepper output {
+  font-size: 1.9rem;
+  line-height: 1;
+}
+
 .field-error {
   color: var(--text-danger);
-  font-size: var(--size-sm);
+  font-weight: var(--weight-medium);
 }
 
 .house-rules {
-  gap: 0;
+  gap: var(--space-2);
 }
 
-.house-rules .toggle {
-  padding: var(--space-1) 0;
+/* Rows of a switchboard. One that is on is framed in brass as well as ticked. */
+:is(.house-rules, .settings) .toggle {
+  align-items: center;
+  min-height: 56px;
+  padding: var(--space-2) var(--space-3);
+  border: 2px solid var(--line-strong);
+  border-radius: 8px;
+  background: var(--wood-700);
+}
+
+:is(.house-rules, .settings) .toggle:hover {
+  background: var(--wood-600);
+}
+
+:is(.house-rules, .settings) .toggle:has(:checked) {
+  border-color: var(--accent);
+  box-shadow: inset 0 0 0 1px var(--accent);
+}
+
+:is(.house-rules, .settings) .toggle-mark {
+  width: 30px;
+  height: 30px;
+  border-width: 3px;
+}
+
+:is(.house-rules, .settings) .toggle input:checked + .toggle-mark::after {
+  width: 9px;
+  height: 15px;
+}
+
+:is(.house-rules, .settings) .toggle-detail {
+  color: var(--text-body);
+  line-height: 1.3;
 }
 
 /* Always in reach, however many options are showing above it. */
 .setup-foot {
   position: sticky;
-  z-index: 1;
+  z-index: 2;
   bottom: calc(-1 * var(--space-4));
   display: grid;
   gap: var(--space-2);
-  padding: var(--space-3) var(--space-5);
+  padding: var(--space-3) var(--space-5) var(--space-3);
   margin: auto calc(-1 * var(--space-5)) calc(-1 * var(--space-4));
-  border-top: 1px solid var(--line);
-  background: var(--wood-800);
+  border-top: 2px solid var(--outline);
+  background: var(--wood-700);
+  box-shadow: 0 -10px 18px rgb(0 0 0 / 0.45);
+}
+
+.setup-foot .setup-note {
+  text-align: center;
 }
 
 .setup-links {
   display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-1) var(--space-5);
+  gap: var(--space-2);
+}
+
+.setup-links > * {
+  flex: 1;
+}
+
+.setup-links > .tip-anchor > .block {
+  width: 100%;
 }
 
 /* Editor */
 .brushes {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
-  gap: var(--space-2);
+  gap: 10px;
 }
 
-.brushes .pick {
+.brushes:has(> :nth-child(7)) {
+  grid-template-columns: repeat(4, 1fr);
+}
+
+.brush {
+  flex-direction: column;
+  gap: 2px;
+  min-height: 88px;
+  padding: 6px;
+}
+
+.brush b {
+  color: inherit;
+  font-size: 1.75rem;
+  line-height: 38px;
+}
+
+.brush-mark {
+  width: 38px;
+  fill: none;
+  stroke: currentcolor;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-width: 5;
+}
+
+.brushes.brushes-numbers {
+  grid-template-columns: repeat(5, 64px);
+  gap: 14px var(--space-4);
   justify-content: center;
 }
 
-.brushes-numbers {
-  grid-template-columns: repeat(5, 56px);
-  gap: var(--space-3);
-}
-
 .chip {
-  width: 56px;
-  height: 56px;
-  border: 3px solid var(--wood-400);
+  width: 64px;
+  height: 64px;
+  border: 3px solid var(--outline);
   border-radius: 50%;
   background: var(--wood-100);
+  box-shadow:
+    inset 0 0 0 4px var(--wood-300),
+    0 5px 0 var(--wood-400),
+    0 5px 0 2px var(--outline);
   color: var(--ink-strong);
   cursor: pointer;
-  font-size: var(--size-xl);
+  font-size: 1.75rem;
   font-weight: var(--weight-bold);
+}
+
+.chip:hover {
+  filter: brightness(1.07);
 }
 
 .chip.is-hot {
@@ -233,42 +544,77 @@
 }
 
 .chip[aria-pressed='true'] {
-  border-color: var(--accent);
-  box-shadow: 0 0 0 4px var(--accent);
+  box-shadow:
+    0 0 0 3px var(--outline),
+    0 0 0 8px var(--accent);
 }
 
-.editor-starts,
-.editor-finish {
+.chip:focus-visible {
+  outline: 4px solid var(--focus);
+  outline-offset: 8px;
+}
+
+/* Keeps its place, so that nothing below it jumps when a message comes. */
+.editor-message {
+  min-height: 1.45em;
+  color: var(--text-warn);
+  font-weight: var(--weight-medium);
+}
+
+.editor-starts {
   display: flex;
   flex-wrap: wrap;
   gap: var(--space-2);
   align-items: center;
 }
 
-.editor-starts p {
-  margin-right: auto;
+.editor-starts > span:not(.tip-anchor) {
+  margin-left: auto;
 }
 
-.editor-finish > :first-child,
-.editor-finish > :first-child > .button {
-  flex: 1;
+.editor-starts .block {
+  padding: 0 var(--space-3);
+}
+
+.editor-starts > .tip-anchor:first-child > .tip {
+  left: 0;
+  transform: none;
+}
+
+.editor-finish {
+  display: grid;
+  grid-template-columns: 2fr 1fr;
+  gap: 12px;
 }
 
 .editor-status {
+  padding-left: var(--space-3);
+  border-left: 6px solid var(--text-good);
+  line-height: 1.5;
+}
+
+.editor-status b {
+  margin-right: 4px;
   color: var(--text-good);
+  font-size: var(--size-lg);
 }
 
 .editor-status.is-problem {
+  border-left-color: var(--text-warn);
+}
+
+.editor-status.is-problem b {
   color: var(--text-warn);
 }
 
 .unusual {
-  color: var(--text-muted);
   font-size: var(--size-sm);
 }
 
 .unusual summary {
+  min-height: 44px;
   cursor: pointer;
+  line-height: 44px;
 }
 
 .unusual ul {
@@ -278,7 +624,7 @@
 @media (width < 1000px) {
   .new-game {
     grid-template-columns: 1fr;
-    grid-template-rows: minmax(300px, 38%) 1fr;
+    grid-template-rows: minmax(260px, 31%) 1fr;
   }
 
   .preview h1 {
@@ -292,11 +638,34 @@
   }
 
   .setup {
-    border-top: 6px solid var(--wood-700);
+    border-top: 8px solid var(--wood-500);
     border-left: 0;
   }
 
+  .editor .preview h1 {
+    width: min-content;
+    font-size: 2.6rem;
+  }
+
   .new-game.editor {
-    grid-template-rows: minmax(300px, 52%) 1fr;
+    grid-template-rows: minmax(300px, 46%) 1fr;
+  }
+
+  .editor .brushes {
+    grid-template-columns: repeat(6, 1fr);
+  }
+
+  .editor .brushes:has(> :nth-child(7)) {
+    grid-template-columns: repeat(8, 1fr);
+  }
+
+  .editor .brushes.brushes-numbers {
+    grid-template-columns: repeat(10, 56px);
+    gap: 10px;
+  }
+
+  .editor .chip {
+    width: 56px;
+    height: 56px;
   }
 }

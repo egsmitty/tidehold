@@ -42,7 +42,7 @@ export const DEV_CARD_EFFECTS: Record<DevCard, string> = {
 export const LEVEL_NAMES = { easy: 'Easy', medium: 'Medium', hard: 'Hard' } as const;
 export const SPEED_NAMES = {
   slow: 'Slow',
-  normal: 'Normal',
+  medium: 'Medium',
   fast: 'Fast',
   instant: 'Instant',
 } as const;
@@ -117,7 +117,7 @@ export const SHORTCUTS: { title: string; keys: [key: string, does: string][] }[]
   {
     title: 'Any time',
     keys: [
-      ['Space', "Skip ahead in opponents' turns"],
+      ['Space', "Skip the dice, or ahead in opponents' turns"],
       ['S', 'Suggest a move, if turned on'],
       ['L', 'Go to the log'],
       ['?', 'Show this list'],

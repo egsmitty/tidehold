@@ -13,7 +13,7 @@ export interface Settings {
 }
 
 export const DEFAULT_SETTINGS: Settings = {
-  speed: 'normal',
+  speed: 'medium',
   sound: false,
   reducedMotion: false,
   showPips: false,
@@ -22,7 +22,7 @@ export const DEFAULT_SETTINGS: Settings = {
 };
 
 const KEY = 'tidehold.settings';
-const SPEEDS: Speed[] = ['slow', 'normal', 'fast', 'instant'];
+const SPEEDS: Speed[] = ['slow', 'medium', 'fast', 'instant'];
 
 /** Stored settings may be missing, damaged or from an older version, so each field is checked. */
 export const loadSettings = (): Settings => {
@@ -39,6 +39,8 @@ export const loadSettings = (): Settings => {
     ] as const) {
       if (typeof stored[key] === 'boolean') result[key] = stored[key];
     }
+    // Medium used to be called normal.
+    if (stored.speed === 'normal') stored.speed = 'medium';
     if (SPEEDS.includes(stored.speed as Speed)) result.speed = stored.speed as Speed;
     return result;
   } catch {

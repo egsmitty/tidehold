@@ -115,7 +115,7 @@ describe('planScene', () => {
   });
 
   it('keeps even the busiest move short', () => {
-    watchGame('g', 900, ({ scene }) => expect(scene.length).toBeLessThan(3600));
+    watchGame('g', 900, ({ scene }) => expect(scene.length).toBeLessThan(4500));
   });
 });
 

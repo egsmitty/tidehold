@@ -1,8 +1,15 @@
-import { useMemo, useRef, useState } from 'react';
-import { createBoard } from '../../engine/index.ts';
-import { BOARD_TYPES, type Board, type GameConfig, type HouseRules } from '../../engine/types.ts';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { createBoard, getPlayerView } from '../../engine/index.ts';
+import {
+  BOARD_TYPES,
+  type Board,
+  type BoardType,
+  type GameConfig,
+  type HouseRules,
+  type Terrain,
+} from '../../engine/types.ts';
 import { BOARD_TYPE_TEXT, GAME_TITLE, HOUSE_RULE_TEXT, LEVEL_NAMES } from '../../shared/strings.ts';
-import { Emblem } from '../art/index.ts';
+import { Emblem, TerrainSwatch } from '../art/index.ts';
 import { BoardView } from '../board/BoardView.tsx';
 import { Choice, Stepper, Toggle } from '../components/controls.tsx';
 import {
@@ -14,6 +21,7 @@ import {
   type OpponentLevel,
   type RestoredGame,
 } from '../game/saves.ts';
+import { HUMAN } from '../game/controller.ts';
 import { randomSeed } from '../game/seeds.ts';
 import { nameOf } from '../text/describe.ts';
 import { BoardEditor } from './BoardEditor.tsx';
@@ -33,6 +41,66 @@ const LEVEL_OPTIONS = (Object.keys(LEVEL_NAMES) as OpponentLevel[]).map((value) 
   value,
   label: LEVEL_NAMES[value],
 }));
+
+/** What to expect from each level, measured in docs/AI.md and by playing. */
+const LEVEL_TEXT: Record<OpponentLevel, string> = {
+  easy: 'For a new player',
+  medium: 'A decent casual player',
+  hard: 'Tough, but beatable',
+};
+
+const lengthText = (points: number): string =>
+  points === 10 ? 'The usual game' : points < 10 ? 'A shorter game' : 'A longer game';
+
+/** Three tiles, marked with what changes from game to game. */
+const BOARD_ART: Record<BoardType, { tiles: [Terrain, Terrain, Terrain]; marks: string[] }> = {
+  classic: { tiles: ['forest', 'fields', 'mountains'], marks: ['11', '4', '8'] },
+  randomTiles: { tiles: ['pasture', 'hills', 'forest'], marks: ['?', '', ''] },
+  randomAll: { tiles: ['mountains', 'pasture', 'hills'], marks: ['?', '?', '?'] },
+  custom: { tiles: ['fields', 'forest', 'desert'], marks: ['', '', '+'] },
+};
+
+const BoardArt = ({ type }: { type: BoardType }) => (
+  <span className="board-art-mini" aria-hidden="true">
+    {BOARD_ART[type].tiles.map((terrain, i) => (
+      <span key={i}>
+        <TerrainSwatch terrain={terrain} size={38} />
+        {BOARD_ART[type].marks[i] && <b>{BOARD_ART[type].marks[i]}</b>}
+      </span>
+    ))}
+  </span>
+);
+
+const ResumeCard = ({
+  game,
+  onResume,
+}: {
+  game: RestoredGame;
+  onResume: (game: RestoredGame) => void;
+}) => {
+  const { turn, config } = game.state;
+  const { totalPoints } = getPlayerView(game.state, HUMAN).own;
+  return (
+    <section className="resume" aria-labelledby="resume-title">
+      <Emblem player={HUMAN} size={52} />
+      <div>
+        <h2 id="resume-title">Game in progress</h2>
+        <p>
+          {turn === 0 ? 'Still placing settlements' : `Turn ${turn}`}. You have {totalPoints} of{' '}
+          {config.targetPoints} points.
+        </p>
+      </div>
+      <button
+        type="button"
+        className="block block-primary"
+        aria-describedby="resume-title"
+        onClick={() => onResume(game)}
+      >
+        Resume
+      </button>
+    </section>
+  );
+};
 
 export const NewGame = ({
   saved,
@@ -67,6 +135,13 @@ export const NewGame = ({
   const [editing, setEditing] = useState(false);
   /** Restored when the editor is cancelled, so that an unfinished board never reaches Start. */
   const [beforeEditing, setBeforeEditing] = useState(config);
+  const customChoice = useRef<HTMLInputElement>(null);
+  const wasEditing = useRef(false);
+  // The editor replaces this whole screen, so the focus has to be brought back by hand.
+  useEffect(() => {
+    if (wasEditing.current && !editing) customChoice.current?.focus();
+    wasEditing.current = editing;
+  }, [editing]);
   const openEditor = () => {
     setBeforeEditing(config);
     setEditing(true);
@@ -82,10 +157,9 @@ export const NewGame = ({
 
   const chooseBoard = (boardType: GameConfig['boardType']) => {
     if (boardType !== 'custom') return setConfig({ ...config, boardType });
-    // The editor opens on your last board, or else on the one now showing.
+    // Your last board, or else the one now showing.
     const customBoard = config.customBoard ?? loadCustomBoard() ?? preview;
     setConfig({ ...config, boardType, customBoard });
-    openEditor();
   };
   const setCustomBoard = (customBoard: Board) => setConfig({ ...config, customBoard });
 
@@ -130,26 +204,7 @@ export const NewGame = ({
             onStart({ config, seed: started, opponents: levels.slice(0, opponentCount) });
         }}
       >
-        {saved?.ok && (
-          <div className="resume">
-            <p>
-              <b>Game in progress</b>
-              <span>
-                {saved.game.state.turn === 0
-                  ? 'Still placing settlements'
-                  : `Turn ${saved.game.state.turn}`}
-                , {saved.game.saved.seed}
-              </span>
-            </p>
-            <button
-              type="button"
-              className="button button-primary"
-              onClick={() => onResume(saved.game)}
-            >
-              Resume
-            </button>
-          </div>
-        )}
+        {saved?.ok && <ResumeCard game={saved.game} onResume={onResume} />}
         {saved && !saved.ok && (
           <p className="notice" role="alert">
             The last saved game could not be opened. {saved.message}
@@ -159,6 +214,7 @@ export const NewGame = ({
         <h2>New game</h2>
         <div className="setup-group">
           <Choice
+            className="opponent-count"
             legend="Opponents"
             value={config.playerCount}
             options={[
@@ -167,11 +223,14 @@ export const NewGame = ({
             ]}
             onChange={(playerCount) => setConfig({ ...config, playerCount })}
           />
-          <ul className="seats">
+          <ul className="rivals">
             {levels.slice(0, opponentCount).map((level, i) => (
               <li key={i}>
-                <Emblem player={i + 1} size={32} />
-                <span className="seat-name">{nameOf(i + 1)}</span>
+                <Emblem player={i + 1} size={44} />
+                <p>
+                  <b>{nameOf(i + 1)}</b>
+                  <span>{LEVEL_TEXT[level]}</span>
+                </p>
                 <Choice
                   legend={`Level for ${nameOf(i + 1)}`}
                   hideLegend
@@ -192,13 +251,22 @@ export const NewGame = ({
             {BOARD_TYPES.map((boardType) => (
               <label key={boardType}>
                 <input
+                  ref={boardType === 'custom' ? customChoice : undefined}
                   type="radio"
                   name="board-type"
                   checked={config.boardType === boardType}
                   aria-describedby="board-detail"
                   onChange={() => chooseBoard(boardType)}
+                  onClick={(event) => {
+                    // Arrow keys also "click" while moving through the choices, with a detail of 0.
+                    // Those only choose; the button below opens the editor.
+                    if (boardType === 'custom' && event.detail > 0) openEditor();
+                  }}
                 />
-                <span>{BOARD_TYPE_TEXT[boardType].name}</span>
+                <span className="block block-choice">
+                  <BoardArt type={boardType} />
+                  {BOARD_TYPE_TEXT[boardType].name}
+                </span>
               </label>
             ))}
           </fieldset>
@@ -206,7 +274,7 @@ export const NewGame = ({
             {BOARD_TYPE_TEXT[config.boardType].detail}
           </p>
           {config.boardType === 'custom' && (
-            <button type="button" className="button" onClick={openEditor}>
+            <button type="button" className="block" onClick={openEditor}>
               Edit the board
             </button>
           )}
@@ -219,30 +287,39 @@ export const NewGame = ({
                 maxLength={60}
                 spellCheck={false}
                 autoComplete="off"
-                aria-describedby={usedSeed ? undefined : 'seed-error'}
+                aria-describedby={usedSeed ? 'seed-note' : 'seed-error'}
                 aria-invalid={!usedSeed}
                 onChange={(event) => setSeed(event.target.value)}
               />
-              <button type="button" className="button" onClick={() => setSeed(randomSeed())}>
+              <button type="button" className="block" onClick={() => setSeed(randomSeed())}>
                 Reroll
               </button>
             </div>
           )}
-          {usesSeed && !usedSeed && (
-            <p id="seed-error" className="field-error">
-              Type a seed or choose Reroll.
+          {usesSeed && (
+            <p
+              id={usedSeed ? 'seed-note' : 'seed-error'}
+              className={usedSeed ? 'setup-note' : 'field-error'}
+            >
+              {usedSeed
+                ? 'The same seed always makes the same island. Dice and cards still change.'
+                : 'Type a seed or choose Reroll.'}
             </p>
           )}
-          <div className="field">
-            <span>Points to win</span>
-            <Stepper
-              label="points to win"
-              value={config.targetPoints}
-              min={8}
-              max={12}
-              onChange={(targetPoints) => setConfig({ ...config, targetPoints })}
-            />
-          </div>
+        </div>
+
+        <div className="setup-group field">
+          <span>
+            Points to win
+            <small>{lengthText(config.targetPoints)}</small>
+          </span>
+          <Stepper
+            label="points to win"
+            value={config.targetPoints}
+            min={8}
+            max={12}
+            onChange={(targetPoints) => setConfig({ ...config, targetPoints })}
+          />
         </div>
 
         <fieldset className="house-rules">
@@ -263,23 +340,30 @@ export const NewGame = ({
         <div className="setup-foot">
           <button
             type="submit"
-            className={`button button-wide button-big${saved?.ok ? '' : ' button-primary'}`}
+            className={saved?.ok ? 'block block-start' : 'block block-start block-primary'}
           >
             Start game
           </button>
+          {saved?.ok && (
+            <p className="setup-note">A new game takes the place of the one in progress.</p>
+          )}
           {importError && (
             <p className="notice" role="alert">
               {importError}
             </p>
           )}
           <nav className="setup-links" aria-label="More">
-            <button type="button" className="link" onClick={onRules}>
+            <button type="button" className="block block-small" onClick={onRules}>
               How to play
             </button>
-            <button type="button" className="link" onClick={onSettings}>
+            <button type="button" className="block block-small" onClick={onSettings}>
               Settings
             </button>
-            <button type="button" className="link" onClick={() => file.current!.click()}>
+            <button
+              type="button"
+              className="block block-small"
+              onClick={() => file.current!.click()}
+            >
               Import a replay
             </button>
             <input

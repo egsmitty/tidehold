@@ -4,7 +4,7 @@ import { quietTipsAfterUse } from './components/tips.ts';
 import { GameController } from './game/controller.ts';
 import { loadSavedGame, type GameSetup, type RestoredGame } from './game/saves.ts';
 import { randomSeed } from './game/seeds.ts';
-import { loadSettings, saveSettings, type Settings } from './game/settings.ts';
+import { loadSettings, saveSettings, type Settings, type Speed } from './game/settings.ts';
 import { Game } from './screens/Game.tsx';
 import { HowToPlay } from './screens/HowToPlay.tsx';
 import { NewGame } from './screens/NewGame.tsx';
@@ -12,7 +12,7 @@ import { RollOff } from './screens/RollOff.tsx';
 import { MenuSheet, SettingsSheet, ShortcutSheet } from './screens/Sheets.tsx';
 import { Victory } from './screens/Victory.tsx';
 import { finishAnimations } from './motion/finish.ts';
-import { TEMPO } from './motion/stage.ts';
+import { PACE } from './motion/stage.ts';
 import { createSound, type Sound } from './sound/index.ts';
 
 type Sheet = 'rules' | 'settings' | 'keys' | 'menu';
@@ -30,6 +30,8 @@ interface TableProps {
   sound: Sound;
   reducedMotion: boolean;
   tempo: number;
+  pace: number;
+  onSpeed: (speed: Speed) => void;
   onSheet: (sheet: Sheet) => void;
   onPlay: (setup: GameSetup) => void;
   onLeave: () => void;
@@ -84,7 +86,13 @@ const Table = ({ controller, onSheet, onPlay, onLeave, ...rest }: TableProps) =>
         {...rest}
       />
       {snapshot.introOpen && (
-        <RollOff events={snapshot.events} onBegin={() => controller.begin()} />
+        <RollOff
+          events={snapshot.events}
+          pace={rest.pace}
+          still={rest.reducedMotion}
+          sound={rest.sound}
+          onBegin={() => controller.begin()}
+        />
       )}
       {over && cheered && (
         <button
@@ -108,7 +116,10 @@ export const App = () => {
   const [sound] = useState(createSound);
   const systemReduced = useSyncExternalStore(watchMotion, () => matchMedia(MOTION_QUERY).matches);
   const reducedMotion = settings.reducedMotion || systemReduced;
-  const tempo = reducedMotion ? 0 : TEMPO[settings.speed];
+  /** How long things take; without motion, results are still shown for a while. */
+  const pace = PACE[settings.speed];
+  /** The same for movement, which reduced motion turns off. */
+  const tempo = reducedMotion ? 0 : pace;
 
   useEffect(() => {
     saveSettings(settings);
@@ -153,6 +164,8 @@ export const App = () => {
           sound={sound}
           reducedMotion={reducedMotion}
           tempo={tempo}
+          pace={pace}
+          onSpeed={(speed) => setSettings({ ...settings, speed })}
           onSheet={setSheet}
           onPlay={open}
           onLeave={leave}
@@ -177,6 +190,10 @@ export const App = () => {
         <MenuSheet
           controller={controller}
           onSettings={() => setSheet('settings')}
+          onImport={(game) => {
+            close();
+            resume(game);
+          }}
           onLeave={leave}
           onClose={close}
         />

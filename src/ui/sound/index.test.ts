@@ -27,7 +27,7 @@ class FakeAudioContext {
   createBuffer = (_: number, length: number) => ({
     getChannelData: () => new Float32Array(length),
   });
-  suspend = async () => void (this.state = 'suspended');
+  close = async () => void (this.state = 'closed');
   resume = async () => void (this.state = 'running');
   constructor() {
     contexts++;
@@ -80,6 +80,25 @@ describe('sound', () => {
     const before = started;
     sound.play('victory');
     expect(started).toBe(before);
+  });
+
+  it('answers with a sound when it is switched on, and only then', () => {
+    const sound = createSound();
+    page.dispatchEvent(new Event('pointerdown'));
+    sound.setEnabled(true);
+    expect(started).toBeGreaterThan(0);
+    const before = started;
+    sound.setEnabled(true);
+    expect(started).toBe(before);
+  });
+
+  it('starts afresh after being turned off, so nothing half-played returns', () => {
+    const sound = createSound();
+    page.dispatchEvent(new Event('pointerdown'));
+    sound.setEnabled(true);
+    sound.setEnabled(false);
+    sound.setEnabled(true);
+    expect(contexts).toBe(2);
   });
 
   it('does not throw when audio is unavailable', () => {

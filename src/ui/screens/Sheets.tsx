@@ -1,12 +1,13 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { SHORTCUTS, SPEED_NAMES } from '../../shared/strings.ts';
 import { Choice, Toggle } from '../components/controls.tsx';
 import { Modal } from '../components/Modal.tsx';
 import type { GameController } from '../game/controller.ts';
 import { downloadJson } from '../game/download.ts';
+import { readReplay, type RestoredGame } from '../game/saves.ts';
 import type { Settings, Speed } from '../game/settings.ts';
 
-const SPEEDS = (Object.keys(SPEED_NAMES) as Speed[]).map((value) => ({
+export const SPEEDS = (Object.keys(SPEED_NAMES) as Speed[]).map((value) => ({
   value,
   label: SPEED_NAMES[value],
 }));
@@ -24,13 +25,18 @@ export const SettingsSheet = ({
   return (
     <Modal title="Settings" className="settings" onClose={onClose}>
       <Choice
-        legend="Speed of opponents' turns"
+        legend="Game speed"
         value={settings.speed}
         options={SPEEDS}
         onChange={(speed) => set({ speed })}
       />
       <div className="toggles">
-        <Toggle label="Sound" checked={settings.sound} onChange={(sound) => set({ sound })} />
+        <Toggle
+          label="Sound"
+          detail="Dice, building, trades, cards, the robber and the winner."
+          checked={settings.sound}
+          onChange={(sound) => set({ sound })}
+        />
         <Toggle
           label="Reduced motion"
           detail="Stops tumbling dice, travelling cards and moving water. Your system setting also does this."
@@ -48,7 +54,7 @@ export const SettingsSheet = ({
         />
         <Toggle
           label="Suggest a move"
-          detail="Adds a button that asks the Hard player what it would do with your cards."
+          detail="Adds a button that asks the strongest player what it would do with your cards."
           checked={settings.suggestMoves}
           onChange={(suggestMoves) => set({ suggestMoves })}
         />
@@ -85,19 +91,43 @@ export const ShortcutSheet = ({ onClose }: { onClose: () => void }) => (
   </Modal>
 );
 
+const MenuItem = ({
+  name,
+  detail,
+  onClick,
+}: {
+  name: string;
+  detail: string;
+  onClick: () => void;
+}) => (
+  <li>
+    <button type="button" className="block" onClick={onClick}>
+      <span>
+        {name}
+        <small>{detail}</small>
+      </span>
+    </button>
+  </li>
+);
+
 export const MenuSheet = ({
   controller,
   onSettings,
+  onImport,
   onLeave,
   onClose,
 }: {
   controller: GameController;
   onSettings: () => void;
+  onImport?: (game: RestoredGame) => void;
   onLeave: () => void;
   onClose: () => void;
 }) => {
   const [message, setMessage] = useState('');
   const [reportText, setReportText] = useState<string | null>(null);
+  const file = useRef<HTMLInputElement>(null);
+  const { view, saveFailed } = controller.getSnapshot();
+  const over = view.phase.kind === 'gameOver';
   const {
     seed,
     config: { boardType },
@@ -106,6 +136,12 @@ export const MenuSheet = ({
   const download = () => {
     const file = downloadJson(`tidehold-${seed}`, controller.exportReplay());
     setMessage(`Saved ${file} to your downloads.`);
+  };
+  const importFile = async (chosen: File | undefined) => {
+    if (!chosen) return;
+    const result = readReplay(await chosen.text());
+    if (result.ok) onImport?.(result.game);
+    else setMessage(result.message);
   };
   const copyReport = async () => {
     const report = controller.bugReport();
@@ -126,24 +162,42 @@ export const MenuSheet = ({
           Board seed <span className="seed">{seed}</span>
         </p>
       )}
-      <div className="menu-list">
-        <button type="button" className="button" onClick={onSettings}>
-          Settings
-        </button>
-        <button type="button" className="button" onClick={download}>
-          Export replay
-        </button>
-        <button type="button" className="button" onClick={() => void copyReport()}>
-          Copy bug report
-        </button>
-        <button type="button" className="button" onClick={onLeave}>
-          Leave this game
-        </button>
-      </div>
-      <p className="note">
-        Your game is saved after every move. You can resume it from the start screen.
+      <ul className="menu-list">
+        <MenuItem name="Settings" detail="Speed, sound and learning aids" onClick={onSettings} />
+        <MenuItem name="Export replay" detail="Save this game to a file" onClick={download} />
+        {onImport && (
+          <MenuItem
+            name="Import a replay"
+            detail="Open a saved file instead of this game"
+            onClick={() => file.current!.click()}
+          />
+        )}
+        <MenuItem
+          name="Copy bug report"
+          detail="The board and every move, to paste"
+          onClick={() => void copyReport()}
+        />
+        <MenuItem
+          name="Leave this game"
+          detail={over || saveFailed ? 'Back to the start screen' : 'You can resume it later'}
+          onClick={onLeave}
+        />
+      </ul>
+      <input
+        ref={file}
+        type="file"
+        accept=".json,application/json"
+        hidden
+        data-testid="menu-import"
+        onChange={(event) => {
+          void importFile(event.target.files?.[0]);
+          event.target.value = '';
+        }}
+      />
+      {!over && !saveFailed && <p className="note">Your game is saved after every move.</p>}
+      <p className="menu-message" role="status">
+        {message}
       </p>
-      <p role="status">{message}</p>
       {reportText && (
         <textarea
           readOnly

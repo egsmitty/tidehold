@@ -5,7 +5,7 @@ import type { EdgeId, HexId, VertexId } from '../../engine/types.ts';
 /** Board units per hex side. */
 const SCALE = 100;
 /** Room for the island, its harbors and a margin of open sea. */
-export const VIEW_BOX = '-560 -528 1120 1056';
+export const VIEW_BOX = '-560 -505 1120 1010';
 
 const scaled = ({ x, y }: Point): Point => ({ x: x * SCALE, y: y * SCALE });
 

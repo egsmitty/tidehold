@@ -23,6 +23,7 @@ export type Anchor =
   | 'board'
   | 'supply'
   | 'deck'
+  | 'dice'
   | 'cards'
   | `hex-${number}`
   | `slot-${Resource}`
@@ -52,7 +53,7 @@ export interface PlannedFlight {
   path: Path;
   /** The player who receives it, if anyone. Their count goes up when it lands, not before. */
   receiver: PlayerId | null;
-  /** Milliseconds from the start of the scene, at normal speed. */
+  /** Milliseconds from the start of the scene, at medium speed. */
   start: number;
   /** Which way the path bows, so that two sides of a trade pass each other. */
   bow: 1 | -1;
@@ -69,7 +70,15 @@ export const PATH_MS: Record<Path, number> = {
   glide: 480,
 };
 
-export const DICE_MS = 1000;
+/** The dice tumble across the board, lie there to be read, then shrink into their corner. */
+export const TUMBLE_MS = 1000;
+export const READ_MS = 650;
+export const RETURN_MS = 420;
+export const DICE_MS = TUMBLE_MS + READ_MS + RETURN_MS;
+/** Without movement they simply lie there. */
+export const STILL_DICE_MS = 1400;
+/** Before the next player does anything. */
+const HANDOFF_MS = 850;
 /** Lets the hexes light up before their cards set off. */
 const PULSE_MS = 220;
 const ROBBER_MS = 760;
@@ -318,6 +327,7 @@ export const planScene = (
             'glide',
             event.player,
           );
+        end = Math.max(end, clock + HANDOFF_MS);
         break;
       default:
         break;

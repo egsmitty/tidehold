@@ -6,9 +6,10 @@
   flex-direction: column;
   gap: var(--space-3);
   padding: var(--space-3);
-  border: 1px solid var(--accent);
-  border-radius: var(--radius-md);
+  border: 3px solid var(--accent);
+  border-radius: var(--radius-lg);
   background: var(--wood-700);
+  box-shadow: 0 0 0 2px var(--outline);
 }
 
 .panel {
@@ -27,217 +28,20 @@
   justify-content: space-between;
 }
 
+.panel-head h2 {
+  font-size: 1.375rem;
+}
+
+.panel-head .button {
+  min-height: 44px;
+}
+
 .panel p {
   font-size: var(--size-sm);
 }
 
 .panel .choice-bar span {
   padding-inline: var(--space-2);
-}
-
-.goals {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 5px;
-  align-items: center;
-  font-size: var(--size-sm);
-}
-
-.goals > span {
-  width: 100%;
-}
-
-.goal {
-  flex: 1;
-  padding: 2px var(--space-1);
-  border: 1px solid var(--line-strong);
-  border-radius: var(--radius-sm);
-  background: var(--wood-800);
-  color: var(--text-strong);
-  cursor: pointer;
-}
-
-.goal:hover {
-  background: var(--wood-500);
-}
-
-.trade-table {
-  width: 100%;
-  border-collapse: collapse;
-}
-
-.trade-table thead th {
-  padding-bottom: var(--space-1);
-  font-size: var(--size-sm);
-  font-weight: var(--weight-medium);
-}
-
-.trade-table thead th:first-child {
-  font-size: 0;
-}
-
-.trade-table tbody tr {
-  border-top: 1px solid var(--line);
-}
-
-.trade-table tbody th {
-  display: flex;
-  gap: 5px;
-  align-items: center;
-  padding: 3px 0;
-  color: var(--text-strong);
-  font-weight: var(--weight-medium);
-  line-height: 1.15;
-  text-align: left;
-}
-
-.trade-table small,
-.discard-list small,
-.victim small {
-  display: block;
-  font-weight: var(--weight-regular);
-}
-
-.trade-table td {
-  text-align: center;
-}
-
-.trade-table .stepper {
-  grid-template-columns: 27px 1.5em 27px;
-}
-
-.trade-table .stepper button {
-  width: 27px;
-}
-
-.outcome {
-  padding-left: var(--space-3);
-  border-left: 3px solid var(--line-strong);
-}
-
-.outcome-good {
-  color: var(--text-good);
-}
-
-.outcome-bad {
-  color: var(--text-warn);
-}
-
-.terms {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: var(--space-2);
-}
-
-.terms > div {
-  padding: var(--space-2);
-  border-radius: var(--radius-sm);
-  background: var(--wood-900);
-}
-
-.terms dt {
-  font-size: var(--size-sm);
-}
-
-.terms .card-count {
-  font-size: var(--size-lg);
-}
-
-/* Stays in reach when a panel is taller than its space. */
-.panel .panel-foot {
-  position: sticky;
-  z-index: 1;
-  bottom: calc(-1 * var(--space-3));
-  padding: var(--space-2) 0 var(--space-3);
-  margin-bottom: calc(-1 * var(--space-3));
-  background: var(--wood-700);
-}
-
-.panel-foot > .button {
-  flex: 1;
-  padding-inline: var(--space-2);
-}
-
-/* Accept is the big one; the two ways to say "not quite" share a row. */
-.offer-answers {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-}
-
-.offer-answers > .tip-anchor > .button {
-  width: 100%;
-}
-
-.offer-answers > .tip-anchor {
-  display: flex;
-}
-
-.offer-answers > .tip-anchor:first-child {
-  grid-column: 1 / -1;
-}
-
-.terms-small > div {
-  padding: 4px var(--space-2);
-}
-
-.terms-small .card-counts {
-  gap: 0 var(--space-2);
-}
-
-.answers {
-  display: grid;
-  gap: var(--space-2);
-}
-
-.answer {
-  display: grid;
-  grid-template-columns: auto 1fr;
-  gap: var(--space-2);
-  align-items: start;
-  padding-top: var(--space-2);
-  border-top: 1px solid var(--line);
-}
-
-.answer > .counter-terms,
-.answer > .tip-anchor {
-  grid-column: 1 / -1;
-}
-
-.answer .tip-anchor .button {
-  width: 100%;
-}
-
-.answer .tip-anchor {
-  display: flex;
-}
-
-.answer q {
-  color: var(--text-muted);
-  font-size: var(--size-sm);
-}
-
-.answer-accept .answer-words p {
-  color: var(--text-good);
-}
-
-.changes {
-  margin-top: var(--space-1);
-  color: var(--text-warn);
-}
-
-.discard-list li {
-  display: grid;
-  grid-template-columns: auto 1fr auto;
-  gap: var(--space-2);
-  align-items: center;
-  padding: 5px 0;
-  border-top: 1px solid var(--line);
-}
-
-.discard-name {
-  color: var(--text-strong);
-  font-weight: var(--weight-medium);
-  line-height: 1.15;
 }
 
 .pick-row {
@@ -282,22 +86,230 @@
   opacity: 0.4;
 }
 
-.chosen {
-  display: flex;
-  gap: var(--space-2);
-  align-items: center;
+/* A choice that must be made lies over the near half of the board, like the trading table. */
+.game > .panel {
+  z-index: 1;
+  grid-area: sea;
+  gap: 14px;
+  align-self: end;
+  justify-self: center;
+  width: calc(100% - 20px);
+  max-width: 760px;
+  max-height: calc(100% - 20px);
+  padding: 12px var(--space-4) var(--space-4);
+  border-color: var(--accent);
+  margin-bottom: 10px;
+  background: var(--wood-600) var(--grain);
+  box-shadow:
+    0 0 0 3px var(--outline),
+    0 -8px 30px rgb(0 0 0 / 0.55);
 }
 
-.empty-card {
-  width: 42px;
-  height: 58px;
-  border: 2px dashed var(--line-strong);
+.game > .panel .panel-head h2 {
+  font: 700 1.9rem / 1 var(--font-display);
+}
+
+.game > .panel p {
+  font-size: var(--size-md);
+}
+
+.game > .panel .big-card {
+  width: 84px;
+}
+
+.game > .panel .big-card .resource-card {
+  width: 70px;
+  height: 90px;
+}
+
+.game > .panel .choice-foot {
+  position: relative;
+  bottom: auto;
+  padding: 0;
+  margin: 0;
+  background: none;
+}
+
+.game > .panel .choice-foot .button:not([aria-disabled]) {
+  border: 2px solid var(--outline);
+  border-radius: 8px;
+  margin-bottom: 4px;
+  box-shadow:
+    0 4px 0 #9a6a17,
+    0 4px 0 2px var(--outline);
+}
+
+/* The cards to pick from on the left, the ones picked on the right. */
+.pick-and-place {
+  display: grid;
+  grid-template-columns: auto minmax(222px, 1fr);
+  gap: var(--space-4);
+}
+
+.pick-and-place .chosen-cards {
+  align-content: start;
+}
+
+/* Choosing cards: large faces to click, and a row of places that fill up. */
+.big-cards {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2) 7px;
+  justify-content: center;
+}
+
+.big-card {
+  display: grid;
+  gap: 5px;
+  justify-items: center;
+  width: 74px;
+  padding: 5px 0 4px;
+  border: 2px solid var(--outline);
+  border-radius: 9px;
+  background: var(--wood-500);
+  box-shadow:
+    inset 0 1px 0 rgb(255 226 176 / 0.35),
+    0 4px 0 var(--outline);
+  color: var(--text-strong);
+  cursor: pointer;
+  font-size: var(--size-sm);
+  line-height: 1;
+}
+
+.big-card b {
+  font-size: var(--size-lg);
+}
+
+.big-card .resource-card {
+  width: 60px;
+  height: 74px;
+  border-radius: 6px;
+}
+
+.big-card:hover:not([aria-disabled]) {
+  background: var(--wood-400);
+  transform: translateY(-3px);
+}
+
+.big-card:active:not([aria-disabled]) {
+  box-shadow: 0 1px 0 var(--outline);
+  transform: translateY(3px);
+}
+
+.big-card[aria-pressed='true'] {
+  background: var(--accent);
+  box-shadow:
+    0 0 0 3px var(--focus),
+    0 4px 0 2px var(--outline);
+  color: var(--accent-ink);
+}
+
+.big-card[aria-pressed='true'] b,
+.big-card[aria-pressed='true'] > span {
+  color: var(--accent-ink);
+  font-weight: var(--weight-bold);
+}
+
+.big-card[aria-disabled] {
+  background: var(--wood-800);
+  box-shadow: none;
+}
+
+.big-card.is-used {
+  color: var(--text-muted);
+}
+
+.big-card.is-used .resource-card {
+  opacity: 0.3;
+}
+
+.chosen-cards {
+  display: grid;
+  gap: 6px;
+  padding: var(--space-2);
+  border: 2px solid var(--outline);
+  border-radius: var(--radius-md);
+  background: var(--wood-900);
+  box-shadow: inset 0 3px 7px rgb(0 0 0 / 0.75);
+}
+
+.panel .chosen-count {
+  color: var(--text-warn);
+  font-weight: var(--weight-medium);
+}
+
+.chosen-count b {
+  margin-right: 4px;
+  font-size: var(--size-xl);
+  line-height: 1;
+}
+
+.panel .chosen-count.is-done {
+  color: var(--text-good);
+}
+
+.places {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+}
+
+.place,
+.place-card {
+  width: 44px;
+  height: 52px;
   border-radius: 5px;
 }
 
+.place {
+  border: 2px dashed var(--line-strong);
+}
+
+.place-card {
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+}
+
+.place-card .resource-card {
+  width: 100%;
+  height: 100%;
+}
+
+.place-card:hover {
+  outline: 3px solid var(--text-danger);
+}
+
+/* Always in reach, however tall the choice above it is. */
+.choice-foot {
+  position: sticky;
+  z-index: 1;
+  bottom: calc(-1 * var(--space-3));
+  padding: 4px 0 var(--space-3);
+  margin-bottom: calc(-1 * var(--space-3));
+  background: var(--wood-700);
+}
+
+.choice-foot .tip-anchor {
+  position: static;
+}
+
+.choice-foot .tip {
+  right: 0;
+  left: 0;
+  width: auto;
+  max-width: none;
+  transform: none;
+}
+
+/* Stealing */
 .victims {
   display: grid;
-  gap: var(--space-2);
+  grid-auto-columns: 1fr;
+  grid-auto-flow: column;
+  gap: 12px;
+  padding-bottom: 5px;
 }
 
 .victim {
@@ -305,32 +317,108 @@
   grid-template-columns: auto 1fr auto;
   gap: var(--space-3);
   align-items: center;
+  min-height: 78px;
   padding: var(--space-2) var(--space-3);
-  border: 1px solid var(--line-strong);
-  border-radius: var(--radius-sm);
-  background: var(--wood-600);
+  border: 2px solid var(--outline);
+  border-radius: 9px;
+  background: var(--wood-500);
+  box-shadow:
+    inset 0 1px 0 rgb(255 226 176 / 0.35),
+    0 5px 0 var(--outline);
+  color: var(--text-strong);
   cursor: pointer;
+  line-height: 1.2;
   text-align: left;
 }
 
-.victim:hover {
-  background: var(--wood-500);
+.victim:is(:hover, :focus-visible) {
+  background: #7d5a3f;
+  transform: translateY(-2px);
 }
 
-.suggested {
+.victim:active {
+  box-shadow: 0 1px 0 var(--outline);
+  transform: translateY(4px);
+}
+
+.victim-name span {
+  white-space: nowrap;
+}
+
+.victim-name b {
+  display: block;
+  font-size: var(--size-lg);
+}
+
+.victim-cards {
+  display: grid;
+  justify-items: center;
+  font-size: var(--size-sm);
+}
+
+.card-backs {
+  display: flex;
+}
+
+.card-backs svg + svg {
+  margin-left: -18px;
+}
+
+/* Advice and study mode */
+.panel .suggested {
   color: var(--text-strong);
+  font-size: var(--size-lg);
+  font-weight: var(--weight-medium);
+  line-height: 1.3;
 }
 
 .panel summary,
 .study summary {
+  display: flex;
+  gap: var(--space-2);
+  align-items: center;
+  min-height: 44px;
+  color: var(--text-strong);
   cursor: pointer;
-  font-size: var(--size-sm);
+  font-weight: var(--weight-medium);
+  list-style: none;
+}
+
+/* Our own arrow: the browser's disappears in a flex row. */
+:is(.panel, .study) summary::after {
+  width: 9px;
+  height: 9px;
+  border: solid var(--accent);
+  border-width: 0 3px 3px 0;
+  margin: 0 5px 4px auto;
+  content: '';
+  transform: rotate(45deg);
+}
+
+:is(.panel, .study) details[open] > summary::after {
+  margin-bottom: -4px;
+  transform: rotate(-135deg);
+}
+
+:is(.panel, .study) summary:hover {
+  color: var(--accent-hover);
+}
+
+:is(.panel, .study) summary:focus-visible {
+  outline-offset: -3px;
 }
 
 .study {
-  border-color: var(--line-strong);
+  gap: 0;
+  padding: 0;
+  border: 2px solid var(--line-strong);
   background: var(--wood-800);
   font-size: var(--size-sm);
+}
+
+.study > header,
+.study > p {
+  padding: var(--space-2) var(--space-3);
 }
 
 /* Making a choice comes first; the study notes return when it is made. */
@@ -338,32 +426,95 @@
   display: none;
 }
 
-.study summary {
-  display: flex;
-  gap: var(--space-2);
-  align-items: center;
+.panel .spoiler,
+.spoiler {
+  margin-top: 4px;
+  color: var(--text-warn);
+  line-height: 1.3;
 }
 
-.spoiler {
-  color: var(--text-warn);
+.spoiler b {
+  padding: 1px 6px;
+  border-radius: var(--radius-sm);
+  background: var(--text-warn);
+  color: var(--accent-ink);
+}
+
+.study-move {
+  padding: 0 var(--space-3);
+  border-top: 2px solid var(--line);
+}
+
+.study-move > summary {
+  padding: 6px 0;
+  line-height: 1.25;
+}
+
+.study-action {
+  display: block;
+  color: var(--text-body);
+  font-weight: var(--weight-regular);
+}
+
+.reasoning {
+  display: grid;
+  gap: var(--space-2);
+  padding-bottom: var(--space-3);
+}
+
+.reasoning .reasoning {
+  padding: 0;
+}
+
+.trade-reason {
+  padding-left: var(--space-2);
+  border-left: 4px solid var(--accent);
+  color: var(--text-strong);
+}
+
+.trade-worth {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--space-2);
+}
+
+.trade-worth div {
+  padding: 4px var(--space-2);
+  border-radius: var(--radius-sm);
+  background: var(--wood-900);
+}
+
+.trade-worth dt {
+  font-size: var(--size-xs);
+}
+
+.trade-worth dd {
+  color: var(--text-strong);
+  font-size: var(--size-lg);
+  font-weight: var(--weight-bold);
 }
 
 .score-parts {
-  margin-top: var(--space-2);
+  display: grid;
+  gap: 6px;
 }
 
 .score-parts li {
   display: grid;
-  grid-template-columns: 1fr 70px 44px;
-  gap: var(--space-2);
-  align-items: center;
-  font-size: var(--size-xs);
+  grid-template-columns: 1fr auto;
+  gap: 2px var(--space-2);
+  font-size: var(--size-sm);
+  line-height: 1.25;
 }
 
 .score-track {
   position: relative;
+  grid-column: 1 / -1;
   height: 8px;
-  background: linear-gradient(var(--line-strong), var(--line-strong)) center / 1px 100% no-repeat;
+  border-radius: 2px;
+  background:
+    linear-gradient(var(--wood-200), var(--wood-200)) center / 2px 100% no-repeat,
+    var(--wood-900);
 }
 
 .score-bar {
@@ -382,17 +533,33 @@
 }
 
 .score-value {
+  color: var(--text-strong);
   font-variant-numeric: tabular-nums;
-  text-align: right;
+  font-weight: var(--weight-bold);
 }
 
-.panel-foot + .button {
-  margin-top: var(--space-2);
+/* The log's turn headings. Its layout is in game.css. */
+.log li.log-turn {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  padding: 4px var(--space-2);
+  border: 0;
+  border-radius: var(--radius-sm);
+  margin: var(--space-2) 0 4px;
+  background: var(--wood-700);
+  color: var(--text-body);
 }
 
-.cannot-pay {
-  padding-left: var(--space-3);
-  border-left: 3px solid var(--text-warn);
-  color: var(--text-warn);
-  font-weight: var(--weight-medium);
+.log li.log-turn span {
+  margin-left: auto;
+}
+
+.log li.log-turn.is-mine {
+  background: #7d1a10;
+  color: var(--text-strong);
+}
+
+.log .log-earlier .link {
+  min-height: 44px;
 }

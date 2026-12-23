@@ -1,6 +1,7 @@
 import { memo, useEffect, useMemo, useRef, useState } from 'react';
 import type { Board, GameEvent } from '../../engine/types.ts';
 import { Emblem } from '../art/index.ts';
+import { HUMAN } from '../game/controller.ts';
 import { describeEvents, nameOf } from '../text/describe.ts';
 
 const RECENT_LINES = 120;
@@ -54,15 +55,16 @@ export const Log = memo(({ events, board }: { events: readonly GameEvent[]; boar
         )}
         {shown.map((line) =>
           line.turn !== null ? (
-            <li key={line.id} className="log-turn">
-              Turn {line.turn}, {nameOf(line.player!)}
+            <li key={line.id} className={line.player === HUMAN ? 'log-turn is-mine' : 'log-turn'}>
+              <Emblem player={line.player!} size={22} />
+              <b>{nameOf(line.player!)}</b> <span>Turn {line.turn}</span>
             </li>
           ) : (
             <li key={line.id} className={line.major ? 'log-major' : undefined}>
               {line.player === null ? (
                 <span className="log-gap" />
               ) : (
-                <Emblem player={line.player} size={18} />
+                <Emblem player={line.player} size={20} />
               )}
               <span>{line.text}</span>
             </li>

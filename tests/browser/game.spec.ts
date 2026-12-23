@@ -14,7 +14,7 @@ test('a whole game, from the new-game screen to victory', async ({ page }) => {
   await expect(page.getByRole('heading', { name: /^Dice, \d+ rolls$/ })).toBeVisible();
   await expect(page.getByRole('heading', { name: 'Resources gained' })).toBeVisible();
   await page.getByRole('button', { name: 'Rematch' }).click();
-  await expect(page.getByRole('button', { name: 'Start placing' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Roll for first' })).toBeVisible();
   expect(errors).toEqual([]);
 });
 

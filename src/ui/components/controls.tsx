@@ -3,6 +3,7 @@ import { useId, type ReactNode } from 'react';
 interface ChoiceProps<T extends string | number> {
   legend: string;
   hideLegend?: boolean;
+  className?: string;
   value: T;
   options: { value: T; label: string }[];
   onChange: (value: T) => void;
@@ -12,13 +13,14 @@ interface ChoiceProps<T extends string | number> {
 export const Choice = <T extends string | number>({
   legend,
   hideLegend,
+  className = '',
   value,
   options,
   onChange,
 }: ChoiceProps<T>) => {
   const name = useId();
   return (
-    <fieldset className="choice">
+    <fieldset className={`choice ${className}`}>
       <legend className={hideLegend ? 'sr-only' : undefined}>{legend}</legend>
       <div className="choice-bar">
         {options.map((option) => (

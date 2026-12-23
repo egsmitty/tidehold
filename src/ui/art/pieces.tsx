@@ -6,7 +6,19 @@ import { EmblemShape } from './emblems.tsx';
  * Wooden pieces in board units (a hex side is 100). Light comes from the upper left:
  * roofs are lit, right-hand walls are shaded. Each piece is centered on its spot.
  */
-const OUTLINE = { stroke: '#1b110b', strokeWidth: 2.5, strokeLinejoin: 'round' } as const;
+const DARK = '#170e08';
+const OUTLINE = { stroke: DARK, strokeWidth: 3.5, strokeLinejoin: 'round' } as const;
+
+/**
+ * The whole piece in one shape, drawn first with thick strokes: a dark edge inside a pale one.
+ * One of the two stands out on any terrain, and against any player's color.
+ */
+const Silhouette = ({ d }: { d: string }) => (
+  <>
+    <path d={d} stroke="#fff3d6" strokeWidth="18" strokeLinejoin="round" />
+    <path d={d} stroke={DARK} strokeWidth="11" strokeLinejoin="round" />
+  </>
+);
 
 const Badge = ({ player, x, y, size }: Record<'player' | 'x' | 'y' | 'size', number>) => {
   const { emblem, ink } = playerStyle(player);
@@ -20,13 +32,14 @@ const Badge = ({ player, x, y, size }: Record<'player' | 'x' | 'y' | 'size', num
 export const SettlementPiece = ({ player }: { player: PlayerId }) => {
   const { color, light, dark } = playerStyle(player);
   return (
-    <g>
-      <path d="M-24 17H25l11 8H-12Z" fill="#0a0704" opacity="0.32" />
+    <g transform="scale(1.12)">
+      <path d="M-24 17H25l18 13H-12Z" fill="#0a0704" opacity="0.35" />
+      <Silhouette d="M-24 18V-7L-7-26H10L28-6 25-5V18Z" />
       <path d="M10-7H25V18H10Z" fill={dark} {...OUTLINE} />
       <path d="M-24 18V-7L-7-26 10-7V18Z" fill={color} {...OUTLINE} />
       <path d="M-7-26H10L28-6H11Z" fill={light} {...OUTLINE} />
       <path d="M-24-6-7-26" stroke={light} strokeWidth="4.5" strokeLinecap="round" />
-      <Badge player={player} x={-7} y={5} size={22} />
+      <Badge player={player} x={-7} y={5} size={25} />
     </g>
   );
 };
@@ -34,13 +47,14 @@ export const SettlementPiece = ({ player }: { player: PlayerId }) => {
 export const CityPiece = ({ player }: { player: PlayerId }) => {
   const { color, light, dark } = playerStyle(player);
   return (
-    <g>
-      <path d="M-34 21H34l12 9H-20Z" fill="#0a0704" opacity="0.32" />
+    <g transform="scale(1.1)">
+      <path d="M-34 21H34l19 14H-20Z" fill="#0a0704" opacity="0.35" />
+      <Silhouette d="M-34 22V-31H-37L-22-54-2-31V-28H20L38-7H35V22Z" />
       <path d="M-12-32H-5V22H-12Z" fill={dark} {...OUTLINE} />
       <path d="M-34 22V-32H-12V22Z" fill={color} {...OUTLINE} />
       <path d="M-37-31-22-54-2-31Z" fill={light} {...OUTLINE} />
       <path d="M-20-53-2-31H-12Z" fill={dark} />
-      <path d="M-27-21h8v11h-8Z" fill="#1b110b" opacity="0.7" />
+      <path d="M-27-21h8v11h-8Z" fill={DARK} opacity="0.7" />
       <path d="M21-8H35V22H21Z" fill={dark} {...OUTLINE} />
       <path d="M-13 22V-8L4-28 21-8V22Z" fill={color} {...OUTLINE} />
       <path d="M4-28H20L38-7H22Z" fill={light} {...OUTLINE} />
@@ -50,8 +64,8 @@ export const CityPiece = ({ player }: { player: PlayerId }) => {
   );
 };
 
-const ROAD_HALF_LENGTH = 32;
-const ROAD_HALF_WIDTH = 9;
+const ROAD_HALF_LENGTH = 33;
+const ROAD_HALF_WIDTH = 10.5;
 const ROAD_THICKNESS = 7;
 
 /** A bar turned by `angle` degrees. Its thickness always points down the screen. */
@@ -68,13 +82,9 @@ export const RoadPiece = ({ player, angle }: { player: PlayerId; angle: number }
     `M${corner(-l, -w, drop)}L${corner(l, -w, drop)}L${corner(l, w, drop)}L${corner(-l, w, drop)}Z`;
   return (
     <g>
-      <path d={bar(ROAD_THICKNESS + 5)} fill="#0a0704" opacity="0.3" />
-      <path
-        d={bar(ROAD_THICKNESS) + bar(ROAD_THICKNESS / 2)}
-        fill={dark}
-        {...OUTLINE}
-        strokeWidth="4"
-      />
+      <path d={bar(ROAD_THICKNESS + 8)} fill="#0a0704" opacity="0.35" />
+      <Silhouette d={bar(0) + bar(ROAD_THICKNESS / 2) + bar(ROAD_THICKNESS)} />
+      <path d={bar(ROAD_THICKNESS) + bar(ROAD_THICKNESS / 2)} fill={dark} />
       <path d={bar(0)} fill={color} {...OUTLINE} />
       <path
         d={`M${corner(-l + 3, -w + 3, 0)}L${corner(l - 3, -w + 3, 0)}`}
@@ -82,7 +92,7 @@ export const RoadPiece = ({ player, angle }: { player: PlayerId; angle: number }
         strokeWidth="3"
         strokeLinecap="round"
       />
-      <Badge player={player} x={0} y={0} size={16} />
+      <Badge player={player} x={0} y={0} size={21} />
     </g>
   );
 };
@@ -93,8 +103,9 @@ export const RobberShadow = () => (
 
 /** The robber is a wrecker: a hooded figure whose false lantern lures ships onto the rocks. */
 export const RobberPiece = ({ shadow = true }: { shadow?: boolean }) => (
-  <g>
+  <g transform="scale(1.12)">
     {shadow && <RobberShadow />}
+    <Silhouette d="M0-46C-13-45-16-34-14-25-16-20-18-14-19-9V-2H-26L-28 12H-22V20C-22 28 22 28 22 20V16C22 2 20-14 14-25 16-34 13-45 0-46Z" />
     <path d="M-22 20C-22 28 22 28 22 20V15H-22Z" fill="#2b3036" {...OUTLINE} />
     <path
       d="M0-46C-13-45-16-34-14-25-20-14-22 2-22 16-14 22 14 22 22 16 22 2 20-14 14-25 16-34 13-45 0-46Z"
@@ -110,6 +121,6 @@ export const RobberPiece = ({ shadow = true }: { shadow?: boolean }) => (
     <path d="M-20-8-6-4" stroke="#2b3036" strokeWidth="5" strokeLinecap="round" />
     <circle cx="-20" cy="4" r="14" fill="#f6c453" opacity="0.28" />
     <path d="M-26-2h12l2 14h-16Z" fill="#f6c453" {...OUTLINE} />
-    <path d="M-20-9v7M-20-2v14" stroke="#1b110b" strokeWidth="2.5" />
+    <path d="M-20-9v7M-20-2v14" stroke={DARK} strokeWidth="3" />
   </g>
 );

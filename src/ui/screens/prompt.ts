@@ -1,3 +1,4 @@
+import { isOpenRequest } from '../../engine/index.ts';
 import type { PlayerId } from '../../engine/types.ts';
 import { HUMAN, type GameSnapshot } from '../game/controller.ts';
 import { nameInside, nameOf } from '../text/describe.ts';
@@ -56,6 +57,10 @@ export const promptFor = (snapshot: GameSnapshot, tool: Tool | null): string => 
     case 'tradePending':
       if (phase.offerer !== HUMAN)
         return `${nameOf(phase.offerer)} made ${nameInside(HUMAN)} an offer.`;
+      if (isOpenRequest(phase.terms))
+        return waitingFor === null
+          ? 'The answers to your request are in.'
+          : 'The others are thinking about a price.';
       return waitingFor === null
         ? 'The answers to your offer are in.'
         : 'The others are considering your offer.';

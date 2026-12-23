@@ -36,6 +36,26 @@ describe('log sentences', () => {
     ]);
   });
 
+  it('tells an open request and its prices apart from an offer', () => {
+    const terms = { give: emptyCounts(), want: { ...emptyCounts(), rock: 1 } };
+    const price = { give: { ...emptyCounts(), wheat: 2 }, want: terms.want };
+    expect(
+      textOf([
+        { type: 'tradeOffered', player: 0, terms },
+        { type: 'tradeResponded', player: 1, response: { kind: 'counter', terms: price } },
+        { type: 'tradeCancelled', player: 0 },
+        { type: 'tradeOffered', player: 0, terms: price },
+        { type: 'tradeResponded', player: 1, response: { kind: 'counter', terms: price } },
+      ]),
+    ).toEqual([
+      'You asked for 1 rock.',
+      'Maren would give 1 rock for 2 wheat.',
+      'You withdrew the request.',
+      'You offered 2 wheat for 1 rock.',
+      'Maren countered: 1 rock for 2 wheat.',
+    ]);
+  });
+
   it('joins refusals and drops the withdrawal that follows them', () => {
     expect(textOf([decline(1), decline(0), { type: 'tradeCancelled', player: 2 }])).toEqual([
       'Maren and you declined.',

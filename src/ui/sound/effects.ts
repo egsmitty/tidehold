@@ -75,13 +75,24 @@ const noise = (stage: Stage, { delay = 0, band, length, volume }: Noise) => {
   source.start(at);
 };
 
-export const EFFECTS: Record<SoundName, (stage: Stage) => void> = {
-  /** Two dice bouncing on wood: knocks that get closer together and quieter. */
-  dice: (stage) => {
-    [0, 0.09, 0.16, 0.22, 0.27, 0.31].forEach((delay, i) => {
-      const volume = 0.5 * 0.8 ** i;
-      noise(stage, { delay, band: 1800 + 350 * (i % 3), length: 0.05, volume });
-      tone(stage, { delay, from: 420 - 30 * i, to: 220, length: 0.05, volume: volume * 0.6 });
+/** When the thrown dice touch the table, in seconds at pace 1: see throw-hop in motion.css. */
+const DICE_LANDINGS = [0.29, 0.61, 0.83];
+const SECOND_DIE = 0.045;
+const QUICKEST_DICE = 0.3;
+
+/** `pace` is how long movement takes compared with normal. Only effects with a rhythm use it. */
+export const EFFECTS: Record<SoundName, (stage: Stage, pace: number) => void> = {
+  /** Two dice landing, bouncing twice and settling, each bounce quieter than the last. */
+  dice: (stage, pace) => {
+    // Never closer together than a quick rattle, even when the dice don't move at all.
+    const stretch = Math.max(pace, QUICKEST_DICE);
+    DICE_LANDINGS.forEach((at, i) => {
+      const volume = 0.6 * 0.6 ** i;
+      [0, SECOND_DIE].forEach((later, die) => {
+        const delay = (at + later) * stretch;
+        noise(stage, { delay, band: 1800 + 500 * die, length: 0.06, volume });
+        tone(stage, { delay, from: 420 - 70 * die, to: 220, length: 0.07, volume: volume * 0.6 });
+      });
     });
   },
   /** A wooden piece set down firmly. */

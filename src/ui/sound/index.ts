@@ -5,7 +5,8 @@ export type { SoundName } from './effects.ts';
 
 export interface Sound {
   setEnabled(on: boolean): void;
-  play(name: SoundName): void;
+  /** `pace` stretches effects that go with a movement; 0 when nothing moves. */
+  play(name: SoundName, pace?: number): void;
 }
 
 const MASTER_VOLUME = 0.5;
@@ -37,18 +38,25 @@ export const createSound = (): Sound => {
     return { context, out };
   };
 
-  return {
+  const sound: Sound = {
     setEnabled(on) {
+      const turnedOn = on && !enabled;
       enabled = on;
-      if (!on) void audio?.context.suspend();
+      if (!on) {
+        // Closed rather than paused, so that no half-played effect comes back later.
+        void audio?.context.close();
+        audio = null;
+      }
+      // An answer to the switch, and a chance to set the volume.
+      if (turnedOn) sound.play('trade');
     },
-    play(name) {
+    play(name, pace = 1) {
       if (!enabled || !gestured) return;
       try {
         audio ??= openAudio();
         const { context, out } = audio;
         if (context.state === 'suspended') void context.resume();
-        EFFECTS[name]({ context, out, start: context.currentTime + 0.01 });
+        EFFECTS[name]({ context, out, start: context.currentTime + 0.01 }, pace);
       } catch (error) {
         // A missing audio device must never interrupt the game.
         console.warn('Sound is unavailable', error);
@@ -56,4 +64,5 @@ export const createSound = (): Sound => {
       }
     },
   };
+  return sound;
 };

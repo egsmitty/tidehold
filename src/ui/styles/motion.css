@@ -106,18 +106,98 @@
   font-weight: var(--weight-bold);
 }
 
-/* Dice: a throw across the table, two bounces, and a solid cube that turns as it goes. */
-.throws {
+/* Dice. 1em is the side of a die, so a pair of any size keeps its proportions. */
+.dice-pair {
   display: flex;
-  gap: var(--space-2);
+  gap: 0.15em;
+  align-items: center;
+  width: max-content;
+}
+
+.dice-pair[data-hidden='true'] {
+  visibility: hidden;
+}
+
+.dice-pair .die {
+  width: 1em;
+  height: 1.05em;
+}
+
+.dice-pair b {
+  min-width: 0.95em;
+  font-size: 0.76em;
+  line-height: 1;
+  text-shadow: 0 0.06em 0 var(--sea-abyss);
+}
+
+/* A throw across the table, two bounces, and a solid cube that turns as it goes. */
+.throws {
+  position: absolute;
+  z-index: 6;
+  inset: 0;
+  display: grid;
+  overflow: visible;
+  font-size: clamp(88px, 15vmin, 132px);
+  place-items: center;
+  pointer-events: none;
+}
+
+.throws > * {
+  grid-area: 1 / 1;
+}
+
+.throws .dice-pair {
+  will-change: transform;
+}
+
+/* Quiets the board behind them. */
+.throws-shade {
+  width: 5.2em;
+  height: 3em;
+  border-radius: 50%;
+  background: radial-gradient(
+    closest-side,
+    rgb(4 18 22 / 0.78),
+    rgb(4 18 22 / 0.5) 55%,
+    transparent
+  );
+  animation: throws-shade calc(var(--tumble) + var(--read)) both;
+}
+
+@keyframes throws-shade {
+  0% {
+    opacity: 0;
+  }
+  35%,
+  85% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+
+.throw-total {
+  animation: throw-total 260ms var(--tumble) var(--ease-out) both;
+}
+
+@keyframes throw-total {
+  from {
+    opacity: 0;
+    transform: scale(0.3);
+  }
+  60% {
+    opacity: 1;
+    transform: scale(1.25);
+  }
 }
 
 .throw {
   position: relative;
   display: block;
-  width: 52px;
-  height: 52px;
-  animation: throw-across calc(960ms * var(--tempo, 1)) cubic-bezier(0.15, 0.6, 0.35, 1) both;
+  width: 1em;
+  height: 1em;
+  animation: throw-across calc(var(--tumble) * 0.96) cubic-bezier(0.15, 0.6, 0.35, 1) both;
 }
 
 @keyframes throw-across {
@@ -130,13 +210,13 @@
   position: absolute;
   inset: 0;
   display: block;
-  perspective: 420px;
-  animation: throw-hop calc(960ms * var(--tempo, 1)) both;
+  perspective: 8em;
+  animation: throw-hop calc(var(--tumble) * 0.96) both;
 }
 
 @keyframes throw-hop {
   0% {
-    transform: translateY(-90px) scale(1.3);
+    transform: translateY(-1.2em) scale(1.3);
     animation-timing-function: cubic-bezier(0.6, 0, 0.9, 0.5);
   }
   30% {
@@ -144,7 +224,7 @@
     animation-timing-function: cubic-bezier(0.15, 0.6, 0.4, 1);
   }
   47% {
-    transform: translateY(-46px) scale(1.12);
+    transform: translateY(-0.7em) scale(1.12);
     animation-timing-function: cubic-bezier(0.6, 0, 0.9, 0.5);
   }
   64% {
@@ -152,7 +232,7 @@
     animation-timing-function: cubic-bezier(0.15, 0.6, 0.4, 1);
   }
   75% {
-    transform: translateY(-14px) scale(1.03);
+    transform: translateY(-0.2em) scale(1.03);
     animation-timing-function: cubic-bezier(0.6, 0, 0.9, 0.5);
   }
   86%,
@@ -163,10 +243,10 @@
 
 .throw-shadow {
   position: absolute;
-  inset: 34px 0 -6px;
+  inset: 0.65em -0.04em -0.14em;
   border-radius: 50%;
-  background: rgb(4 16 20 / 0.55);
-  animation: throw-shadow calc(960ms * var(--tempo, 1)) both;
+  background: rgb(4 16 20 / 0.6);
+  animation: throw-shadow calc(var(--tumble) * 0.96) both;
 }
 
 @keyframes throw-shadow {
@@ -184,20 +264,23 @@
 }
 
 .cube {
+  --half: 0.47em;
+
   position: absolute;
-  inset: 3px;
+  inset: 0.03em;
+  transform: translateZ(calc(-1 * var(--half)));
   transform-style: preserve-3d;
-  animation: cube-spin calc(960ms * var(--tempo, 1)) cubic-bezier(0.2, 0.55, 0.45, 1) both;
+  animation: cube-spin calc(var(--tumble) * 0.96) cubic-bezier(0.2, 0.55, 0.45, 1) both;
 }
 
 @keyframes cube-spin {
   from {
-    transform: translateZ(-23px) rotateX(var(--spin-x)) rotateY(var(--spin-y))
+    transform: translateZ(calc(-1 * var(--half))) rotateX(var(--spin-x)) rotateY(var(--spin-y))
       rotateZ(var(--spin-z));
   }
   88%,
   to {
-    transform: translateZ(-23px) rotateX(0deg) rotateY(0deg) rotateZ(0deg);
+    transform: translateZ(calc(-1 * var(--half))) rotateX(0deg) rotateY(0deg) rotateZ(0deg);
   }
 }
 
@@ -208,32 +291,134 @@
   backface-visibility: hidden;
 }
 
+.cube-side svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
 .cube-front {
-  transform: translateZ(23px);
+  transform: translateZ(var(--half));
 }
 
 .cube-back {
-  transform: rotateY(180deg) translateZ(23px);
+  transform: rotateY(180deg) translateZ(var(--half));
 }
 
 .cube-right {
-  transform: rotateY(90deg) translateZ(23px);
+  transform: rotateY(90deg) translateZ(var(--half));
 }
 
 .cube-left {
-  transform: rotateY(-90deg) translateZ(23px);
+  transform: rotateY(-90deg) translateZ(var(--half));
 }
 
 .cube-top {
-  transform: rotateX(90deg) translateZ(23px);
+  transform: rotateX(90deg) translateZ(var(--half));
 }
 
 .cube-bottom {
-  transform: rotateX(-90deg) translateZ(23px);
+  transform: rotateX(-90deg) translateZ(var(--half));
 }
 
-.dice b {
-  animation: count-pop calc(340ms * var(--tempo, 1)) var(--ease-out);
+/* Whose turn: a plank across the board for you, a small sign at the top for the others. */
+.banner {
+  position: absolute;
+  z-index: 7;
+  inset: 14px 0 auto;
+  display: grid;
+  justify-items: center;
+  pointer-events: none;
+}
+
+.banner-plank {
+  display: flex;
+  gap: var(--space-2);
+  align-items: center;
+  padding: 5px var(--space-4) 5px var(--space-2);
+  border: 3px solid #120b07;
+  border-radius: 8px;
+  background: var(--wood-600) var(--grain);
+  box-shadow:
+    inset 0 2px 0 rgb(255 226 176 / 0.25),
+    0 8px 18px rgb(0 0 0 / 0.5);
+  animation: sign calc(1000ms * var(--tempo, 1)) var(--ease-out) both;
+}
+
+.banner-plank b {
+  display: block;
+  font-size: var(--size-lg);
+}
+
+@keyframes sign {
+  0% {
+    opacity: 0;
+    transform: translateY(-70px);
+  }
+  28%,
+  80% {
+    opacity: 1;
+    transform: none;
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(-50px);
+  }
+}
+
+.banner-mine {
+  inset: 0 0 46px;
+  align-items: center;
+}
+
+.banner-mine .banner-plank {
+  gap: clamp(14px, 4%, 44px);
+  justify-content: center;
+  width: 100%;
+  padding: 14px 0 18px;
+  border-width: 7px 0;
+  border-color: #ffd98a;
+  border-radius: 0;
+  background: var(--grain), linear-gradient(#d83c28, #8f1c10);
+  box-shadow:
+    0 0 0 5px #170e08,
+    0 22px 50px rgb(0 0 0 / 0.65);
+  text-align: center;
+  animation: plank 1150ms both;
+}
+
+.banner-mine b {
+  color: #fff8ea;
+  font: 700 clamp(72px, 13vmin, 112px) / 0.95 var(--font-display);
+  text-shadow: 0 5px 0 #5c0f07;
+}
+
+.banner-mine .banner-plank span {
+  color: #ffe9c0;
+  font-size: var(--size-xl);
+  font-weight: var(--weight-bold);
+}
+
+@keyframes plank {
+  0% {
+    opacity: 0;
+    transform: translateX(-60%) scale(1.1);
+    animation-timing-function: cubic-bezier(0.15, 0.8, 0.3, 1);
+  }
+  22% {
+    opacity: 1;
+    transform: translateX(1.2%);
+  }
+  30%,
+  82% {
+    opacity: 1;
+    transform: none;
+    animation-timing-function: cubic-bezier(0.6, 0, 0.9, 0.5);
+  }
+  100% {
+    opacity: 0;
+    transform: translateX(55%);
+  }
 }
 
 /* Counts */
@@ -327,6 +512,8 @@
 
 .button,
 .build,
+.action-trade,
+.action-main,
 .dev-card,
 .pick,
 .goal,
@@ -334,7 +521,6 @@
   transition: transform 90ms var(--ease-out);
 }
 
-.build:active:not([aria-disabled]),
 .dev-card:active:not([aria-disabled]),
 .pick:active:not([aria-disabled]),
 .goal:active,
