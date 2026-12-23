@@ -28,3 +28,4 @@ export const createBot = (level: BotLevel, options: { weights?: Weights } = {}):
       return createSearchBot({ ...FULL_STRENGTH, ...tuned });
   }
 };
+export { HARD_ITERATIONS } from './search/hard.ts';

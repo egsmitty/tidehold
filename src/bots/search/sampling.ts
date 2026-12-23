@@ -1,5 +1,5 @@
 /**
- * Search approach B: guess the hidden cards, play each candidate move forward a few turns, and
+ * Search by playouts: guess the hidden cards, play each candidate move forward a few turns, and
  * keep the move that leaves us best placed on average.
  *
  * Every candidate faces the same guesses and the same dice in each round, so what is compared is

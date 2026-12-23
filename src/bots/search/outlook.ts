@@ -1,7 +1,8 @@
 import type { Weights } from '../weights.ts';
 
 /**
- * Weights that predict who wins, learned from 2,400 games between full-strength heuristic bots (see docs/AI.md).
+ * Weights that predict who wins, learned from 2,400 games between full-strength heuristic bots
+ * (see docs/AI.md).
  *
  * They judge where a playout ends up. They are no good for choosing moves directly: they say what
  * winners tend to have, not what is worth doing next. Ten units are one step on the log-odds scale.

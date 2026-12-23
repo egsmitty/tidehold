@@ -22,6 +22,7 @@ import {
   shuffle,
 } from '../../engine/index.ts';
 import { createCardCounter } from '../counting.ts';
+import { createHeuristicBot, explainAction } from '../heuristic.ts';
 import { FULL_STRENGTH, readPosition } from '../position.ts';
 import { type BotInput, createBot } from '../index.ts';
 import { guessState } from './guess.ts';
@@ -124,6 +125,22 @@ describe('the Hard bot', () => {
     },
     60_000,
   );
+
+  it('explains the move it makes, even when that is not its first instinct', () => {
+    let overruled = 0;
+    playHard({}, 'explains', 60, 60, (_, input) => {
+      const rng = { state: input.rng.state };
+      const { action, explanation } = createBot('hard').decide({ ...input, rng });
+      const instinct = createHeuristicBot(FULL_STRENGTH).decide({ ...input, rng: { state: 1 } });
+      // Trades put their own reasons first, and the search never touches them.
+      if (explanation![0]!.label.startsWith('trade:')) return;
+      const position = readPosition(input, FULL_STRENGTH, createCardCounter());
+      expect(explanation).toEqual(explainAction(position, action));
+      if (instinct.action.type === 'offerTrade') return;
+      if (JSON.stringify(action) !== JSON.stringify(instinct.action)) overruled++;
+    });
+    expect(overruled).toBeGreaterThan(0);
+  }, 60_000);
 
   it('stops when the deadline passes', () => {
     let checked = 0;

@@ -1,6 +1,6 @@
 import type { Action } from '../../engine/index.ts';
 import { createCardCounter } from '../counting.ts';
-import { createHeuristicBot } from '../heuristic.ts';
+import { createHeuristicBot, explainAction } from '../heuristic.ts';
 import { scoreSettlements, scoreSetupRoads } from '../opening.ts';
 import { type Position, type Profile, readPosition } from '../position.ts';
 import { scoreHexes } from '../robber.ts';
@@ -9,10 +9,8 @@ import type { Bot, BotDecision, BotInput } from '../types.ts';
 import type { Weights } from '../weights.ts';
 import { OUTLOOK } from './outlook.ts';
 import { comparePlayouts } from './sampling.ts';
-import { planTurn } from './turnPlanner.ts';
 
 export interface SearchOptions {
-  method: 'plan' | 'playouts';
   /** How many of the evaluation's favorite moves to search. */
   width: number;
   turns: number;
@@ -25,8 +23,13 @@ export interface SearchOptions {
   phases: string[];
 }
 
+/**
+ * Playouts per decision, in the benchmark and in the browser alike. More of them help little, and
+ * opponents would take longer over their turns.
+ */
+export const HARD_ITERATIONS = 300;
+
 export const SEARCH: SearchOptions = {
-  method: 'playouts',
   width: 6,
   turns: 16,
   openingTurns: 16,
@@ -83,13 +86,16 @@ const shortlist = (position: Position, width: number): Action[] => {
   }
 };
 
-/** Plays like Medium where search adds little, and searches the rest. */
+/**
+ * Starts from the move the plain evaluation likes, then plays the alternatives forward and changes
+ * its mind only on evidence. Trades and discards are left to the evaluation.
+ */
 export const createSearchBot = (profile: Profile, options: SearchOptions = SEARCH): Bot => {
-  const medium = createHeuristicBot(profile);
+  const heuristic = createHeuristicBot(profile);
   const counter = createCardCounter();
   return {
     decide(input: BotInput): BotDecision {
-      const instinct = medium.decide(input);
+      const instinct = heuristic.decide(input);
       if (input.legal.length < 2) return instinct;
       const position = readPosition(input, profile, counter);
       const { phase } = position.state;
@@ -102,22 +108,17 @@ export const createSearchBot = (profile: Profile, options: SearchOptions = SEARC
       const others = moves.filter((move) => JSON.stringify(move) !== JSON.stringify(usual));
       if (others.length === 0) return instinct;
 
-      const action =
-        options.method === 'plan'
-          ? phase.kind === 'actions'
-            ? planTurn(position, [usual, ...others], options.spread)
-            : usual
-          : comparePlayouts(position, [usual, ...others], input.rng, {
-              turns: input.view.turn === 0 ? options.openingTurns : options.turns,
-              spread: options.spread,
-              overrule: options.overrule,
-              outlook: options.outlook,
-            });
+      const action = comparePlayouts(position, [usual, ...others], input.rng, {
+        turns: input.view.turn === 0 ? options.openingTurns : options.turns,
+        spread: options.spread,
+        overrule: options.overrule,
+        outlook: options.outlook,
+      });
 
       // Ask the table before ending the turn or paying the supply's price.
       const settling = action.type === 'endTurn' || action.type === 'supplyTrade';
       if (offering && settling) return instinct;
-      return { action, explanation: instinct.explanation };
+      return { action, explanation: explainAction(position, action) };
     },
   };
 };

@@ -107,7 +107,7 @@ const choose = (position: Position): Choice => {
 };
 
 /** The breakdown of the position our action leads to, as far as we can foresee it. */
-const explainAction = ({ state, me, weights }: Position, action: Action) => {
+export const explainAction = ({ state, me, weights }: Position, action: Action) => {
   const result = applyAction(state, action);
   return explain(result.ok && action.type !== 'endTurn' ? result.state : state, me, weights);
 };

@@ -1,4 +1,4 @@
-import { createBot } from '../bots/index.ts';
+import { createBot, HARD_ITERATIONS } from '../bots/index.ts';
 import { seedToState } from '../engine/index.ts';
 import type { DecideRequest, WorkerReply } from './protocol.ts';
 
@@ -11,8 +11,8 @@ self.onmessage = ({ data }: MessageEvent<DecideRequest>) => {
     const decision = createBot(level).decide({
       ...input,
       rng: { state: seedToState(seed) },
-      // Here the clock is the limit; fixed iteration counts are for reproducible benchmarks.
-      budget: { iterations: Infinity, deadline: () => performance.now() >= stopAt },
+      // On a slow computer the clock runs out first. Benchmarks use the same count and no clock.
+      budget: { iterations: HARD_ITERATIONS, deadline: () => performance.now() >= stopAt },
     });
     reply({ type: 'decided', id, decision });
   } catch (error) {

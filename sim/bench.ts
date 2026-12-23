@@ -1,6 +1,6 @@
 import process from 'node:process';
 import { parseArgs } from 'node:util';
-import type { BotLevel } from '../src/bots/index.ts';
+import { type BotLevel, HARD_ITERATIONS } from '../src/bots/index.ts';
 import type { GameSpec } from './game.ts';
 import { defaultWorkers, playGames } from './pool.ts';
 import {
@@ -71,8 +71,6 @@ const MATCHUPS: Matchup[] = [
 const FULL_GAMES = 1000;
 const TURN_CAP = 2000;
 const SEATS = 4;
-/** Enough for Hard to show its strength, and few enough that 1,000 games take well under an hour. */
-const DEFAULT_ITERATIONS = 300;
 
 if (values.quick && values.full) throw new Error('Choose --quick or --full, not both');
 const matchups = MATCHUPS.filter(({ name }) => !values.only || name === values.only);
@@ -80,7 +78,7 @@ if (matchups.length === 0) {
   throw new Error(`--only must be one of: ${MATCHUPS.map(({ name }) => name).join(', ')}`);
 }
 const games = parseCount('games', values.games);
-const iterations = parseCount('iterations', values.iterations) ?? DEFAULT_ITERATIONS;
+const iterations = parseCount('iterations', values.iterations) ?? HARD_ITERATIONS;
 const workers = parseCount('workers', values.workers) ?? defaultWorkers();
 
 const specsFor = ({ single, others }: Matchup, boards: number): GameSpec[] =>
