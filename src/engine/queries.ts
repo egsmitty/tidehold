@@ -39,19 +39,27 @@ export const cornerIsOpen = (state: PublicState, vertex: VertexId): boolean =>
   state.buildings[vertex] === null &&
   VERTICES[vertex]!.neighbors.every((other) => state.buildings[other] === null);
 
-export const touchesOwnRoad = (state: PublicState, player: PlayerId, vertex: VertexId): boolean =>
-  VERTICES[vertex]!.edges.some((edge) => state.roads[edge] === player);
+export const touchesOwnRoad = (state: PublicState, player: PlayerId, vertex: VertexId): boolean => {
+  for (const edge of VERTICES[vertex]!.edges) if (state.roads[edge] === player) return true;
+  return false;
+};
 
 /** Whether the edge is empty and connects to the player's network. */
-export const canPlaceRoad = (state: PublicState, player: PlayerId, edge: EdgeId): boolean =>
-  state.roads[edge] === null &&
-  EDGES[edge]!.vertices.some((vertex) => {
+export const canPlaceRoad = (state: PublicState, player: PlayerId, edge: EdgeId): boolean => {
+  if (state.roads[edge] !== null) return false;
+  for (const vertex of EDGES[edge]!.vertices) {
     const building = state.buildings[vertex];
-    return building ? building.player === player : touchesOwnRoad(state, player, vertex);
-  });
+    if (building ? building.player === player : touchesOwnRoad(state, player, vertex)) return true;
+  }
+  return false;
+};
 
-export const roadSpots = (state: PublicState, player: PlayerId): EdgeId[] =>
-  EDGES.flatMap((_, edge) => (canPlaceRoad(state, player, edge) ? [edge] : []));
+export const roadSpots = (state: PublicState, player: PlayerId): EdgeId[] => {
+  const spots: EdgeId[] = [];
+  for (let edge = 0; edge < EDGES.length; edge++)
+    if (canPlaceRoad(state, player, edge)) spots.push(edge);
+  return spots;
+};
 
 const visiblePoints = (state: PublicState, player: PlayerId) => {
   let settlements = 0;
@@ -85,16 +93,14 @@ export const pointsOf = (state: GameState, player: PlayerId): PointBreakdown => 
 
 /** How many cards of each resource the player must give the supply for one other card. */
 export const supplyRates = (state: PublicState, player: PlayerId): ResourceCounts => {
-  let general = 4;
-  const special = new Set<string>();
+  const rates: ResourceCounts = { wood: 4, brick: 4, sheep: 4, wheat: 4, rock: 4 };
   for (const { edge, kind } of state.board.harbors) {
-    if (!EDGES[edge]!.vertices.some((v) => state.buildings[v]?.player === player)) continue;
-    if (kind === 'any') general = 3;
-    else special.add(kind);
+    const [a, b] = EDGES[edge]!.vertices;
+    if (state.buildings[a]?.player !== player && state.buildings[b]?.player !== player) continue;
+    if (kind === 'any') for (const r of RESOURCES) rates[r] = Math.min(rates[r], 3);
+    else rates[kind] = 2;
   }
-  return Object.fromEntries(
-    RESOURCES.map((r) => [r, special.has(r) ? 2 : general]),
-  ) as ResourceCounts;
+  return rates;
 };
 
 /** Hexes the robber may move to, including the friendly robber house rule. */
