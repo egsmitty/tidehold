@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { type TradeTerms, playersToAct } from './index.ts';
+import { type TradeTerms, getLegalActions, playersToAct } from './index.ts';
 import { cards, emptyIsland, give, refused, run } from './testkit.ts';
 
 const WOOD_FOR_ROCK: TradeTerms = { give: cards({ wood: 1 }), want: cards({ rock: 1 }) };
@@ -46,15 +46,28 @@ describe('trading with players', () => {
     expect(after.players[1]!.hand).toEqual(cards({ wood: 2, brick: 1 }));
   });
 
+  it('answers an open request with prices, and never with a gift', () => {
+    const open = { give: cards({}), want: cards({ rock: 1 }) };
+    const pending = run(table(), offer(open)).state;
+    expect(refused(pending, answer(1, 'accept'))).toMatch(/what you want/);
+    expect(getLegalActions(pending, 1)).toEqual([answer(1, 'decline')]);
+    expect(refused(pending, counter(1, open))).toMatch(/at least one/);
+
+    const price = { give: cards({ wood: 1 }), want: cards({ rock: 1 }) };
+    const priced = run(pending, counter(1, price)).state;
+    expect(refused(priced, complete(2))).toMatch(/not agreed/);
+    const after = run(priced, complete(1)).state;
+    expect(after.players[0]!.hand.rock).toBe(1);
+    expect(after.players[1]!.hand.wood).toBe(1);
+  });
+
   it('refuses gifts, the same resource on both sides, and cards not held', () => {
     const state = table();
     const empty = cards({});
     expect(refused(state, offer({ give: cards({ wood: 1 }), want: empty }))).toMatch(
       /at least one/,
     );
-    expect(refused(state, offer({ give: empty, want: cards({ rock: 1 }) }))).toMatch(
-      /at least one/,
-    );
+    expect(refused(state, offer({ give: empty, want: empty }))).toMatch(/at least one/);
     expect(
       refused(state, offer({ give: cards({ wood: 2 }), want: cards({ wood: 1, rock: 1 }) })),
     ).toMatch(/both sides/);

@@ -3,6 +3,7 @@ import {
   COSTS,
   countCards,
   emptyCounts,
+  isOpenRequest,
   nextFloat,
   RESOURCES,
 } from '../engine/index.ts';
@@ -244,6 +245,11 @@ export const respond = (position: Position): TradeDecision<TradeResponse> => {
     return decide({ kind: 'decline' }, 'trade:decline-close-to-winning');
 
   const margin = marginAgainst(position, offerer);
+  if (isOpenRequest(terms))
+    return (
+      bestPrice(position, appraiser, offerer, terms, margin) ??
+      decide({ kind: 'decline' }, 'trade:decline-not-interested')
+    );
   const canAccept = input.legal.some(
     (a) => a.type === 'respondTrade' && a.response.kind === 'accept',
   );
@@ -294,6 +300,41 @@ const bestCounter = (
     if (chanceOfHolding(position, offerer, give) < LIKELY_HELD) continue;
     best = { choice: { kind: 'counter', terms }, reason: 'trade:counter', mine, theirs };
     bestTheirs = theirs;
+  }
+  return best;
+};
+
+/**
+ * Names a price for cards somebody asked for. Of the deals good enough for us, it picks the one
+ * that suits them best, and it only asks for cards they probably hold.
+ */
+const bestPrice = (
+  position: Position,
+  appraiser: Appraiser,
+  offerer: PlayerId,
+  request: TradeTerms,
+  margin: number,
+): TradeDecision<TradeResponse> | null => {
+  const { state, me } = position;
+  const { hand } = state.players[me]!;
+  let best: TradeDecision<TradeResponse> | null = null;
+  let bestValue = -Infinity;
+  for (const terms of SWAPS) {
+    const { give, want } = terms;
+    if (!canAfford(hand, want) || !canAfford(request.want, want)) continue;
+    if (appraiser.supplyIsBetter(me, want, give) || appraiser.supplyIsBetter(offerer, give, want))
+      continue;
+    const mine = appraiser.own(me, want, give);
+    const theirs = appraiser.others(offerer, give, want);
+    if (mine <= 0 || mine - theirs < margin) continue;
+    if (chanceOfHolding(position, offerer, give) < LIKELY_HELD) continue;
+    // Bringing more of what they asked for matters most, then what the deal seems worth to them.
+    // Between equal deals, the least greedy one wins.
+    const value = 3 * countCards(want) + theirs - 0.1 * mine;
+    if (value > bestValue) {
+      best = { choice: { kind: 'counter', terms }, reason: 'trade:counter', mine, theirs };
+      bestValue = value;
+    }
   }
   return best;
 };

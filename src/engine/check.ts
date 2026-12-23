@@ -33,10 +33,13 @@ const areCounts = (value: ResourceCounts | null | undefined): value is ResourceC
   value !== null &&
   RESOURCES.every((r) => Number.isInteger(value[r]) && value[r] >= 0);
 
-const termsProblem = (terms: TradeTerms | undefined): string | null => {
+/** Cards wanted with nothing offered in return: "What would you take for a rock?" */
+export const isOpenRequest = (terms: TradeTerms): boolean => countCards(terms.give) === 0;
+
+const termsProblem = (terms: TradeTerms | undefined, mayBeOpen = false): string | null => {
   if (!terms || !areCounts(terms.give) || !areCounts(terms.want))
     return 'That is not a valid offer.';
-  if (countCards(terms.give) === 0 || countCards(terms.want) === 0)
+  if (countCards(terms.want) === 0 || (isOpenRequest(terms) && !mayBeOpen))
     return 'Both sides of a trade must give at least one card.';
   if (RESOURCES.some((r) => terms.give[r] > 0 && terms.want[r] > 0))
     return 'The same resource cannot be on both sides of a trade.';
@@ -219,7 +222,8 @@ const problem = (state: GameState, action: Action): string | null => {
         if (wrongTime) return wrongTime;
       }
       return (
-        termsProblem(action.terms) ??
+        // An open request can only be answered with a price, so it never becomes a gift.
+        termsProblem(action.terms, true) ??
         (canAfford(own.hand, action.terms.give) ? null : 'You do not have the cards you offer.')
       );
     }
@@ -229,8 +233,10 @@ const problem = (state: GameState, action: Action): string | null => {
       if (player === phase.offerer) return 'You cannot answer your own offer.';
       const { response } = action;
       if (response?.kind === 'decline') return null;
-      if (response?.kind === 'accept')
+      if (response?.kind === 'accept') {
+        if (isOpenRequest(phase.terms)) return 'Say what you want in return.';
         return canAfford(own.hand, phase.terms.want) ? null : 'You do not have those cards.';
+      }
       if (response?.kind !== 'counter') return 'Accept, decline or counter.';
       return (
         termsProblem(response.terms) ??

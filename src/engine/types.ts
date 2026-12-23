@@ -63,7 +63,10 @@ export interface Stock {
   cities: number;
 }
 
-/** What the offering player gives and wants. Always from the offering player's side. */
+/**
+ * What the offering player gives and wants. Always from the offering player's side. An offer that
+ * gives nothing is an open request: others may only name a price, as a counter, or decline.
+ */
 export interface TradeTerms {
   give: ResourceCounts;
   want: ResourceCounts;

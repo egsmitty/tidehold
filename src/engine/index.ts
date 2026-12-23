@@ -5,7 +5,7 @@ export * from './constants.ts';
 export * from './queries.ts';
 export { HARBOR_EDGES, boardProblem, createBoard, layoutIsFair } from './board.ts';
 export { cloneState, createGame } from './state.ts';
-export { checkAction } from './check.ts';
+export { checkAction, isOpenRequest } from './check.ts';
 export { applyAction, applyInPlace } from './apply.ts';
 export { getLegalActions } from './legal.ts';
 export { type HiddenGuess, getPlayerView, getVisibleEvents, stateFromView } from './view.ts';

@@ -59,7 +59,9 @@ const pickAction = (state: GameState, rng: Rng): Action => {
     return { player, type: 'discard', cards };
   }
   if (nextFloat(rng) < 0.3) {
-    const terms = { give: randomCards(rng, 2), want: randomCards(rng, 2) };
+    // Now and then an open request, which gives nothing.
+    const give = nextFloat(rng) < 0.2 ? emptyCounts() : randomCards(rng, 2);
+    const terms = { give, want: randomCards(rng, 2) };
     const guess: Action =
       state.phase.kind === 'tradePending'
         ? { player, type: 'respondTrade', response: { kind: 'counter', terms } }

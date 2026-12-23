@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  canAfford,
   EDGES,
   getLegalActions,
   getPlayerView,
@@ -272,4 +273,45 @@ it('uses the road network when deciding what an offer could unlock', () => {
   if (action.type !== 'offerTrade') throw new Error(`Expected an offer, got ${action.type}`);
   expect(action.terms.want.brick).toBe(1);
   expect(explanation![0]!.label).toBe('trade:offer-for-settlement');
+});
+
+describe('open requests', () => {
+  const request = terms({}, { rock: 1 });
+  /** Player 1 has rock to spare and needs one sheep for a development card. */
+  const spareRock = (mine: Partial<ResourceCounts>): GameState => {
+    const state = table();
+    give(state, 0, mine);
+    give(state, 1, { rock: 3, wheat: 1 });
+    return state;
+  };
+
+  it('names a price the asker can pay', () => {
+    const state = spareRock({ sheep: 2, wood: 1 });
+    const { response } = answer(state, request);
+    if (response.kind !== 'counter') throw new Error(`Expected a price, got ${response.kind}`);
+    expect(response.terms.want).toEqual(cards({ rock: 1 }));
+    // It needs a sheep, and may haggle, but only for cards the asker holds.
+    expect(response.terms.give.sheep).toBeGreaterThan(0);
+    expect(canAfford(state.players[0]!.hand, response.terms.give)).toBe(true);
+  });
+
+  it('declines when it has none, or when the asker is about to win', () => {
+    const none = table();
+    give(none, 0, { sheep: 2 });
+    give(none, 1, { wheat: 2 });
+    expect(answer(none, request).response.kind).toBe('decline');
+    const leader = spareRock({ sheep: 2 });
+    addPoints(leader, 0, 7);
+    expect(answer(leader, request).response.kind).toBe('decline');
+  });
+
+  it('declines the same way whether it lacks the card or wants to keep it', () => {
+    const none = table();
+    give(none, 0, { brick: 1 });
+    give(none, 1, { wheat: 3 });
+    const keeps = table();
+    give(keeps, 0, { brick: 1 });
+    give(keeps, 1, { rock: 3, wheat: 2 });
+    expect(answer(keeps, request)).toEqual(answer(none, request));
+  });
 });
