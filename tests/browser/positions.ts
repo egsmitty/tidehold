@@ -60,12 +60,23 @@ const offerTooDear = (state: GameState): Action | null => {
   return { player: 1, type: 'offerTrade', terms };
 };
 
+const canPlay = (state: GameState, type: Action['type']) =>
+  myPhase('actions')(state) && getLegalActions(state, 0).some((action) => action.type === type);
+
 /** Each finds a position; it may add one last move to get there. */
 const WANTED = {
   discard: (state) => state.phase.kind === 'discarding' && state.phase.owed[0]! > 0,
   robber: myPhase('movingRobber'),
   stealing: myPhase('stealing'),
   roadBuilder: myPhase('roadBuilding'),
+  /** Road Builder in hand, with both roads to come. */
+  roadCard: (state) => canPlay(state, 'playRoadBuilder') && state.players[0]!.stock.roads >= 2,
+  /** Road Builder in hand, with only one road piece left. */
+  lastRoad: (state) => canPlay(state, 'playRoadBuilder') && state.players[0]!.stock.roads === 1,
+  /** About to buy a card that can be played later. */
+  buyCard: (state) => canPlay(state, 'buyDevCard') && state.deck.at(-1) === 'knight',
+  /** Holding a point card. */
+  pointCard: (state) => myPhase('actions')(state) && state.players[0]!.devCards.victoryPoint > 0,
   market: (state) => state.phase.kind === 'marketDay' && state.phase.queue[0] === 0,
   roll: (state) => myPhase('beforeRoll')(state) && state.turn > 30,
   myOffer: (state) => myPhase('actions')(state) && state.turn > 20 && offerBy(state, 0, 2),
@@ -84,6 +95,17 @@ const WANTED = {
     state.phase.kind === 'actions' && state.activePlayer === 1 && offerTooDear(state),
 } satisfies Record<string, (state: GameState) => boolean | Action | null>;
 
+/** From this game on the human saves Road Builder and builds every road they can. */
+const ROAD_GAMES = 40;
+const movesFor = (state: GameState, player: number, saveCard: boolean): Action[] => {
+  const legal = getLegalActions(state, player);
+  if (!saveCard || player !== 0) return legal;
+  const roads = legal.filter(({ type }) => type === 'buildRoad');
+  // Stop with one piece left, which is the point.
+  if (roads.length > 0 && state.players[0]!.stock.roads > 1) return roads;
+  return legal.filter(({ type }) => type !== 'playRoadBuilder' && type !== 'buildRoad');
+};
+
 export type Position = keyof typeof WANTED;
 
 let found: Record<Position, string> | null = null;
@@ -98,7 +120,7 @@ export const savedPositions = (): Record<Position, string> => {
     random = (Math.imul(random, 1103515245) + 12345) >>> 0;
     return items[Math.floor((random / 2 ** 32) * items.length)]!;
   };
-  for (let game = 0; missing.size > 0 && game < 50; game++) {
+  for (let game = 0; missing.size > 0 && game < ROAD_GAMES + 60; game++) {
     const seed = `reload-${game}`;
     const { state } = createGame(config, seed);
     const actions: Action[] = [];
@@ -119,7 +141,7 @@ export const savedPositions = (): Record<Position, string> => {
               type: 'discard',
               cards: discardAny(state.players[player]!.hand, state.phase.owed[player]!),
             }
-          : pick(getLegalActions(state, player));
+          : pick(movesFor(state, player, game >= ROAD_GAMES));
       const problem = applyInPlace(state, action, []);
       if (problem) throw new Error(problem.message);
       actions.push(action);

@@ -3,6 +3,7 @@ import {
   RESOURCES,
   type Action,
   type Board,
+  type DevCard,
   type GameEvent,
   type HexId,
   type PlayerId,
@@ -47,6 +48,8 @@ export interface LogLine {
   player: PlayerId | null;
   /** Lines that change the shape of the game are set stronger. */
   major?: boolean;
+  /** The development card it is about, which the reader may want to look up. */
+  card?: DevCard;
 }
 
 /**
@@ -95,7 +98,10 @@ export const describeEvent = (
           : 'bought a development card',
       );
     case 'playedDevCard':
-      return line(event.player, `played ${DEV_CARD_NAMES[event.card]}`, true);
+      return {
+        ...line(event.player, `played ${DEV_CARD_NAMES[event.card]}`, true),
+        card: event.card,
+      };
     case 'harvested':
       return line(event.player, `took ${cardsText(event.cards)} from the supply`);
     case 'monopolized': {

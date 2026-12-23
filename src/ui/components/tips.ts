@@ -22,14 +22,21 @@ export const quietTipsAfterUse = (): (() => void) => {
     if (clientX !== at.x || clientY !== at.y) delete dataset.pointer;
   };
   const onFocus = ({ target }: FocusEvent) => {
-    if (target !== used) delete dataset.focus;
+    // A panel that closes gives the focus back to the used button, which nobody asked about.
+    if (target === used) dataset.focus = 'spent';
+    else delete dataset.focus;
+  };
+  const onKeyDown = ({ key }: KeyboardEvent) => {
+    if (key === 'Tab') used = null;
   };
   addEventListener('click', onClick, true);
   addEventListener('pointermove', onMove);
   addEventListener('focusin', onFocus);
+  addEventListener('keydown', onKeyDown, true);
   return () => {
     removeEventListener('click', onClick, true);
     removeEventListener('pointermove', onMove);
     removeEventListener('focusin', onFocus);
+    removeEventListener('keydown', onKeyDown, true);
   };
 };

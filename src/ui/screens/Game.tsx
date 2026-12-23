@@ -1,5 +1,5 @@
-import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
-import type { Action, DevCard, GameEvent, PlayerView } from '../../engine/types.ts';
+import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
+import type { Action, DevCard, GameEvent, PlayerId, PlayerView } from '../../engine/types.ts';
 import { BoardView } from '../board/BoardView.tsx';
 import type { BoardTargets } from '../board/types.ts';
 import { ActionButton } from '../components/ActionButton.tsx';
@@ -21,6 +21,8 @@ import { TradeTable } from '../panels/trade/TradeTable.tsx';
 import { useTradeDesk } from '../panels/trade/useTradeDesk.ts';
 import type { Sound } from '../sound/index.ts';
 import { describeAction, nameOf } from '../text/describe.ts';
+import { PlayedCards, RoadBuilderSign } from './BoardSigns.tsx';
+import { CardView, whenPlayable } from './CardView.tsx';
 import { Opponents } from './Opponents.tsx';
 import { promptFor } from './prompt.ts';
 import { SPEEDS } from './Sheets.tsx';
@@ -67,6 +69,8 @@ const findReasons = (snapshot: GameSnapshot, controller: GameController): Reason
     },
   };
 };
+
+type PhaseKind = PlayerView['phase']['kind'];
 
 /** For times when even a reason would give something away. */
 const allFor = (reason: string): Reasons => ({
@@ -120,7 +124,18 @@ const placementsFor = (
   return null;
 };
 
-const BANNER_TASKS: Partial<Record<PlayerView['phase']['kind'], string>> = {
+interface Inspected {
+  card: DevCard;
+  /** Who played it; null for a card of your own. */
+  by: PlayerId | null;
+  /** The phase it was opened in. */
+  during: PhaseKind;
+}
+const NEEDS_ANSWER = new Set<PhaseKind>(['discarding', 'stealing', 'tradePending', 'marketDay']);
+/** When a card on its way from the deck is held up in the middle. */
+const DRAWN_MS = 560;
+
+const BANNER_TASKS: Partial<Record<PhaseKind, string>> = {
   setupSettlement: 'Place a settlement',
   setupRoad: 'Place a road',
   beforeRoll: 'Roll the dice',
@@ -145,7 +160,11 @@ export const Game = ({
   const { view, suggestion } = snapshot;
   const { phase } = view;
   const [tool, setTool] = useState<Tool | null>(null);
-  const [selected, setSelected] = useState<number | null>(null);
+  /** Spots chosen on the board and not yet confirmed. */
+  const [picks, setPicks] = useState<readonly number[]>([]);
+  const [inspected, setInspected] = useState<Inspected | null>(null);
+  /** Why Road Builder gave only one road. */
+  const [roadNote, setRoadNote] = useState<string | null>(null);
   const desk = useTradeDesk(snapshot, controller, tool === 'trade');
   const boardArea = useRef<HTMLDivElement>(null);
 
@@ -181,9 +200,21 @@ export const Game = ({
     if (tumbling) return allFor('The dice are still rolling.');
     return findReasons(snapshot, controller);
   }, [snapshot, controller, introOpen, tumbling]);
-  const placements = useMemo(
+  const open = useMemo(
     () => (snapshot.yourMove && !waiting ? placementsFor(snapshot, tool) : null),
     [snapshot, tool, waiting],
+  );
+  /** Road Builder's roads can be chosen together: the first may open spots for the second. */
+  const freeRoads = phase.kind === 'roadBuilding' ? phase.remaining : null;
+  const first = open?.moves.find((move) => move.spot === picks[0]) ?? null;
+  const placements = useMemo(() => {
+    if (!open || !first || freeRoads !== 2) return open;
+    const next = placementsFor({ ...snapshot, legal: controller.legalAfter([first.action]) }, null);
+    return { ...open, moves: [first, ...(next?.moves ?? [])] };
+  }, [open, first, freeRoads, snapshot, controller]);
+  // A choice can outlive the position it was made in, for example when a turn ends.
+  const chosen = picks.flatMap(
+    (spot) => placements?.moves.find((move) => move.spot === spot) ?? [],
   );
   const targets = useMemo<BoardTargets | null>(
     () =>
@@ -195,8 +226,6 @@ export const Game = ({
       },
     [placements],
   );
-  // A selection can outlive the position it was made in, for example when a turn ends.
-  const chosen = placements?.moves.find((move) => move.spot === selected) ?? null;
 
   // Keyboard players start on the first legal spot. Losing focus to a vanished button is worse.
   const placing = targets !== null;
@@ -204,7 +233,7 @@ export const Game = ({
     if (!placing) return;
     const spot = boardArea.current?.querySelector<SVGElement>('[data-target][tabindex="0"]');
     if (!document.querySelector('dialog[open]')) spot?.focus({ preventScroll: true });
-  }, [placing, phase.kind]);
+  }, [placing, phase.kind, freeRoads]);
 
   // The roll-off has just ended, or a saved game was opened: whose turn is it?
   useEffect(() => {
@@ -226,27 +255,74 @@ export const Game = ({
     };
   }, [announcing, stage]);
 
-  const act = (action: Action) => {
-    setTool(null);
-    setSelected(null);
+  // A bought card is held up to read once it has been drawn. Any other move puts it away.
+  const showing = useRef<ReturnType<typeof setTimeout>>(undefined);
+  useEffect(() => {
+    const stop = controller.onEvents((events, after) => {
+      const bought = events.find((e) => e.type === 'boughtDevCard' && e.player === HUMAN);
+      if (bought?.type !== 'boughtDevCard' || !bought.card || after.phase.kind === 'gameOver')
+        return;
+      const { card } = bought;
+      showing.current = setTimeout(
+        () => setInspected({ card, by: null, during: after.phase.kind }),
+        stage.still ? 0 : DRAWN_MS * stage.pace,
+      );
+    });
+    return () => {
+      stop();
+      clearTimeout(showing.current);
+    };
+  }, [controller, stage]);
+
+  const tidy = () => {
+    clearTimeout(showing.current);
+    setInspected(null);
+    setRoadNote(null);
+    setPicks([]);
     desk.clear();
-    controller.act(action);
   };
+  const act = (...actions: Action[]) => {
+    setTool(null);
+    tidy();
+    for (const action of actions) controller.act(action);
+  };
+  const inspect = useCallback(
+    (card: DevCard, by: PlayerId | null) => setInspected({ card, by, during: phase.kind }),
+    [phase.kind],
+  );
   const toggleTool = (next: Tool) => {
-    setSelected(null);
+    tidy();
     setTool(tool === next ? null : next);
-    desk.clear();
   };
   const cancel = () => {
-    if (selected !== null) setSelected(null);
+    if (inspected) setInspected(null);
+    else if (picks.length > 0) setPicks(picks.slice(0, -1));
     else if (tool) {
       setTool(null);
       desk.clear();
     } else if (desk.countering) desk.clear();
     else controller.clearSuggestion();
   };
+  /** Only one road fits: there is no piece or no spot for a second. */
+  const lastRoadNote =
+    freeRoads !== 2
+      ? null
+      : view.players[HUMAN]!.stock.roads === 1
+        ? 'You have only 1 road piece left, so you build 1 road.'
+        : first && placements!.moves.length === 1
+          ? 'No other spot is free, so you build 1 road.'
+          : null;
   const confirm = () => {
-    if (chosen) act(chosen.action);
+    if (chosen.length === 0) return;
+    act(...chosen.map((move) => move.action));
+    setRoadNote(lastRoadNote);
+  };
+  /** Choosing a spot a second time confirms. With enough chosen, the last one moves. */
+  const choose = (spot: number) => {
+    const spots = chosen.map((move) => move.spot);
+    const most = lastRoadNote ? 1 : (freeRoads ?? 1);
+    if (spots.includes(spot)) confirm();
+    else setPicks(spots.length < most ? [...spots, spot] : [...spots.slice(0, -1), spot]);
   };
   const skip = () => {
     controller.skip();
@@ -293,6 +369,18 @@ export const Game = ({
     Enter: confirm,
     Escape: cancel,
   });
+
+  const chosenText =
+    chosen.length === 2
+      ? 'Build both roads?'
+      : chosen.length === 1 && freeRoads === 2 && !lastRoadNote
+        ? 'Now choose the second road.'
+        : chosen[0] && `${describeAction(chosen[0].action, view.board)}?`;
+  // Something that needs an answer goes before a card that is only being read.
+  const reading =
+    inspected && (inspected.during === phase.kind || !NEEDS_ANSWER.has(phase.kind))
+      ? inspected
+      : null;
 
   const panelProps = { snapshot, controller, act };
   const canChoose = snapshot.yourMove && !waiting;
@@ -346,11 +434,9 @@ export const Game = ({
             buildings={view.buildings}
             roads={view.roads}
             targets={targets}
-            selected={chosen?.spot ?? null}
-            onSelect={(id) => {
-              if (chosen && id === chosen.spot) confirm();
-              else setSelected(id);
-            }}
+            selected={chosen.at(-1)?.spot ?? null}
+            picked={picks}
+            onSelect={choose}
             showPips={settings.showPips}
             highlightNumber={scene.highlight}
             litRoad={scene.litRoad}
@@ -375,6 +461,21 @@ export const Game = ({
             still={reducedMotion}
           />
         )}
+        {freeRoads !== null && snapshot.yourMove && !waiting ? (
+          <RoadBuilderSign
+            road={3 - freeRoads}
+            of={lastRoadNote ? 1 : 2}
+            picked={chosen.length}
+            note={lastRoadNote}
+          />
+        ) : (
+          roadNote && (
+            <p className="road-sign" aria-live="polite">
+              {roadNote}
+            </p>
+          )
+        )}
+        <PlayedCards events={introOpen ? NO_EVENTS : shownEvents} onInspect={inspect} />
         <TurnBanner banner={scene.banner} task={BANNER_TASKS[phase.kind] ?? ''} />
 
         <div className={snapshot.yourMove && !waiting ? 'prompt is-yours' : 'prompt'}>
@@ -383,21 +484,19 @@ export const Game = ({
               ? 'Roll to see who goes first.'
               : tumbling
                 ? `${nameOf(scene.toss!.player)} ${scene.toss!.player === HUMAN ? 'roll' : 'rolls'} the dice.`
-                : chosen
-                  ? `${describeAction(chosen.action, view.board)}?`
-                  : promptFor(snapshot, tool)}
+                : (chosenText ?? promptFor(snapshot, tool))}
           </p>
-          {chosen && (
+          {chosen.length > 0 && (
             <button type="button" className="button button-primary" onClick={confirm}>
-              Confirm <kbd aria-hidden="true">Enter</kbd>
+              {chosen.length > 1 ? 'Confirm both' : 'Confirm'} <kbd aria-hidden="true">Enter</kbd>
             </button>
           )}
-          {(chosen || (placing && tool)) && (
+          {(chosen.length > 0 || (placing && tool)) && (
             <button type="button" className="button" onClick={cancel}>
               Cancel <kbd aria-hidden="true">Esc</kbd>
             </button>
           )}
-          {!chosen && settings.suggestMoves && snapshot.yourMove && !waiting && (
+          {chosen.length === 0 && settings.suggestMoves && snapshot.yourMove && !waiting && (
             <ActionButton
               shortcut="S"
               reason={suggestion === 'thinking' ? 'Thinking it over.' : null}
@@ -415,6 +514,25 @@ export const Game = ({
       </section>
 
       {choice}
+      {reading && (
+        <CardView
+          key={`${reading.card}-${reading.by}`}
+          card={reading.card}
+          by={reading.by}
+          note={
+            reading.by === null
+              ? whenPlayable(reading.card, view, reasons.card[reading.card])
+              : 'It works the same for everyone.'
+          }
+          reason={reasons.card[reading.card]}
+          onPlay={
+            reading.by === null && reading.card !== 'victoryPoint'
+              ? () => playCard(reading.card)
+              : undefined
+          }
+          onClose={() => setInspected(null)}
+        />
+      )}
 
       <aside className="side">
         <nav className="side-nav" aria-label="Game menu">
@@ -463,7 +581,7 @@ export const Game = ({
         )}
         {advice}
         {settings.studyMode && <StudyPanel snapshot={snapshot} />}
-        <Log events={introOpen ? NO_EVENTS : shownEvents} board={view.board} />
+        <Log events={introOpen ? NO_EVENTS : shownEvents} board={view.board} onCard={inspect} />
       </aside>
 
       {/* Before the tray, so that the Tab key goes from the trading table to the hand. */}
@@ -496,7 +614,7 @@ export const Game = ({
         onEndTurn={endTurn}
         onTool={toggleTool}
         onBuyCard={buyCard}
-        onPlayCard={playCard}
+        onInspect={(card) => inspect(card, null)}
         pick={waiting ? null : desk.hand}
       />
       <Flights flights={scene.flights} tempo={tempo} onLand={(id) => stage.land(id)} />

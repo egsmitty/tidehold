@@ -103,8 +103,8 @@ export const EFFECTS: Record<SoundName, (stage: Stage, pace: number) => void> = 
   },
   /** Two coins. */
   trade: (stage) => {
-    tone(stage, { from: 1318, length: 0.16, volume: 0.22, wave: 'triangle' });
-    tone(stage, { delay: 0.09, from: 1760, length: 0.26, volume: 0.22, wave: 'triangle' });
+    tone(stage, { from: 1318, length: 0.16, volume: 0.3, wave: 'triangle' });
+    tone(stage, { delay: 0.09, from: 1760, length: 0.26, volume: 0.3, wave: 'triangle' });
   },
   /** A low, uneasy slide. */
   robber: (stage) => {
@@ -122,7 +122,7 @@ export const EFFECTS: Record<SoundName, (stage: Stage, pace: number) => void> = 
   },
   /** A card sliding across the table. */
   card: (stage) => {
-    noise(stage, { band: 3200, length: 0.09, volume: 0.4 });
-    noise(stage, { delay: 0.05, band: 2200, length: 0.05, volume: 0.2 });
+    noise(stage, { band: 3200, length: 0.09, volume: 0.8 });
+    noise(stage, { delay: 0.05, band: 2200, length: 0.05, volume: 0.4 });
   },
 };

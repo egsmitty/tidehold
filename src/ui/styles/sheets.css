@@ -171,7 +171,7 @@
   display: grid;
   grid-template-columns: 5.2rem 1fr;
   align-items: center;
-  padding: 3px 0;
+  padding: 2px 0;
 }
 
 /* Drawn as the keys they are. */

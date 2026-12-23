@@ -7,7 +7,17 @@ const panel = (page: Page, name: string | RegExp) => page.getByRole('dialog', { 
 
 /** What the screen shows in each phase, and one click or two that move the game on. */
 const PHASES: Record<
-  Exclude<Position, 'roll' | 'dearOffer' | 'noneHeld' | 'richTurn'>,
+  Exclude<
+    Position,
+    | 'roll'
+    | 'dearOffer'
+    | 'noneHeld'
+    | 'richTurn'
+    | 'roadCard'
+    | 'lastRoad'
+    | 'buyCard'
+    | 'pointCard'
+  >,
   { shows: (page: Page) => Promise<void>; act: (page: Page) => Promise<void> }
 > = {
   discard: {

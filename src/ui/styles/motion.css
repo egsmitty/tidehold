@@ -521,14 +521,14 @@
   transition: transform 90ms var(--ease-out);
 }
 
-.dev-card:active:not([aria-disabled]),
+.dev-card:active,
 .pick:active:not([aria-disabled]),
 .goal:active,
 .stepper button:active:not([aria-disabled]) {
   transform: translateY(2px) scale(0.97);
 }
 
-.dev-card:hover:not([aria-disabled]) {
+.dev-card:hover {
   transform: translateY(-5px);
 }
 

@@ -95,6 +95,21 @@ test('the winner is announced, and a stray Enter does not start a rematch', asyn
   expect(errors).toEqual([]);
 });
 
+test('a card played earlier can be read from the log, by keyboard', async ({ page }) => {
+  await openWith(page, savedPositions().roll);
+  await resume(page);
+  const played = page
+    .locator('#log')
+    .getByRole('button', { name: /^\w+ played / })
+    .last();
+  await played.press('Enter');
+  const card = page.locator('.card-view');
+  await expect(card).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(card).toHaveCount(0);
+  await expect(played).toBeFocused();
+});
+
 test('a replay can be exported, and imported again from the menu', async ({ page }) => {
   await openWith(page, savedPositions().richTurn);
   await resume(page);
@@ -106,7 +121,7 @@ test('a replay can be exported, and imported again from the menu', async ({ page
   expect(JSON.parse(replay).actions).toHaveLength(moves);
 
   await page.getByTestId('menu-import').setInputFiles(jsonFile('{"version":1}'));
-  await expect(page.getByRole('dialog', { name: 'Menu' }).getByRole('alert')).not.toBeEmpty();
+  await expect(page.locator('.menu-message')).toHaveText(/not a saved game/);
   await page.getByTestId('menu-import').setInputFiles(jsonFile(replay));
   await expect(page.getByRole('dialog', { name: 'Menu' })).toHaveCount(0);
   await expect(page.locator('.game')).toBeVisible();

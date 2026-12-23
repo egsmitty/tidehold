@@ -306,19 +306,19 @@
 /* Stealing */
 .victims {
   display: grid;
-  grid-auto-columns: 1fr;
+  grid-auto-columns: minmax(0, 1fr);
   grid-auto-flow: column;
-  gap: 12px;
+  gap: 10px;
   padding-bottom: 5px;
 }
 
 .victim {
   display: grid;
   grid-template-columns: auto 1fr auto;
-  gap: var(--space-3);
+  gap: 10px;
   align-items: center;
   min-height: 78px;
-  padding: var(--space-2) var(--space-3);
+  padding: var(--space-2) 10px;
   border: 2px solid var(--outline);
   border-radius: 9px;
   background: var(--wood-500);
@@ -558,6 +558,24 @@
 .log li.log-turn.is-mine {
   background: #7d1a10;
   color: var(--text-strong);
+}
+
+.log .log-card {
+  min-height: 44px;
+  padding: 0 var(--space-3);
+  border: 2px solid var(--outline);
+  border-radius: 8px;
+  background: var(--wood-600);
+  box-shadow: 0 0 0 1px var(--line-strong);
+  color: var(--text-strong);
+  cursor: pointer;
+  font-weight: var(--weight-bold);
+  justify-self: start;
+  text-align: left;
+}
+
+.log .log-card:hover {
+  background: var(--wood-500);
 }
 
 .log .log-earlier .link {

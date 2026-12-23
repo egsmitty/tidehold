@@ -51,7 +51,9 @@ export const promptFor = (snapshot: GameSnapshot, tool: Tool | null): string => 
     case 'stealing':
       return 'Choose who to steal from.';
     case 'roadBuilding':
-      return phase.remaining === 2 ? 'Place your first free road.' : 'Place your next free road.';
+      return phase.remaining === 2
+        ? 'Free road 1 of 2: choose a spot.'
+        : 'Free road 2 of 2: choose a spot.';
     case 'marketDay':
       return 'Market day. You may make one offer.';
     case 'tradePending':

@@ -30,7 +30,7 @@ const statusText = (status: Status, requested: boolean): string => {
   if (status === 'waiting') return 'is thinking';
   if (status === 'accept') return 'accepts';
   if (status === 'counter') return requested ? 'names a price' : 'wants other terms';
-  return requested ? 'can’t help' : 'declines';
+  return 'declines';
 };
 
 const TermsLine = ({ side, cards }: { side: Side; cards: ResourceCounts }) => (
@@ -132,7 +132,7 @@ export const Answers = ({ responses, onReopen, ...props }: AnswersProps) => {
       <footer className="trade-foot">
         <div className="trade-note" aria-live="polite">
           {refused && (
-            <p>{requested ? 'Nobody can help this time.' : 'Nobody wants this trade.'}</p>
+            <p>{requested ? 'Nobody names a price this time.' : 'Nobody wants this trade.'}</p>
           )}
           {!refused && !waiting && <p>Everyone has answered.</p>}
         </div>

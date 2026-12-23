@@ -16,6 +16,7 @@ import { HUMAN, type GameSnapshot } from '../game/controller.ts';
 import { Count, Tally } from '../motion/Tally.tsx';
 import type { HandPick } from '../panels/trade/useTradeDesk.ts';
 import { nameOf } from '../text/describe.ts';
+import { whenPlayable } from './CardView.tsx';
 
 export type Tool = 'road' | 'settlement' | 'city' | 'trade' | 'harvest' | 'monopoly';
 
@@ -56,7 +57,8 @@ interface TrayProps {
   onEndTurn: () => void;
   onTool: (tool: Tool) => void;
   onBuyCard: () => void;
-  onPlayCard: (card: DevCard) => void;
+  /** Holds a card up to read, from where it can be played. */
+  onInspect: (card: DevCard) => void;
   /** Set while cards of the hand can be laid on the trading table. */
   pick: HandPick | null;
 }
@@ -136,7 +138,7 @@ const Hand = ({ view, pick }: Pick<TrayProps, 'view' | 'pick'>) => {
   );
 };
 
-const DevCards = ({ view, reasons, onPlayCard }: TrayProps) => {
+const DevCards = ({ view, reasons, onInspect }: TrayProps) => {
   const { devCards, boughtThisTurn } = view.own;
   const total = countDevCards(devCards);
   return (
@@ -155,12 +157,11 @@ const DevCards = ({ view, reasons, onPlayCard }: TrayProps) => {
           DEV_CARDS.filter((card) => devCards[card] > 0).map((card) => (
             <ActionButton
               key={card}
-              className="dev-card"
+              className={reasons.card[card] === null ? 'dev-card is-ready' : 'dev-card'}
               label={`${DEV_CARD_NAMES[card]}, ${devCards[card]} held`}
               shortcut={CARD_KEYS[card]}
-              hint={`${DEV_CARD_NAMES[card]}: ${DEV_CARD_EFFECTS[card]}`}
-              reason={reasons.card[card]}
-              onClick={() => onPlayCard(card)}
+              hint={`${DEV_CARD_NAMES[card]}: ${DEV_CARD_EFFECTS[card]} ${whenPlayable(card, view, reasons.card[card])}`}
+              onClick={() => onInspect(card)}
             >
               <DevCardIcon card={card} size={44} />
               <span className="dev-card-name">{DEV_CARD_NAMES[card]}</span>

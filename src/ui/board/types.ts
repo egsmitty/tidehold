@@ -22,6 +22,8 @@ export interface BoardViewProps {
   targets?: BoardTargets | null;
   /** The target awaiting confirmation. */
   selected?: number | null;
+  /** More targets already chosen, when several are confirmed together. */
+  picked?: readonly number[];
   onSelect?: (id: number) => void;
   /** Show the pip total on each vertex target. */
   showPips?: boolean;

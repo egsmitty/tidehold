@@ -40,9 +40,11 @@ const start = async (page: Page, position: Position) => {
 };
 
 /** Everything the window says about asking for each resource, with the resource's name taken out. */
-const askingFor = async (page: Page) => {
+const askingFor = async (page: Page, way: string) => {
   const found = [];
   for (const resource of RESOURCES) {
+    await openTrade(page);
+    await choose(page, way);
     const button = getButton(page, resource);
     let count = 0;
     while ((await button.getAttribute('aria-disabled')) === null && count < 40) {
@@ -54,8 +56,7 @@ const askingFor = async (page: Page) => {
     const look = await button.getAttribute('class');
     const text = `${await button.innerText()} ${tip}`.replaceAll(resource, 'RESOURCE');
     found.push({ count, look, text, note: await page.locator('.trade-note').innerText() });
-    while ((await mat(page, 'You get').getByRole('button').count()) > 0)
-      await mat(page, 'You get').getByRole('button').first().click();
+    await tradeWindow(page).getByRole('button', { name: 'Close' }).click();
   }
   return found.map(({ note, ...rest }, i) => ({
     ...rest,
@@ -65,10 +66,8 @@ const askingFor = async (page: Page) => {
 
 test('what can be asked for says nothing about what others hold', async ({ page }) => {
   await start(page, 'noneHeld');
-  await openTrade(page);
   for (const way of ['Ask who can help', 'Offer to players']) {
-    await choose(page, way);
-    const found = await askingFor(page);
+    const found = await askingFor(page, way);
     expect(found[0]!.count).toBe(19);
     for (const other of found) expect(other).toEqual(found[0]);
   }
@@ -218,6 +217,9 @@ test('a counter starts from the offer and shows what changed', async ({ page }) 
   const extra = RESOURCES.find((r) => !given!.includes(r))!;
   await getButton(page, extra).click();
   await expect(counter.locator('.changes')).toContainText(`Get 1 more ${extra}.`);
+  await page.keyboard.press('Escape');
+  await expect(counter).toHaveCount(0);
+  await page.keyboard.press('c');
   await counter.getByRole('button', { name: 'Back to the offer' }).click();
   await expect(page.getByRole('dialog', { name: /offers a trade$/ })).toBeVisible();
 });

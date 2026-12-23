@@ -11,7 +11,7 @@ import type { BoardViewProps } from './types.ts';
 export type { BoardTargets, BoardViewProps } from './types.ts';
 
 const LIT_HEX = hexPath(90);
-const NO_ROADS: readonly number[] = [];
+const NONE: readonly number[] = [];
 
 /** The island and everything on it. Fills its container; give the container a height. */
 export const BoardView = ({
@@ -21,10 +21,11 @@ export const BoardView = ({
   roads,
   targets = null,
   selected = null,
+  picked = NONE,
   onSelect,
   showPips = false,
   highlightNumber = null,
-  litRoad = NO_ROADS,
+  litRoad = NONE,
   cheering = null,
   reducedMotion = false,
 }: BoardViewProps) => {
@@ -47,6 +48,7 @@ export const BoardView = ({
       buildings={buildings}
       targets={targets}
       selected={selected}
+      picked={picked}
       onSelect={onSelect}
       showPips={showPips}
     />

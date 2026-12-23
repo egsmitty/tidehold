@@ -71,7 +71,7 @@ test('undo, moving a harbor, and files that are not boards', async ({ page }) =>
   await expect(undo).toHaveAttribute('aria-disabled', 'true');
 
   await page.getByRole('radio', { name: 'Harbors' }).check();
-  await page.getByRole('button', { name: 'move' }).click();
+  await page.getByRole('button', { name: 'move', exact: true }).click();
   const spots = page.locator('[data-target]');
   const before = await spots.evaluateAll((all) => all.map((spot) => spot.ariaLabel));
   await spots.nth(0).press('Enter');

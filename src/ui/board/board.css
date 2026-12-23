@@ -343,32 +343,56 @@
 }
 
 .target-mark {
-  fill: var(--focus);
-  stroke: var(--ink-strong);
-  stroke-width: 8;
+  fill: #ffd62e;
+  stroke: #170e08;
+  stroke-width: 9;
   paint-order: stroke;
   transition: fill var(--speed-fast);
 }
 
-/* Hollow, so that an open slot never looks like a pale road. */
-.target-slot {
-  fill: rgb(26 18 13 / 0.62);
-  stroke: var(--focus);
-  stroke-width: 4;
+.target-plus {
+  fill: none;
+  stroke: #170e08;
+  stroke-linecap: round;
+  stroke-width: 6;
+  pointer-events: none;
+}
+
+/* A few beats to catch the eye, then it stays lit: a board that never rests is tiring. */
+.target-glow {
+  fill: #fff6c2;
+  opacity: 0.6;
+  pointer-events: none;
+  animation: target-glow 620ms ease-in-out 6 alternate;
+}
+
+@keyframes target-glow {
+  from {
+    opacity: 0.15;
+  }
+  to {
+    opacity: 0.95;
+  }
+}
+
+.target-edge {
+  fill: none;
+  stroke: #170e08;
+  stroke-linejoin: round;
+  stroke-width: 19;
 }
 
 .target-hex {
-  fill: rgb(230 174 66 / 0.08);
-  stroke: var(--accent);
-  stroke-width: 6;
-  stroke-dasharray: 16 9;
+  fill: rgb(255 214 46 / 0.2);
+  stroke: #ffd62e;
   stroke-linejoin: round;
+  stroke-width: 9;
 }
 
 .target-ring {
   fill: transparent;
-  stroke: var(--focus);
-  stroke-width: 6;
+  stroke: #ffd62e;
+  stroke-width: 10;
 }
 
 .target-ghost {
@@ -382,8 +406,12 @@
   opacity: 0.8;
 }
 
+.target:hover .target-mark:not(.target-hex, .target-ring) {
+  fill: #fff3a6;
+}
+
 .target:hover .target-hex {
-  fill: rgb(230 174 66 / 0.26);
+  fill: rgb(255 214 46 / 0.42);
 }
 
 .target:focus-visible .target-mark {
@@ -392,18 +420,33 @@
 }
 
 .target:focus-visible .target-hex {
-  fill: rgb(255 224 138 / 0.3);
-  stroke-dasharray: none;
+  fill: rgb(255 224 138 / 0.42);
 }
 
-.target-selected .target-mark:not(.target-hex, .target-ring) {
-  stroke: var(--focus);
-  stroke-width: 28;
-  stroke-linejoin: round;
+/* A bright halo sets a chosen piece apart from those already built. */
+.target-selected .target-glow {
+  fill: #ffd62e;
+  stroke: #170e08;
+  stroke-width: 4;
+  opacity: 1;
+  transform: scale(1.7);
+  animation: none;
+}
+
+.target-selected rect.target-glow {
+  transform: scale(1.32, 1.45);
+}
+
+/* Around a settlement that can grow, never over it. */
+.target .target-halo {
+  fill: none;
+  stroke: #fff6c2;
+  stroke-width: 14;
+  transform: none;
 }
 
 .target-selected .target-ring {
-  stroke-width: 10;
+  stroke-width: 16;
 }
 
 .target.target-selected .target-ghost {
@@ -412,8 +455,7 @@
 }
 
 .target-selected .target-hex {
-  fill: rgb(255 224 138 / 0.3);
-  stroke-dasharray: none;
+  fill: rgb(255 224 138 / 0.42);
 }
 
 /* Pulses in light, not in place: a moving piece is hard to click a second time. */

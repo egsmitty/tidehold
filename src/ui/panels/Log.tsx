@@ -1,13 +1,20 @@
 import { memo, useEffect, useMemo, useRef, useState } from 'react';
-import type { Board, GameEvent } from '../../engine/types.ts';
+import type { Board, DevCard, GameEvent, PlayerId } from '../../engine/types.ts';
 import { Emblem } from '../art/index.ts';
 import { HUMAN } from '../game/controller.ts';
 import { describeEvents, nameOf } from '../text/describe.ts';
 
 const RECENT_LINES = 120;
 
+interface LogProps {
+  events: readonly GameEvent[];
+  board: Board;
+  /** Opens a card someone played, to read what it does. */
+  onCard?: (card: DevCard, player: PlayerId) => void;
+}
+
 /** The story of the game, newest last. Only visible events ever reach it. */
-export const Log = memo(({ events, board }: { events: readonly GameEvent[]; board: Board }) => {
+export const Log = memo(({ events, board, onCard }: LogProps) => {
   const [showAll, setShowAll] = useState(false);
   const list = useRef<HTMLOListElement>(null);
   const lines = useMemo(() => describeEvents(events, board), [events, board]);
@@ -66,7 +73,17 @@ export const Log = memo(({ events, board }: { events: readonly GameEvent[]; boar
               ) : (
                 <Emblem player={line.player} size={20} />
               )}
-              <span>{line.text}</span>
+              {line.card && line.player !== null && onCard ? (
+                <button
+                  type="button"
+                  className="log-card"
+                  onClick={() => onCard(line.card!, line.player!)}
+                >
+                  {line.text}
+                </button>
+              ) : (
+                <span>{line.text}</span>
+              )}
             </li>
           ),
         )}

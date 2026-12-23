@@ -112,7 +112,9 @@ export const Compose = ({
       action: given && wanted ? offer(draft) : null,
       hint: wanted
         ? 'Now give something from your hand, or use “Ask who can help” to hear prices.'
-        : 'Lay out what you give and what you get.',
+        : market
+          ? 'You may make one offer, or let the chance go.'
+          : 'Lay out what you give and what you get.',
     };
   };
   const { submitLabel, action, hint } = plan();
@@ -188,7 +190,7 @@ export const Counter = ({
   const action = respond({ kind: 'counter', terms: { give: draft.iGet, want: draft.iGive } });
   const hint = changes ? null : 'Change the cards to make your own terms.';
   return (
-    <TradeWindow title={`Counter ${nameOf(offerer)}`} onClose={desk.clear}>
+    <TradeWindow title={`Counter ${nameOf(offerer)}`}>
       <Mats
         terms={draft}
         emptyGive={HAND_HINT}

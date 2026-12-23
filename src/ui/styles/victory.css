@@ -163,7 +163,7 @@
 }
 
 .points-table .is-winner .is-zero {
-  color: var(--wood-200);
+  color: var(--text-strong);
 }
 
 .points-table tbody .total {

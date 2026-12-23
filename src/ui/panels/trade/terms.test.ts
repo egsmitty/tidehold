@@ -1,7 +1,18 @@
 import { describe, expect, it } from 'vitest';
-import type { TradeReason } from '../../../bots/index.ts';
-import { createGame, emptyCounts, getPlayerView } from '../../../engine/index.ts';
-import type { ResourceCounts, TradeTerms } from '../../../engine/types.ts';
+import { createBot, type TradeReason } from '../../../bots/index.ts';
+import {
+  createGame,
+  emptyCounts,
+  getLegalActions,
+  getPlayerView,
+  seedToState,
+} from '../../../engine/index.ts';
+import {
+  RESOURCES,
+  type GameState,
+  type ResourceCounts,
+  type TradeTerms,
+} from '../../../engine/types.ts';
 import type { GameSnapshot } from '../../game/controller.ts';
 import { changesText, remarkFor, shortageText } from '../terms.ts';
 
@@ -24,7 +35,7 @@ describe('words about a trade', () => {
     expect(changesText(offer, offer)).toBe('');
   });
 
-  it('gives a stated reason, and stays vague when the reason could hide a missing card', () => {
+  it('never lets a refusal tell whether the bot holds the cards', () => {
     const { state } = createGame(
       {
         playerCount: 3,
@@ -34,20 +45,51 @@ describe('words about a trade', () => {
       },
       'remarks',
     );
-    state.players[1]!.hand = cards({ wood: 3 });
-    const remark = (reason: TradeReason | null, want: ResourceCounts) => {
-      const opponent = { level: 'easy', personality: 'balanced' } as const;
+    // The bot's real decision and the real remark, for the same table with different hidden hands.
+    const refusal = (hand: ResourceCounts, terms: TradeTerms) => {
+      const own = { ...state.players[1]!, hand };
+      const table: GameState = {
+        ...state,
+        activePlayer: 0,
+        phase: {
+          kind: 'tradePending',
+          offerer: 0,
+          terms,
+          responses: [null, null, null],
+          marketQueue: null,
+        },
+        players: state.players.map((player, id) => (id === 1 ? own : player)),
+      };
+      const { action, explanation } = createBot('medium').decide({
+        view: getPlayerView(table, 1),
+        history: [],
+        legal: getLegalActions(table, 1),
+        rng: { state: seedToState('remarks') },
+        budget: { iterations: 1 },
+      });
+      if (action.type !== 'respondTrade' || action.response.kind !== 'decline') return null;
+      const opponent = { level: 'medium', personality: 'balanced' } as const;
       const snapshot = {
-        view: getPlayerView(state, 0),
+        view: getPlayerView(table, 0),
         opponents: [null, opponent, opponent],
-        tradeReasons: [null, reason, null],
+        tradeReasons: [null, explanation![0]!.label as TradeReason, null],
       } as unknown as GameSnapshot;
-      const terms: TradeTerms = { give: cards({ wheat: 1 }), want };
-      return remarkFor({ kind: 'decline' }, 1, snapshot, terms);
+      return remarkFor(action.response, 1, snapshot, terms);
     };
-    expect(remark('trade:decline-supply-is-better', cards({ wood: 1 }))).toMatch(/supply/);
-    const held = remark('trade:decline-not-interested', cards({ wood: 1 }));
-    expect(remark('trade:decline-not-interested', cards({ rock: 1 }))).toBe(held);
-    expect(remark(null, cards({ rock: 1 }))).toBe(remark(null, cards({ wood: 1 })));
+    let compared = 0;
+    for (const asked of RESOURCES)
+      for (const offered of RESOURCES) {
+        if (asked === offered) continue;
+        for (const give of [emptyCounts(), cards({ [offered]: 1 })]) {
+          const terms = { give, want: cards({ [asked]: 1 }) };
+          const holding = refusal(cards({ [asked]: 3 }), terms);
+          const lacking = refusal(cards({ [offered]: 3 }), terms);
+          expect(lacking).not.toBeNull();
+          if (holding === null) continue;
+          expect(holding).toBe(lacking);
+          compared++;
+        }
+      }
+    expect(compared).toBeGreaterThan(0);
   });
 });

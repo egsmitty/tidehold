@@ -48,29 +48,50 @@ const HarborMarker = ({ id }: { id: number }) => {
   );
 };
 
-/** The mark that says "you can place here". */
+const PLUS = 'M-8 0H8M0-8V8';
+
+/** The mark that says "you can place here": bright, with a dark edge, so it shows on any terrain. */
 const Marker = ({ targets, id, pips }: { targets: BoardTargets; id: number; pips?: number }) => {
-  if (targets.kind === 'hex') {
-    return <path className="target-mark target-hex" d={HEX_TARGET} />;
-  }
-  if (targets.kind === 'edge') {
-    if (targets.ghost === 'none') return <HarborMarker id={id} />;
+  const { kind, ghost } = targets;
+  if (ghost === 'none')
+    return kind === 'hex' ? (
+      <path className="target-mark target-hex" d={HEX_TARGET} />
+    ) : (
+      <HarborMarker id={id} />
+    );
+  if (kind === 'hex')
+    return (
+      <>
+        <path className="target-edge" d={HEX_TARGET} />
+        <path className="target-mark target-hex" d={HEX_TARGET} />
+      </>
+    );
+  if (kind === 'edge')
     return (
       <g transform={`rotate(${edgePlace(id).angle})`}>
-        <rect className="target-hit" x="-42" y="-24" width="84" height="48" />
-        <rect className="target-mark target-slot" x="-27" y="-7" width="54" height="14" rx="4" />
+        <rect className="target-hit" x="-44" y="-26" width="88" height="52" />
+        <rect className="target-glow" x="-44" y="-25" width="88" height="50" rx="25" />
+        <rect className="target-mark" x="-32" y="-13" width="64" height="26" rx="13" />
+        <path className="target-plus" d={PLUS} />
       </g>
     );
-  }
-  const radius = targets.ghost === 'city' ? 38 : pips === undefined ? 14 : 19;
+  if (ghost === 'city')
+    return (
+      <>
+        <circle className="target-hit" r="48" />
+        <circle className="target-glow target-halo" r="57" />
+        <circle className="target-edge" r="44" />
+        <circle className="target-mark target-ring" r="44" />
+      </>
+    );
   return (
     <>
-      <circle className="target-hit" r="38" />
-      <circle
-        className={targets.ghost === 'city' ? 'target-mark target-ring' : 'target-mark'}
-        r={radius}
-      />
-      {pips !== undefined && (
+      <circle className="target-hit" r="40" />
+      <circle className="target-glow" r="36" />
+      <circle className="target-mark" r="22" />
+      {pips === undefined ? (
+        <path className="target-plus" d={PLUS} />
+      ) : (
         <text className="target-pips" y="8">
           {pips}
         </text>
@@ -84,6 +105,7 @@ interface TargetsProps {
   buildings: readonly (Building | null)[];
   targets: BoardTargets;
   selected: number | null;
+  picked: readonly number[];
   onSelect?: (id: number) => void;
   showPips: boolean;
 }
@@ -97,6 +119,7 @@ export const Targets = ({
   buildings,
   targets,
   selected,
+  picked,
   onSelect,
   showPips,
 }: TargetsProps) => {
@@ -143,7 +166,7 @@ export const Targets = ({
       aria-label={groupLabel}
     >
       {ids.map((id) => {
-        const isSelected = id === selected;
+        const isSelected = id === selected || picked.includes(id);
         const pips = showPips && ghost === 'settlement' ? vertexPips(board, id) : undefined;
         return (
           <g

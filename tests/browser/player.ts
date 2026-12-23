@@ -94,6 +94,12 @@ const answerPanel = async (panel: Locator): Promise<void> => {
   } else if (title === 'Monopoly') {
     await panel.locator('.pick').first().click();
     await panel.getByRole('button', { name: /^Collect/ }).click();
+  } else if (await panel.locator('.card-face').isVisible()) {
+    const play = panel
+      .getByRole('button', { name: /^Play/ })
+      .and(panel.locator(':not([aria-disabled])'));
+    if ((await play.count()) > 0) await play.click();
+    else await panel.getByRole('button', { name: /^Close/ }).click();
   } else {
     throw new Error(`The test player does not know the panel "${title}"`);
   }
@@ -116,7 +122,12 @@ export const playUntil = async (page: Page, done: () => Promise<boolean>): Promi
       await usable(page, 'Roll dice').click();
       turns++;
     } else if (await usable(page, 'End turn').isVisible()) {
-      const wishes = ['City', 'Settlement', 'Knight', 'Road Builder', 'Harvest', 'Monopoly'];
+      const card = page.locator('.dev-card.is-ready').first();
+      if (await card.isVisible()) {
+        await card.click();
+        continue;
+      }
+      const wishes = ['City', 'Settlement'];
       if (turns % 2 === 0) wishes.push('Road');
       wishes.push('Buy card');
       let acted = false;

@@ -198,6 +198,17 @@ export class GameController {
     return checkAction(this.state, action)?.message ?? null;
   }
 
+  /** What the human could do next if they made these moves first. Nothing is played. */
+  legalAfter(actions: readonly Action[]): readonly Action[] {
+    let { state } = this;
+    for (const action of actions) {
+      const result = applyAction(state, action);
+      if (!result.ok) return [];
+      state = result.state;
+    }
+    return getLegalActions(state, HUMAN);
+  }
+
   /** Plays a human move. Returns the engine's reason if it is refused. */
   act(action: Action): string | null {
     if (action.player !== HUMAN) return 'You can only move for yourself.';
