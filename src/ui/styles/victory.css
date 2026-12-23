@@ -1,0 +1,199 @@
+.victory {
+  display: grid;
+  gap: var(--space-5);
+  align-content: center;
+  width: min(1180px, 100%);
+  min-height: 100%;
+  padding: var(--space-5) var(--space-6);
+  margin: 0 auto;
+}
+
+.victory-head {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  gap: var(--space-5);
+  align-items: center;
+}
+
+.victory-head h1 {
+  font: 700 var(--size-3xl) / 1 var(--font-display);
+}
+
+.victory-head p {
+  margin-top: var(--space-1);
+  font-size: var(--size-lg);
+}
+
+.victory-actions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--space-3);
+}
+
+.points-table,
+.gained table {
+  width: 100%;
+  border-collapse: collapse;
+  font-variant-numeric: tabular-nums;
+}
+
+.points-table th,
+.points-table td,
+.gained th,
+.gained td {
+  padding: var(--space-2) var(--space-3);
+  text-align: center;
+}
+
+.points-table thead th {
+  font-size: var(--size-sm);
+  font-weight: var(--weight-medium);
+  vertical-align: bottom;
+}
+
+.points-table thead svg {
+  display: block;
+  margin: 0 auto 4px;
+}
+
+.points-table tbody tr,
+.gained tbody tr {
+  border-top: 1px solid var(--line);
+}
+
+.points-table th:first-child,
+.gained th:first-child {
+  text-align: left;
+}
+
+.points-table tbody th,
+.gained tbody th {
+  display: flex;
+  gap: var(--space-3);
+  align-items: center;
+  color: var(--text-strong);
+}
+
+.points-table .is-winner {
+  background: var(--wood-700);
+}
+
+.is-zero {
+  color: var(--text-muted);
+}
+
+.points-table .total {
+  color: var(--text-strong);
+  font-size: var(--size-xl);
+  font-weight: var(--weight-bold);
+  line-height: 1;
+}
+
+.gained .total {
+  color: var(--text-strong);
+  font-weight: var(--weight-bold);
+}
+
+.victory-lower {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--space-6);
+}
+
+.histogram figcaption {
+  display: flex;
+  justify-content: space-between;
+}
+
+.histogram svg {
+  display: block;
+  width: 100%;
+  max-height: 250px;
+}
+
+.legend {
+  display: flex;
+  gap: var(--space-4);
+  font-size: var(--size-sm);
+}
+
+.legend li {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+}
+
+.legend li::before {
+  width: 14px;
+  height: 10px;
+  border-radius: 2px;
+  background: var(--wood-300);
+  content: '';
+}
+
+.legend li.legend-line::before {
+  height: 3px;
+  background: var(--sea-foam);
+}
+
+.histogram .axis {
+  stroke: var(--line-strong);
+}
+
+.histogram .bar {
+  fill: var(--wood-300);
+}
+
+.histogram .hit {
+  fill: transparent;
+}
+
+.histogram .roll-column:hover .bar {
+  fill: var(--wood-200);
+}
+
+.histogram .expected {
+  fill: none;
+  pointer-events: none;
+  stroke: var(--sea-foam);
+  stroke-linejoin: round;
+  stroke-width: 2;
+}
+
+.histogram text {
+  fill: var(--text-body);
+  font-size: 13px;
+  text-anchor: middle;
+}
+
+.histogram .bar-count {
+  fill: var(--text-strong);
+  font-weight: var(--weight-bold);
+  paint-order: stroke;
+  pointer-events: none;
+  stroke: var(--wood-900);
+  stroke-width: 5;
+}
+
+.histogram .bar-label {
+  font-size: 14px;
+}
+
+.gained .note {
+  margin-top: var(--space-2);
+}
+
+@media (width < 1000px) {
+  .victory-head {
+    grid-template-columns: auto 1fr;
+  }
+
+  .victory-actions {
+    grid-column: 1 / -1;
+    grid-template-columns: repeat(4, 1fr);
+  }
+
+  .victory-lower {
+    grid-template-columns: 1fr;
+  }
+}

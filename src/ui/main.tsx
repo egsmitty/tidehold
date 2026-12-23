@@ -1,10 +1,19 @@
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
+import '../shared/theme.css';
+import './styles/base.css';
+import './styles/new-game.css';
+import './styles/game.css';
+import './styles/panels.css';
+import './styles/sheets.css';
+import './styles/victory.css';
+import './styles/motion.css';
 import { GAME_TITLE } from '../shared/strings.ts';
+import { App } from './App.tsx';
 
 document.title = GAME_TITLE;
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
-    <h1>{GAME_TITLE}</h1>
+    <App />
   </StrictMode>,
 );

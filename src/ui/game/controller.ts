@@ -1,0 +1,358 @@
+import type { BotDecision, BotInput, Personality } from '../../bots/index.ts';
+import {
+  applyAction,
+  checkAction,
+  createGame,
+  getLegalActions,
+  getPlayerView,
+  getVisibleEvents,
+  playersToAct,
+  seedToState,
+} from '../../engine/index.ts';
+import type { Action, GameEvent, GameState, PlayerId, PlayerView } from '../../engine/types.ts';
+import type { createBotClient } from '../../worker/client.ts';
+import {
+  clearSavedGame,
+  saveGame,
+  type GameSetup,
+  type OpponentLevel,
+  type RestoredGame,
+} from './saves.ts';
+import { freshEntropy } from './seeds.ts';
+import type { Speed } from './settings.ts';
+
+/** The person playing always sits in seat 0. */
+export const HUMAN: PlayerId = 0;
+
+export type BotClient = Pick<ReturnType<typeof createBotClient>, 'decide' | 'dispose'>;
+
+export interface OpponentInfo {
+  level: OpponentLevel;
+  personality: Personality;
+}
+
+export interface BotMove {
+  player: PlayerId;
+  action: Action;
+  explanation: NonNullable<BotDecision['explanation']>;
+}
+
+export interface Suggestion {
+  action: Action;
+  explanation: NonNullable<BotDecision['explanation']>;
+}
+
+/**
+ * Everything the screen may show. It is built only from what seat 0 is allowed to know, except
+ * `lastMoves`, which study mode shows behind a spoiler label.
+ */
+export interface GameSnapshot {
+  setup: GameSetup;
+  /** Indexed by player; null for the person playing. */
+  opponents: (OpponentInfo | null)[];
+  view: PlayerView;
+  events: readonly GameEvent[];
+  /** The human's listed legal actions. */
+  legal: readonly Action[];
+  /** Whether the human can do something now, including closing their own open offer. */
+  yourMove: boolean;
+  /** The computer player now deciding or about to move. */
+  waitingFor: PlayerId | null;
+  /** True until the roll-off has been seen. */
+  introOpen: boolean;
+  lastMoves: readonly (BotMove | null)[];
+  suggestion: Suggestion | 'thinking' | null;
+  /** Problems worth telling the player about; empty in a healthy game. */
+  problems: readonly string[];
+  saveFailed: boolean;
+}
+
+/** How long each computer move stays on screen at least before the next, in milliseconds. */
+const PAUSE: Record<Speed, number> = { slow: 1500, normal: 800, fast: 300, instant: 0 };
+
+/** Answers to an offer are quick to read; a played card takes longer. */
+const PAUSE_SCALE: Partial<Record<Action['type'], number>> = {
+  playKnight: 1.4,
+  playMonopoly: 1.6,
+  playHarvest: 1.4,
+  offerTrade: 1.3,
+  respondTrade: 0.6,
+  endTurn: 0.4,
+  passMarket: 0.5,
+};
+
+const PERSONALITY_ORDER: Personality[] = ['expander', 'cityBuilder', 'army', 'balanced'];
+
+/**
+ * Hears each move's visible events just before the screen changes, with the view it changes to.
+ * It may return how many milliseconds it needs to show them; computer players wait that long.
+ */
+export type EventWatcher = (events: GameEvent[], after: PlayerView) => number | void;
+
+let nextControllerId = 1;
+
+export class GameController {
+  /** Tells one game from the next, so that React starts each with a clean screen. */
+  readonly id = nextControllerId++;
+  private state: GameState;
+  /** Full record, secrets included. Each player only ever gets getVisibleEvents of it. */
+  private events: GameEvent[];
+  private readonly actions: Action[];
+  private snapshot: GameSnapshot;
+  private readonly watchers = new Set<() => void>();
+  private readonly eventWatchers = new Set<EventWatcher>();
+  private speed: Speed = 'normal';
+  private endPause: (() => void) | null = null;
+  /** Until then the last move is still being shown. */
+  private busyUntil = 0;
+  private running = false;
+  private disposed = false;
+
+  readonly setup: GameSetup;
+  private readonly client: BotClient;
+  /** Shuffled the deck and decided the roll-off. The seed only decides the board. */
+  private readonly entropy: number | undefined;
+
+  constructor(setup: GameSetup, client: BotClient, restored?: RestoredGame) {
+    this.setup = setup;
+    this.client = client;
+    this.entropy = restored ? restored.saved.entropy : freshEntropy();
+    const start = restored ?? createGame(setup.config, setup.seed, this.entropy);
+    this.state = start.state;
+    this.events = start.events;
+    this.actions = restored ? [...restored.saved.actions] : [];
+
+    // Personalities come from the seed, so a resumed or replayed game has the same characters.
+    const shift = seedToState(setup.seed) % PERSONALITY_ORDER.length;
+    const opponents = [
+      null,
+      ...setup.opponents.map((level, i) => ({
+        level,
+        personality: PERSONALITY_ORDER[(shift + i) % PERSONALITY_ORDER.length]!,
+      })),
+    ];
+    this.snapshot = {
+      setup,
+      opponents,
+      ...this.visiblePart(),
+      waitingFor: null,
+      introOpen: this.actions.length === 0,
+      lastMoves: opponents.map(() => null),
+      suggestion: null,
+      problems: [],
+      saveFailed: false,
+    };
+  }
+
+  // For React's useSyncExternalStore, so these are bound.
+  readonly subscribe = (watcher: () => void): (() => void) => {
+    this.watchers.add(watcher);
+    return () => this.watchers.delete(watcher);
+  };
+  readonly getSnapshot = (): GameSnapshot => this.snapshot;
+
+  /** Reports new visible events once each, for sound and animation. */
+  onEvents(watcher: EventWatcher): () => void {
+    this.eventWatchers.add(watcher);
+    return () => this.eventWatchers.delete(watcher);
+  }
+
+  setSpeed(speed: Speed): void {
+    this.speed = speed;
+    if (speed === 'instant') this.skip();
+  }
+
+  /** Closes the roll-off and lets play begin. Also starts a resumed game. */
+  begin(): void {
+    this.update({ introOpen: false });
+    void this.runBots();
+  }
+
+  /** Cuts the current pause short. */
+  skip(): void {
+    this.busyUntil = 0;
+    this.endPause?.();
+  }
+
+  /** Why the human can't do this now, or null when they can. */
+  whyNot(action: Action): string | null {
+    return checkAction(this.state, action)?.message ?? null;
+  }
+
+  /** Plays a human move. Returns the engine's reason if it is refused. */
+  act(action: Action): string | null {
+    if (action.player !== HUMAN) return 'You can only move for yourself.';
+    const problem = this.apply(action);
+    if (problem === null) void this.runBots();
+    return problem;
+  }
+
+  async suggest(): Promise<void> {
+    if (!this.snapshot.yourMove || this.snapshot.suggestion === 'thinking') return;
+    const askedAt = this.actions.length;
+    this.update({ suggestion: 'thinking' });
+    const { action, explanation, error } = await this.ask(HUMAN, 'hard', 'balanced', 'suggest');
+    if (this.disposed || this.actions.length !== askedAt) return;
+    // A fallback move is only there to keep a game going. It isn't advice.
+    if (error !== undefined) {
+      this.update({ suggestion: null });
+      this.report(`No suggestion this time: ${error}`);
+      return;
+    }
+    this.update({ suggestion: { action, explanation: explanation ?? [] } });
+  }
+
+  clearSuggestion(): void {
+    if (this.snapshot.suggestion !== 'thinking') this.update({ suggestion: null });
+  }
+
+  clearProblems(): void {
+    this.update({ problems: [] });
+  }
+
+  exportReplay(): string {
+    return JSON.stringify(this.savedGame());
+  }
+
+  /** The replay plus anything that went wrong. It can be imported like any other replay. */
+  bugReport(): string {
+    return JSON.stringify({ ...this.savedGame(), problems: this.allProblems });
+  }
+
+  dispose(): void {
+    this.disposed = true;
+    this.skip();
+    this.client.dispose();
+    this.watchers.clear();
+    this.eventWatchers.clear();
+  }
+
+  private readonly allProblems: string[] = [];
+
+  private savedGame() {
+    return {
+      version: 1 as const,
+      config: this.setup.config,
+      seed: this.setup.seed,
+      entropy: this.entropy,
+      actions: this.actions,
+      opponents: this.setup.opponents,
+    };
+  }
+
+  private visiblePart() {
+    const { phase, activePlayer } = this.state;
+    const legal = getLegalActions(this.state, HUMAN);
+    return {
+      view: getPlayerView(this.state, HUMAN),
+      events: getVisibleEvents(this.events, HUMAN),
+      legal,
+      // Discards are not listed as legal actions, hence the first half.
+      yourMove: playersToAct(phase, activePlayer).includes(HUMAN) || legal.length > 0,
+    };
+  }
+
+  private update(change: Partial<GameSnapshot>): void {
+    this.snapshot = { ...this.snapshot, ...change };
+    this.watchers.forEach((watcher) => watcher());
+  }
+
+  private report(problem: string): void {
+    this.allProblems.push(`After move ${this.actions.length}: ${problem}`);
+    this.update({ problems: [...this.snapshot.problems, problem] });
+  }
+
+  private apply(chosen: Action): string | null {
+    // Dice are truly random. Recording the randomness in the action keeps replays exact.
+    const action = chosen.type === 'roll' ? { ...chosen, entropy: freshEntropy() } : chosen;
+    const result = applyAction(this.state, action);
+    if (!result.ok) return result.error.message;
+    this.state = result.state;
+    this.events.push(...result.events);
+    this.actions.push(action);
+    let saveFailed = false;
+    if (result.state.phase.kind === 'gameOver') clearSavedGame();
+    else saveFailed = !saveGame(this.savedGame());
+    const next = this.visiblePart();
+    const visible = getVisibleEvents(result.events, HUMAN);
+    const waits = [...this.eventWatchers].map((watcher) => watcher(visible, next.view) ?? 0);
+    const least = action.player === HUMAN ? 0 : PAUSE[this.speed] * (PAUSE_SCALE[action.type] ?? 1);
+    this.busyUntil = performance.now() + Math.max(least, ...waits);
+    this.update({ ...next, suggestion: null, saveFailed });
+    return null;
+  }
+
+  private ask(
+    player: PlayerId,
+    level: OpponentLevel,
+    personality: Personality,
+    purpose: 'move' | 'suggest',
+  ) {
+    const input: Omit<BotInput, 'rng' | 'budget'> = {
+      view: getPlayerView(this.state, player),
+      history: getVisibleEvents(this.events, player),
+      legal: getLegalActions(this.state, player),
+      personality,
+    };
+    // Tied to the move number, so a resumed game's bots play as they would have.
+    const seed = `${this.setup.seed}/${purpose}/${player}/${this.actions.length}`;
+    return this.client.decide(level, input, seed);
+  }
+
+  /** Plays computer moves until the game waits for the human only, or is over. */
+  private async runBots(): Promise<void> {
+    if (this.running || this.snapshot.introOpen) return;
+    this.running = true;
+    try {
+      while (!this.disposed) {
+        const { phase, activePlayer } = this.state;
+        const player = playersToAct(phase, activePlayer).find((id) => id !== HUMAN);
+        if (player === undefined) break;
+        this.update({ waitingFor: player });
+        await this.playBotMove(player);
+      }
+    } catch (error) {
+      // The client already swaps in legal moves, so this is a real defect. Say so, don't hang.
+      if (!this.disposed) this.report(error instanceof Error ? error.message : String(error));
+    } finally {
+      this.running = false;
+      if (!this.disposed) this.update({ waitingFor: null });
+    }
+  }
+
+  private async playBotMove(player: PlayerId): Promise<void> {
+    const { level, personality } = this.snapshot.opponents[player]!;
+    const askedAt = this.actions.length;
+    // Thinking happens while the last move is still being shown.
+    const decision = await this.ask(player, level, personality, 'move');
+    if (this.disposed) return;
+    await this.pause(this.busyUntil - performance.now());
+    if (this.disposed) return;
+    // The human can act meanwhile, by discarding or withdrawing an offer. The answer then belongs
+    // to an old position, so the loop asks again.
+    if (this.actions.length !== askedAt) return;
+    if (decision.error !== undefined) this.report(decision.error);
+
+    const problem = this.apply(decision.action);
+    if (problem !== null) throw new Error(`A computer player's move was refused: ${problem}`);
+    if (decision.explanation) {
+      const move = { player, action: decision.action, explanation: decision.explanation };
+      this.update({
+        lastMoves: this.snapshot.lastMoves.map((old, id) => (id === player ? move : old)),
+      });
+    }
+  }
+
+  private pause(milliseconds: number): Promise<void> {
+    if (milliseconds <= 0) return Promise.resolve();
+    return new Promise((resolve) => {
+      const done = () => {
+        clearTimeout(timer);
+        this.endPause = null;
+        resolve();
+      };
+      const timer = setTimeout(done, milliseconds);
+      this.endPause = done;
+    });
+  }
+}

@@ -1,0 +1,120 @@
+import {
+  applyInPlace,
+  createGame,
+  emptyCounts,
+  getLegalActions,
+  playersToAct,
+} from '../../src/engine/index.ts';
+import {
+  RESOURCES,
+  type Action,
+  type GameConfig,
+  type GameState,
+  type ResourceCounts,
+} from '../../src/engine/types.ts';
+
+const config: GameConfig = {
+  playerCount: 4,
+  boardType: 'classic',
+  targetPoints: 12,
+  houseRules: { friendlyRobber: false, eventDeck: false, marketDay: true },
+};
+
+const discardAny = (hand: ResourceCounts, owed: number): ResourceCounts => {
+  const cards = emptyCounts();
+  for (const resource of RESOURCES) {
+    cards[resource] = Math.min(hand[resource], owed);
+    owed -= cards[resource];
+  }
+  return cards;
+};
+
+/** A one for one swap between two players that both can pay, if there is one. */
+const swap = (state: GameState, from: number, to: number) => {
+  const holds = (player: number) => RESOURCES.filter((r) => state.players[player]!.hand[r] > 0);
+  for (const give of holds(from))
+    for (const want of holds(to))
+      if (give !== want)
+        return {
+          give: { ...emptyCounts(), [give]: 1 },
+          want: { ...emptyCounts(), [want]: 1 },
+        };
+  return null;
+};
+
+const offerBy = (state: GameState, player: number, other: number): Action | null => {
+  const terms = swap(state, player, other);
+  return terms && { player, type: 'offerTrade', terms };
+};
+
+const myPhase = (kind: GameState['phase']['kind']) => (state: GameState) =>
+  state.phase.kind === kind && state.activePlayer === 0;
+
+/** An offer to the human for something they do not hold. */
+const offerTooDear = (state: GameState): Action | null => {
+  const give = RESOURCES.find((r) => state.players[1]!.hand[r] > 0);
+  const want = RESOURCES.find((r) => r !== give && state.players[0]!.hand[r] === 0);
+  if (!give || !want) return null;
+  const terms = { give: { ...emptyCounts(), [give]: 1 }, want: { ...emptyCounts(), [want]: 1 } };
+  return { player: 1, type: 'offerTrade', terms };
+};
+
+/** Each finds a position; it may add one last move to get there. */
+const WANTED = {
+  discard: (state) => state.phase.kind === 'discarding' && state.phase.owed[0]! > 0,
+  robber: myPhase('movingRobber'),
+  stealing: myPhase('stealing'),
+  roadBuilder: myPhase('roadBuilding'),
+  market: (state) => state.phase.kind === 'marketDay' && state.phase.queue[0] === 0,
+  roll: (state) => myPhase('beforeRoll')(state) && state.turn > 30,
+  myOffer: (state) => myPhase('actions')(state) && state.turn > 20 && offerBy(state, 0, 2),
+  botOffer: (state) =>
+    state.phase.kind === 'actions' && state.activePlayer === 1 && offerBy(state, 1, 0),
+  dearOffer: (state) =>
+    state.phase.kind === 'actions' && state.activePlayer === 1 && offerTooDear(state),
+} satisfies Record<string, (state: GameState) => boolean | Action | null>;
+
+export type Position = keyof typeof WANTED;
+
+let found: Record<Position, string> | null = null;
+
+/** Saved games stopped at each kind of moment, found by playing at random with a fixed seed. */
+export const savedPositions = (): Record<Position, string> => {
+  if (found) return found;
+  const saves: Partial<Record<Position, string>> = {};
+  const missing = new Set(Object.keys(WANTED) as Position[]);
+  let random = 7;
+  const pick = <T>(items: T[]): T => {
+    random = (Math.imul(random, 1103515245) + 12345) >>> 0;
+    return items[Math.floor((random / 2 ** 32) * items.length)]!;
+  };
+  for (let game = 0; missing.size > 0 && game < 50; game++) {
+    const seed = `reload-${game}`;
+    const { state } = createGame(config, seed);
+    const actions: Action[] = [];
+    while (state.phase.kind !== 'gameOver' && actions.length < 1500) {
+      for (const name of missing) {
+        const match = WANTED[name](state);
+        if (!match) continue;
+        const played = match === true ? actions : [...actions, match];
+        const opponents = ['easy', 'easy', 'easy'];
+        saves[name] = JSON.stringify({ version: 1, config, seed, actions: played, opponents });
+        missing.delete(name);
+      }
+      const player = playersToAct(state.phase, state.activePlayer)[0]!;
+      const action: Action =
+        state.phase.kind === 'discarding'
+          ? {
+              player,
+              type: 'discard',
+              cards: discardAny(state.players[player]!.hand, state.phase.owed[player]!),
+            }
+          : pick(getLegalActions(state, player));
+      const problem = applyInPlace(state, action, []);
+      if (problem) throw new Error(problem.message);
+      actions.push(action);
+    }
+  }
+  if (missing.size > 0) throw new Error(`Not found: ${[...missing].join(', ')}`);
+  return (found = saves as Record<Position, string>);
+};

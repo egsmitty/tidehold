@@ -1,0 +1,209 @@
+/* Modal dialogs: rules, settings, menu, shortcuts and the roll-off. */
+.modal {
+  width: min(560px, calc(100vw - 48px));
+  max-height: calc(100vh - 48px);
+  padding: 0;
+  border: 6px solid var(--wood-600);
+  border-radius: var(--radius-lg);
+  background: var(--wood-800) var(--grain);
+  box-shadow: var(--shadow-dialog);
+  color: var(--text-body);
+}
+
+.modal::backdrop {
+  background: var(--scrim);
+}
+
+.modal-body {
+  display: grid;
+  gap: var(--space-4);
+  padding: var(--space-5);
+}
+
+.modal-head {
+  display: flex;
+  gap: var(--space-4);
+  align-items: center;
+  justify-content: space-between;
+}
+
+.modal-head h2 {
+  font: 700 var(--size-2xl) / 1 var(--font-display);
+}
+
+.settings h3 {
+  padding-top: var(--space-3);
+  border-top: 1px solid var(--line);
+}
+
+.settings .choice legend {
+  margin-bottom: var(--space-2);
+}
+
+.menu-list {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--space-3);
+}
+
+.menu textarea {
+  width: 100%;
+  border: 1px solid var(--line-strong);
+  background: var(--wood-900);
+}
+
+.shortcuts {
+  width: min(780px, calc(100vw - 48px));
+}
+
+.shortcut-groups {
+  columns: 2;
+  column-gap: var(--space-6);
+}
+
+.shortcut-groups section {
+  margin-bottom: var(--space-4);
+  break-inside: avoid;
+}
+
+.shortcut-groups dl > div {
+  display: grid;
+  grid-template-columns: 4.6rem 1fr;
+  align-items: baseline;
+  padding: 3px 0;
+}
+
+.shortcut-groups kbd {
+  color: var(--text-strong);
+  opacity: 1;
+}
+
+.roll-off {
+  width: min(480px, calc(100vw - 48px));
+}
+
+.roll-off li {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  gap: var(--space-3);
+  align-items: center;
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-sm);
+}
+
+.roll-off li.is-winner {
+  background: var(--wood-600);
+}
+
+.roll-off-totals {
+  color: var(--text-strong);
+  font-size: var(--size-xl);
+  font-weight: var(--weight-bold);
+  font-variant-numeric: tabular-nums;
+}
+
+/* How to play */
+.how-to {
+  width: min(940px, calc(100vw - 48px));
+}
+
+.lesson {
+  display: grid;
+  gap: var(--space-2);
+}
+
+.lesson + .lesson {
+  padding-top: var(--space-4);
+  border-top: 1px solid var(--line);
+}
+
+.lesson p {
+  max-width: 72ch;
+}
+
+.lesson-board {
+  grid-template-columns: 1fr 1fr;
+  gap: var(--space-5);
+}
+
+.lesson-board > div:last-child {
+  display: grid;
+  gap: var(--space-2);
+  align-content: start;
+}
+
+.lesson-art {
+  overflow: hidden;
+  min-height: 330px;
+  border-radius: var(--radius-md);
+}
+
+.lesson-columns {
+  grid-template-columns: 1fr 1fr;
+  gap: var(--space-5);
+}
+
+.with-dice {
+  display: grid;
+  grid-template-columns: auto auto 1fr;
+  gap: var(--space-2);
+}
+
+.pays {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: var(--space-2) var(--space-4);
+}
+
+.pays li {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  font-size: var(--size-sm);
+  line-height: 1.2;
+}
+
+.pays b,
+.card-list b {
+  display: block;
+}
+
+.cost-table {
+  border-collapse: collapse;
+}
+
+.cost-table tr + tr {
+  border-top: 1px solid var(--line);
+}
+
+.cost-table th,
+.cost-table td {
+  padding: var(--space-2) var(--space-3) var(--space-2) 0;
+  text-align: left;
+}
+
+.cost-table th {
+  display: flex;
+  gap: var(--space-3);
+  align-items: center;
+  color: var(--text-strong);
+}
+
+.card-list {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--space-3) var(--space-5);
+}
+
+.card-list li {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: var(--space-3);
+  align-items: center;
+}
+
+@media (width < 1000px) {
+  .lesson-board {
+    grid-template-columns: 1fr;
+  }
+}

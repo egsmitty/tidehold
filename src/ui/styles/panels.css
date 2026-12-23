@@ -1,0 +1,398 @@
+/* Docked dialogs beside the board: trades, discards, choices, advice. */
+.panel,
+.study {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  gap: var(--space-3);
+  padding: var(--space-3);
+  border: 1px solid var(--accent);
+  border-radius: var(--radius-md);
+  background: var(--wood-700);
+}
+
+.panel {
+  flex: 0 1 auto;
+  gap: var(--space-2);
+  overflow: hidden auto;
+}
+
+.panel:focus-visible {
+  outline-offset: -2px;
+}
+
+.panel-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.panel p {
+  font-size: var(--size-sm);
+}
+
+.panel .choice-bar span {
+  padding-inline: var(--space-2);
+}
+
+.goals {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  align-items: center;
+  font-size: var(--size-sm);
+}
+
+.goals > span {
+  width: 100%;
+}
+
+.goal {
+  flex: 1;
+  padding: 2px var(--space-1);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-sm);
+  background: var(--wood-800);
+  color: var(--text-strong);
+  cursor: pointer;
+}
+
+.goal:hover {
+  background: var(--wood-500);
+}
+
+.trade-table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.trade-table thead th {
+  padding-bottom: var(--space-1);
+  font-size: var(--size-sm);
+  font-weight: var(--weight-medium);
+}
+
+.trade-table thead th:first-child {
+  font-size: 0;
+}
+
+.trade-table tbody tr {
+  border-top: 1px solid var(--line);
+}
+
+.trade-table tbody th {
+  display: flex;
+  gap: 5px;
+  align-items: center;
+  padding: 3px 0;
+  color: var(--text-strong);
+  font-weight: var(--weight-medium);
+  line-height: 1.15;
+  text-align: left;
+}
+
+.trade-table small,
+.discard-list small,
+.victim small {
+  display: block;
+  font-weight: var(--weight-regular);
+}
+
+.trade-table td {
+  text-align: center;
+}
+
+.trade-table .stepper {
+  grid-template-columns: 27px 1.5em 27px;
+}
+
+.trade-table .stepper button {
+  width: 27px;
+}
+
+.outcome {
+  padding-left: var(--space-3);
+  border-left: 3px solid var(--line-strong);
+}
+
+.outcome-good {
+  color: var(--text-good);
+}
+
+.outcome-bad {
+  color: var(--text-warn);
+}
+
+.terms {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--space-2);
+}
+
+.terms > div {
+  padding: var(--space-2);
+  border-radius: var(--radius-sm);
+  background: var(--wood-900);
+}
+
+.terms dt {
+  font-size: var(--size-sm);
+}
+
+.terms .card-count {
+  font-size: var(--size-lg);
+}
+
+/* Stays in reach when a panel is taller than its space. */
+.panel .panel-foot {
+  position: sticky;
+  z-index: 1;
+  bottom: calc(-1 * var(--space-3));
+  padding: var(--space-2) 0 var(--space-3);
+  margin-bottom: calc(-1 * var(--space-3));
+  background: var(--wood-700);
+}
+
+.panel-foot > .button {
+  flex: 1;
+  padding-inline: var(--space-2);
+}
+
+/* Accept is the big one; the two ways to say "not quite" share a row. */
+.offer-answers {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+}
+
+.offer-answers > .tip-anchor > .button {
+  width: 100%;
+}
+
+.offer-answers > .tip-anchor {
+  display: flex;
+}
+
+.offer-answers > .tip-anchor:first-child {
+  grid-column: 1 / -1;
+}
+
+.terms-small > div {
+  padding: 4px var(--space-2);
+}
+
+.terms-small .card-counts {
+  gap: 0 var(--space-2);
+}
+
+.answers {
+  display: grid;
+  gap: var(--space-2);
+}
+
+.answer {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: var(--space-2);
+  align-items: start;
+  padding-top: var(--space-2);
+  border-top: 1px solid var(--line);
+}
+
+.answer > .counter-terms,
+.answer > .tip-anchor {
+  grid-column: 1 / -1;
+}
+
+.answer .tip-anchor .button {
+  width: 100%;
+}
+
+.answer .tip-anchor {
+  display: flex;
+}
+
+.answer q {
+  color: var(--text-muted);
+  font-size: var(--size-sm);
+}
+
+.answer-accept .answer-words p {
+  color: var(--text-good);
+}
+
+.changes {
+  margin-top: var(--space-1);
+  color: var(--text-warn);
+}
+
+.discard-list li {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  gap: var(--space-2);
+  align-items: center;
+  padding: 5px 0;
+  border-top: 1px solid var(--line);
+}
+
+.discard-name {
+  color: var(--text-strong);
+  font-weight: var(--weight-medium);
+  line-height: 1.15;
+}
+
+.pick-row {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 5px;
+}
+
+.pick-row > .tip-anchor {
+  display: flex;
+}
+
+.pick {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  align-items: center;
+  width: 100%;
+  padding: 6px 2px;
+  border: 2px solid var(--line);
+  border-radius: var(--radius-sm);
+  background: var(--wood-800);
+  color: var(--text-strong);
+  cursor: pointer;
+  font-size: var(--size-sm);
+}
+
+.pick:hover:not([aria-disabled]) {
+  background: var(--wood-600);
+}
+
+.pick[aria-pressed='true'] {
+  border-color: var(--accent);
+  background: var(--wood-900);
+}
+
+.pick[aria-disabled] {
+  color: var(--text-muted);
+}
+
+.pick[aria-disabled] svg {
+  opacity: 0.4;
+}
+
+.chosen {
+  display: flex;
+  gap: var(--space-2);
+  align-items: center;
+}
+
+.empty-card {
+  width: 42px;
+  height: 58px;
+  border: 2px dashed var(--line-strong);
+  border-radius: 5px;
+}
+
+.victims {
+  display: grid;
+  gap: var(--space-2);
+}
+
+.victim {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  gap: var(--space-3);
+  align-items: center;
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-sm);
+  background: var(--wood-600);
+  cursor: pointer;
+  text-align: left;
+}
+
+.victim:hover {
+  background: var(--wood-500);
+}
+
+.suggested {
+  color: var(--text-strong);
+}
+
+.panel summary,
+.study summary {
+  cursor: pointer;
+  font-size: var(--size-sm);
+}
+
+.study {
+  border-color: var(--line-strong);
+  background: var(--wood-800);
+  font-size: var(--size-sm);
+}
+
+/* Making a choice comes first; the study notes return when it is made. */
+.side:has(.panel) .study {
+  display: none;
+}
+
+.study summary {
+  display: flex;
+  gap: var(--space-2);
+  align-items: center;
+}
+
+.spoiler {
+  color: var(--text-warn);
+}
+
+.score-parts {
+  margin-top: var(--space-2);
+}
+
+.score-parts li {
+  display: grid;
+  grid-template-columns: 1fr 70px 44px;
+  gap: var(--space-2);
+  align-items: center;
+  font-size: var(--size-xs);
+}
+
+.score-track {
+  position: relative;
+  height: 8px;
+  background: linear-gradient(var(--line-strong), var(--line-strong)) center / 1px 100% no-repeat;
+}
+
+.score-bar {
+  position: absolute;
+  left: 50%;
+  height: 100%;
+  border-radius: 0 2px 2px 0;
+  background: var(--text-good);
+}
+
+.score-bar.is-negative {
+  right: 50%;
+  left: auto;
+  border-radius: 2px 0 0 2px;
+  background: var(--text-danger);
+}
+
+.score-value {
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+
+.panel-foot + .button {
+  margin-top: var(--space-2);
+}
+
+.cannot-pay {
+  padding-left: var(--space-3);
+  border-left: 3px solid var(--text-warn);
+  color: var(--text-warn);
+  font-weight: var(--weight-medium);
+}

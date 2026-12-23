@@ -116,11 +116,11 @@
   stroke-width: 9;
   stroke-linejoin: round;
   pointer-events: none;
-  animation: glow 620ms ease-in-out 3 alternate;
+  animation: glow calc(460ms * var(--tempo, 1)) ease-in-out 3 alternate;
 }
 
 .chip-lit {
-  animation: chip-bounce 520ms var(--ease-out);
+  animation: chip-bounce calc(560ms * var(--tempo, 1)) var(--ease-out);
 }
 
 @keyframes glow {
@@ -142,30 +142,194 @@
   pointer-events: none;
 }
 
+/*
+ * Motion. Every duration is scaled by --tempo, which is 0 when nothing should move. Pieces fall
+ * with gravity (slow, then fast), squash a little where they hit, and hop once.
+ */
+.board-land,
+.board-play {
+  will-change: transform;
+}
+
 .piece-drop {
-  animation: piece-drop 420ms cubic-bezier(0.4, 0, 0.6, 1);
+  animation: piece-drop calc(520ms * var(--tempo, 1)) both;
+}
+
+.piece-drop-road {
+  --tilt: 9deg;
+}
+
+.piece-drop-city {
+  --height: -170px;
+
+  animation: piece-drop calc(600ms * var(--tempo, 1)) calc(330ms * var(--tempo, 1)) both;
 }
 
 @keyframes piece-drop {
   0% {
     opacity: 0;
-    transform: translateY(-70px) scale(1.15);
+    transform: translateY(var(--height, -120px)) rotate(var(--tilt, 0deg)) scale(1.18);
+    animation-timing-function: cubic-bezier(0.55, 0, 0.9, 0.55);
+  }
+  18% {
+    opacity: 1;
+  }
+  45% {
+    transform: translateY(0) scale(1.08, 0.86);
+    animation-timing-function: cubic-bezier(0.2, 0.7, 0.4, 1);
+  }
+  66% {
+    transform: translateY(-13px) scale(0.98, 1.03);
+    animation-timing-function: cubic-bezier(0.6, 0, 0.8, 0.5);
+  }
+  86% {
+    transform: translateY(0) scale(1.03, 0.96);
+  }
+  100% {
+    transform: none;
+  }
+}
+
+/* The settlement a city replaces is taken back into the hand. */
+.piece-lift {
+  opacity: 0;
+  animation: piece-lift calc(420ms * var(--tempo, 1)) ease-in both;
+}
+
+@keyframes piece-lift {
+  0% {
+    opacity: 1;
+    transform: none;
   }
   60% {
     opacity: 1;
-    transform: translateY(0) scale(1);
-  }
-  78% {
-    transform: translateY(-7px);
   }
   100% {
-    transform: translateY(0);
+    opacity: 0;
+    transform: translateY(-120px) rotate(-10deg) scale(1.12);
   }
+}
+
+.landing {
+  pointer-events: none;
+}
+
+.landing-shadow {
+  fill: #0a0704;
+  opacity: 0;
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: landing-shadow calc(520ms * var(--tempo, 1)) var(--wait, 0ms) ease-in both;
+}
+
+@keyframes landing-shadow {
+  0% {
+    opacity: 0;
+    transform: scale(1.7);
+  }
+  45% {
+    opacity: 0.45;
+    transform: scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(1);
+  }
+}
+
+.dust {
+  fill: #ecd6ab;
+  opacity: 0;
+  animation: dust calc(560ms * var(--tempo, 1)) calc(225ms * var(--tempo, 1) + var(--wait, 0ms))
+    cubic-bezier(0.1, 0.7, 0.3, 1) both;
+}
+
+@keyframes dust {
+  0% {
+    opacity: 0;
+    transform: scale(0.3);
+  }
+  12% {
+    opacity: 0.75;
+  }
+  100% {
+    opacity: 0;
+    transform: translate(var(--dx), var(--dy)) scale(1.25);
+  }
+}
+
+.landing-late {
+  --wait: calc(370ms * var(--tempo, 1));
 }
 
 .robber {
   pointer-events: none;
-  transition: transform 600ms var(--ease-out);
+  transition: transform calc(700ms * var(--tempo, 1)) cubic-bezier(0.45, 0.05, 0.4, 1);
+}
+
+.landing-robber {
+  --wait: calc(410ms * var(--tempo, 1));
+}
+
+.robber-hop {
+  animation: robber-hop calc(760ms * var(--tempo, 1)) both;
+}
+
+@keyframes robber-hop {
+  0% {
+    transform: none;
+    animation-timing-function: cubic-bezier(0.2, 0.7, 0.4, 1);
+  }
+  35% {
+    transform: translateY(-92px) rotate(-7deg) scale(1.16);
+  }
+  58% {
+    transform: translateY(-92px) rotate(4deg) scale(1.16);
+    animation-timing-function: cubic-bezier(0.6, 0, 0.9, 0.5);
+  }
+  84% {
+    transform: scale(1.1, 0.85);
+  }
+  100% {
+    transform: none;
+  }
+}
+
+.lit-road {
+  pointer-events: none;
+}
+
+.lit-road-halo {
+  fill: var(--focus);
+  opacity: 0;
+  animation: lit-road calc(1500ms * var(--tempo, 1)) calc(var(--order) * 95ms * var(--tempo, 1))
+    ease-in-out both;
+}
+
+.lit-road-core {
+  fill: #fffbe9;
+  opacity: 0;
+  animation: lit-road calc(900ms * var(--tempo, 1)) calc(var(--order) * 95ms * var(--tempo, 1))
+    ease-in-out both;
+}
+
+@keyframes lit-road {
+  20% {
+    opacity: 0.75;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+
+.piece-cheer {
+  animation: piece-cheer calc(460ms * var(--tempo, 1)) ease-out 4 alternate;
+}
+
+@keyframes piece-cheer {
+  to {
+    transform: translateY(-30px) scale(1.12);
+  }
 }
 
 /* Legal spots */
@@ -280,6 +444,12 @@
 }
 
 /* Reduced motion: from the game's setting, or from the system. */
+.board-still .landing,
+.board-still .piece-lift,
+.board-still .lit-road {
+  display: none;
+}
+
 .board-still *,
 .board-still {
   animation: none !important;

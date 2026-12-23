@@ -2,7 +2,7 @@ import { useEffect, useId, useState } from 'react';
 import './board.css';
 import { Island } from './Island.tsx';
 import { MissingNumber, NumberChip } from './NumberChip.tsx';
-import { House, Road, Robber } from './Pieces.tsx';
+import { House, LitRoad, Road, Robber } from './Pieces.tsx';
 import { Sea } from './Sea.tsx';
 import { Targets } from './Targets.tsx';
 import { VIEW_BOX, at, hexPath, hexPoint, vertexPoint } from './layout.ts';
@@ -11,6 +11,7 @@ import type { BoardViewProps } from './types.ts';
 export type { BoardTargets, BoardViewProps } from './types.ts';
 
 const LIT_HEX = hexPath(90);
+const NO_ROADS: readonly number[] = [];
 
 /** The island and everything on it. Fills its container; give the container a height. */
 export const BoardView = ({
@@ -23,6 +24,8 @@ export const BoardView = ({
   onSelect,
   showPips = false,
   highlightNumber = null,
+  litRoad = NO_ROADS,
+  cheering = null,
   reducedMotion = false,
 }: BoardViewProps) => {
   const id = useId();
@@ -50,10 +53,26 @@ export const BoardView = ({
   );
 
   return (
-    <div className={reducedMotion ? 'board board-still' : 'board'}>
+    <div
+      className={reducedMotion ? 'board board-still' : 'board'}
+      role="group"
+      aria-label="Island board"
+    >
       <Sea id={id} />
-      <svg className="board-art" viewBox={VIEW_BOX} role="group" aria-label="Island board">
+      <svg className="board-art board-land" viewBox={VIEW_BOX}>
         <Island board={board} id={id} />
+      </svg>
+      {/* A layer of its own, so that moving pieces never cause the scenery to be redrawn. */}
+      <svg className="board-art board-play" viewBox={VIEW_BOX}>
+        {board.hexes.map((_, hex) => (
+          <path
+            key={hex}
+            data-anchor={`hex-${hex}`}
+            d="M-1-1H1V1H-1Z"
+            fill="none"
+            transform={at(hexPoint(hex))}
+          />
+        ))}
         {producing.map(
           (lit, hex) =>
             lit && <path key={hex} className="hex-lit" d={LIT_HEX} transform={at(hexPoint(hex))} />,
@@ -82,7 +101,11 @@ export const BoardView = ({
             player={player}
             kind={kind}
             fresh={opened}
+            cheer={player === cheering}
           />
+        ))}
+        {litRoad.map((edge, i) => (
+          <LitRoad key={edge} edge={edge} order={i} />
         ))}
         {robber !== null && <Robber hex={robber} />}
         {targets?.kind !== 'hex' && spots}

@@ -87,10 +87,14 @@ export const RoadPiece = ({ player, angle }: { player: PlayerId; angle: number }
   );
 };
 
+export const RobberShadow = () => (
+  <ellipse cx="6" cy="25" rx="27" ry="8" fill="#0a0704" opacity="0.4" />
+);
+
 /** The robber is a wrecker: a hooded figure whose false lantern lures ships onto the rocks. */
-export const RobberPiece = () => (
+export const RobberPiece = ({ shadow = true }: { shadow?: boolean }) => (
   <g>
-    <ellipse cx="6" cy="25" rx="27" ry="8" fill="#0a0704" opacity="0.4" />
+    {shadow && <RobberShadow />}
     <path d="M-22 20C-22 28 22 28 22 20V15H-22Z" fill="#2b3036" {...OUTLINE} />
     <path
       d="M0-46C-13-45-16-34-14-25-20-14-22 2-22 16-14 22 14 22 22 16 22 2 20-14 14-25 16-34 13-45 0-46Z"

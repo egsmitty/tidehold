@@ -1,0 +1,55 @@
+import type { SPEED_NAMES } from '../../shared/strings.ts';
+
+export type Speed = keyof typeof SPEED_NAMES;
+
+export interface Settings {
+  speed: Speed;
+  sound: boolean;
+  /** Adds to the system preference; it can't turn that preference off. */
+  reducedMotion: boolean;
+  showPips: boolean;
+  suggestMoves: boolean;
+  studyMode: boolean;
+}
+
+export const DEFAULT_SETTINGS: Settings = {
+  speed: 'normal',
+  sound: false,
+  reducedMotion: false,
+  showPips: false,
+  suggestMoves: false,
+  studyMode: false,
+};
+
+const KEY = 'tidehold.settings';
+const SPEEDS: Speed[] = ['slow', 'normal', 'fast', 'instant'];
+
+/** Stored settings may be missing, damaged or from an older version, so each field is checked. */
+export const loadSettings = (): Settings => {
+  try {
+    const stored = JSON.parse(localStorage.getItem(KEY) ?? '{}') as Record<string, unknown> | null;
+    const result = { ...DEFAULT_SETTINGS };
+    if (!stored) return result;
+    for (const key of [
+      'sound',
+      'reducedMotion',
+      'showPips',
+      'suggestMoves',
+      'studyMode',
+    ] as const) {
+      if (typeof stored[key] === 'boolean') result[key] = stored[key];
+    }
+    if (SPEEDS.includes(stored.speed as Speed)) result.speed = stored.speed as Speed;
+    return result;
+  } catch {
+    return DEFAULT_SETTINGS;
+  }
+};
+
+export const saveSettings = (settings: Settings): void => {
+  try {
+    localStorage.setItem(KEY, JSON.stringify(settings));
+  } catch {
+    // Storage can be full or blocked. The settings still apply until the page closes.
+  }
+};

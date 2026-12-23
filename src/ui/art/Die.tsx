@@ -1,5 +1,3 @@
-import './Die.css';
-
 const L = 10;
 const M = 18;
 const R = 26;
@@ -38,23 +36,41 @@ const PIPS: Record<number, [number, number][]> = {
   ],
 };
 
-interface DieProps {
-  /** 1 to 6. */
-  value: number;
-  /** Tumbles while true. */
-  rolling?: boolean;
-  size?: number;
-}
+const PipMarks = ({ value }: { value: number }) => (
+  <>
+    <path d="M4 12q14 3 28-1M4 24q15-3 28 1" stroke="#dcbd8d" strokeWidth="1.3" fill="none" />
+    {(PIPS[value] ?? []).map(([x, y]) => (
+      <circle key={`${x},${y}`} cx={x} cy={y} r={value === 1 ? 5 : 3.6} fill="#2a1a10" />
+    ))}
+  </>
+);
 
-/** A pale wooden die. */
-export const Die = ({ value, rolling = false, size = 48 }: DieProps) => (
+/** One flat side, for building a die that turns in space. */
+export const DieFace = ({ value, size }: { value: number; size: number }) => (
+  <svg width={size} height={size} viewBox="0 0 36 36" aria-hidden="true">
+    <rect
+      x="1"
+      y="1"
+      width="34"
+      height="34"
+      rx="5"
+      fill="#f0dcb4"
+      stroke="#1b110b"
+      strokeWidth="2"
+    />
+    <PipMarks value={value} />
+  </svg>
+);
+
+/** A pale wooden die at rest. `value` is 1 to 6. */
+export const Die = ({ value, size = 48 }: { value: number; size?: number }) => (
   <svg
-    className={rolling ? 'die die-rolling' : 'die'}
+    className="die"
     width={size}
     height={size}
     viewBox="-2 -2 42 44"
     role="img"
-    aria-label={rolling ? 'Die rolling' : `Die showing ${value}`}
+    aria-label={`Die showing ${value}`}
   >
     <rect
       x="1"
@@ -76,9 +92,6 @@ export const Die = ({ value, rolling = false, size = 48 }: DieProps) => (
       stroke="#1b110b"
       strokeWidth="2"
     />
-    <path d="M4 12q14 3 28-1M4 24q15-3 28 1" stroke="#dcbd8d" strokeWidth="1.3" fill="none" />
-    {(PIPS[value] ?? []).map(([x, y]) => (
-      <circle key={`${x},${y}`} cx={x} cy={y} r={value === 1 ? 5 : 3.6} fill="#2a1a10" />
-    ))}
+    <PipMarks value={value} />
   </svg>
 );

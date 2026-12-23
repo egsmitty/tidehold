@@ -1,4 +1,4 @@
-import type { Board, Building, HexId, PlayerId } from '../../engine/types.ts';
+import type { Board, Building, EdgeId, HexId, PlayerId } from '../../engine/types.ts';
 
 export type GhostKind = 'settlement' | 'city' | 'road' | 'robber' | 'none';
 
@@ -27,5 +27,9 @@ export interface BoardViewProps {
   showPips?: boolean;
   /** The number just rolled; its hexes light up. */
   highlightNumber?: number | null;
+  /** Roads to light up one after another, in order. */
+  litRoad?: readonly EdgeId[];
+  /** This player's buildings jump for joy. */
+  cheering?: PlayerId | null;
   reducedMotion?: boolean;
 }

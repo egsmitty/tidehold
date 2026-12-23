@@ -1,0 +1,302 @@
+/* The start screen and the board editor: the island on the left, a plank of choices on the right. */
+.new-game {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(430px, 480px);
+  height: 100%;
+}
+
+.preview {
+  position: relative;
+  min-height: 0;
+}
+
+.preview h1 {
+  position: absolute;
+  z-index: 1;
+  top: var(--space-5);
+  left: var(--space-6);
+  font: 700 var(--size-3xl) / 1 var(--font-display);
+  text-shadow: 0 3px 0 var(--sea-abyss);
+}
+
+.preview-board {
+  position: absolute;
+  inset: 0;
+}
+
+.preview-board .board-art {
+  top: 88px;
+  height: calc(100% - 88px);
+}
+
+.setup {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  overflow-y: auto;
+  padding: var(--space-5) var(--space-5) var(--space-4);
+  border-left: 6px solid var(--wood-700);
+  background: var(--wood-800) var(--grain);
+}
+
+.setup > h2 {
+  font: 700 var(--size-2xl) / 1 var(--font-display);
+}
+
+.resume {
+  display: flex;
+  gap: var(--space-4);
+  align-items: center;
+  justify-content: space-between;
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid var(--accent);
+  border-radius: var(--radius-md);
+  background: var(--wood-900);
+}
+
+.resume span {
+  display: block;
+  color: var(--text-muted);
+  font-size: var(--size-sm);
+}
+
+.setup-group {
+  display: grid;
+  gap: var(--space-2);
+  padding-bottom: var(--space-3);
+  border-bottom: 1px solid var(--line);
+}
+
+.setup-group > .choice {
+  display: flow-root;
+}
+
+.setup-group > .choice legend {
+  float: left;
+  line-height: 38px;
+}
+
+.setup-group > .choice .choice-bar {
+  float: right;
+  width: 190px;
+}
+
+.seats li {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  gap: var(--space-3);
+  align-items: center;
+  padding: var(--space-1) 0;
+}
+
+.seat-name {
+  color: var(--text-strong);
+  font-weight: var(--weight-medium);
+}
+
+.board-types {
+  display: grid;
+  grid-template-columns: 1.3fr 1fr;
+  gap: var(--space-2);
+}
+
+.board-types legend {
+  margin-bottom: var(--space-2);
+}
+
+.board-types label {
+  position: relative;
+  cursor: pointer;
+}
+
+.board-types input {
+  position: absolute;
+  inset: 0;
+  margin: 0;
+  cursor: pointer;
+  opacity: 0;
+}
+
+.board-types span {
+  display: block;
+  padding: var(--space-2) 10px;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-sm);
+  background: var(--wood-900);
+}
+
+.board-types label:hover span {
+  background: var(--wood-700);
+}
+
+.board-types input:checked + span {
+  border-color: var(--wood-200);
+  background: var(--wood-200);
+  color: var(--ink-strong);
+  font-weight: var(--weight-bold);
+}
+
+.board-types input:focus-visible + span {
+  outline: 3px solid var(--focus);
+  outline-offset: 2px;
+}
+
+.setup-note {
+  color: var(--text-muted);
+  font-size: var(--size-sm);
+}
+
+.field {
+  display: flex;
+  gap: var(--space-3);
+  align-items: center;
+  min-height: 40px;
+}
+
+.field > span:first-child {
+  margin-right: auto;
+}
+
+.field input {
+  flex: 1;
+  min-width: 0;
+  height: 40px;
+  padding: 0 var(--space-3);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-sm);
+  background: var(--wood-900);
+  color: var(--text-strong);
+}
+
+.field-error {
+  color: var(--text-danger);
+  font-size: var(--size-sm);
+}
+
+.house-rules {
+  gap: 0;
+}
+
+.house-rules .toggle {
+  padding: var(--space-1) 0;
+}
+
+/* Always in reach, however many options are showing above it. */
+.setup-foot {
+  position: sticky;
+  z-index: 1;
+  bottom: calc(-1 * var(--space-4));
+  display: grid;
+  gap: var(--space-2);
+  padding: var(--space-3) var(--space-5);
+  margin: auto calc(-1 * var(--space-5)) calc(-1 * var(--space-4));
+  border-top: 1px solid var(--line);
+  background: var(--wood-800);
+}
+
+.setup-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1) var(--space-5);
+}
+
+/* Editor */
+.brushes {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: var(--space-2);
+}
+
+.brushes .pick {
+  justify-content: center;
+}
+
+.brushes-numbers {
+  grid-template-columns: repeat(5, 56px);
+  gap: var(--space-3);
+}
+
+.chip {
+  width: 56px;
+  height: 56px;
+  border: 3px solid var(--wood-400);
+  border-radius: 50%;
+  background: var(--wood-100);
+  color: var(--ink-strong);
+  cursor: pointer;
+  font-size: var(--size-xl);
+  font-weight: var(--weight-bold);
+}
+
+.chip.is-hot {
+  color: var(--ink-red);
+}
+
+.chip[aria-pressed='true'] {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 4px var(--accent);
+}
+
+.editor-starts,
+.editor-finish {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  align-items: center;
+}
+
+.editor-starts p {
+  margin-right: auto;
+}
+
+.editor-finish > :first-child,
+.editor-finish > :first-child > .button {
+  flex: 1;
+}
+
+.editor-status {
+  color: var(--text-good);
+}
+
+.editor-status.is-problem {
+  color: var(--text-warn);
+}
+
+.unusual {
+  color: var(--text-muted);
+  font-size: var(--size-sm);
+}
+
+.unusual summary {
+  cursor: pointer;
+}
+
+.unusual ul {
+  columns: 2;
+}
+
+@media (width < 1000px) {
+  .new-game {
+    grid-template-columns: 1fr;
+    grid-template-rows: minmax(300px, 38%) 1fr;
+  }
+
+  .preview h1 {
+    top: var(--space-4);
+    left: var(--space-5);
+  }
+
+  .preview-board .board-art {
+    top: 0;
+    height: 100%;
+  }
+
+  .setup {
+    border-top: 6px solid var(--wood-700);
+    border-left: 0;
+  }
+
+  .new-game.editor {
+    grid-template-rows: minmax(300px, 52%) 1fr;
+  }
+}
