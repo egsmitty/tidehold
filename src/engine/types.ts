@@ -1,6 +1,6 @@
 /** The vocabulary shared by the engine, the bots and the interface. Data only, no logic. */
 
-export const RESOURCES = ['timber', 'clay', 'wool', 'grain', 'ore'] as const;
+export const RESOURCES = ['wood', 'brick', 'sheep', 'wheat', 'rock'] as const;
 export type Resource = (typeof RESOURCES)[number];
 export type ResourceCounts = Record<Resource, number>;
 
