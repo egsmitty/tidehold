@@ -1,0 +1,28 @@
+.die {
+  flex: none;
+}
+
+.die-rolling {
+  animation: die-tumble 420ms linear infinite;
+}
+
+@keyframes die-tumble {
+  0% {
+    transform: translateY(0) rotate(0deg) scale(1);
+  }
+  40% {
+    transform: translateY(-28%) rotate(150deg) scale(0.92);
+  }
+  80% {
+    transform: translateY(0) rotate(300deg) scale(1.05, 0.95);
+  }
+  100% {
+    transform: translateY(0) rotate(360deg) scale(1);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .die-rolling {
+    animation: none;
+  }
+}

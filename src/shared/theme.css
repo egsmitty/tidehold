@@ -1,0 +1,116 @@
+/* Every color, type size, space and shadow used by the interface. Import once, in main.tsx. */
+@import '@fontsource/grenze-gotisch/latin-500.css';
+@import '@fontsource/grenze-gotisch/latin-700.css';
+@import '@fontsource/atkinson-hyperlegible-next/latin-400.css';
+@import '@fontsource/atkinson-hyperlegible-next/latin-600.css';
+@import '@fontsource/atkinson-hyperlegible-next/latin-800.css';
+
+:root {
+  color-scheme: dark;
+
+  /* Sea: the table the island lies on. */
+  --sea-abyss: #062a31;
+  --sea-deep: #0a3c45;
+  --sea-mid: #11535c;
+  --sea-shallow: #1f7378;
+  --sea-foam: #9fd6cd;
+
+  /* Wood: panels, frames and buttons, from the darkest surface to the palest chip. */
+  --wood-900: #1a120d;
+  --wood-800: #251a13;
+  --wood-700: #33241a;
+  --wood-600: #453224;
+  --wood-500: #664a34;
+  --wood-400: #8f6b49;
+  --wood-300: #bd9468;
+  --wood-200: #dcbd8d;
+  --wood-100: #f0dcb4;
+
+  /* Ink: marks painted on pale wood. */
+  --ink-strong: #2a1a10;
+  --ink-soft: #5c4129;
+  --ink-red: #96180a;
+
+  /* Text on wood-900 to wood-600. */
+  --text-strong: #fbf0da;
+  --text-body: #e9dabf;
+  --text-muted: #c4ae8d;
+  --text-good: #a9d68a;
+  --text-warn: #f5c35c;
+  --text-danger: #ffab94;
+
+  /* Brass is the one accent: primary buttons, the current turn, legal spots. */
+  --accent: #e6ae42;
+  --accent-hover: #f3c263;
+  --accent-ink: #2a1a10;
+  --focus: #ffe08a;
+  --line: #5a4230;
+  --line-strong: #8f6b49;
+  --scrim: rgb(8 14 14 / 0.72);
+
+  /* Players. -ink is readable on the color; -light and -dark are its lit and shaded sides. */
+  --player-0: #cb3421;
+  --player-0-light: #ee6a4e;
+  --player-0-dark: #85190f;
+  --player-0-ink: #fff4e2;
+  --player-1: #f4ead2;
+  --player-1-light: #fffaf0;
+  --player-1-dark: #b09c78;
+  --player-1-ink: #33241a;
+  --player-2: #2e6fd6;
+  --player-2-light: #659cf0;
+  --player-2-dark: #173f86;
+  --player-2-ink: #ffffff;
+  --player-3: #3b2a3f;
+  --player-3-light: #8d7399;
+  --player-3-dark: #1d1322;
+  --player-3-ink: #f7dfa6;
+
+  /* Resources: for bars and charts. Always pair with the icon or the name. */
+  --resource-wood: #4f8a4c;
+  --resource-brick: #cf6a40;
+  --resource-sheep: #a5cf6b;
+  --resource-wheat: #ecb93c;
+  --resource-rock: #9aa7b1;
+
+  /* Type */
+  --font-display: 'Grenze Gotisch', 'Palatino Linotype', serif;
+  --font-body: 'Atkinson Hyperlegible Next', 'Segoe UI', sans-serif;
+  --weight-regular: 400;
+  --weight-medium: 600;
+  --weight-bold: 800;
+  --size-xs: 0.8125rem;
+  --size-sm: 0.875rem;
+  --size-md: 1rem;
+  --size-lg: 1.1875rem;
+  --size-xl: 1.625rem;
+  --size-2xl: 2.375rem;
+  --size-3xl: 4.25rem;
+  --leading-tight: 1.1;
+  --leading-body: 1.45;
+
+  /* Space, in steps of 4px */
+  --space-1: 0.25rem;
+  --space-2: 0.5rem;
+  --space-3: 0.75rem;
+  --space-4: 1rem;
+  --space-5: 1.5rem;
+  --space-6: 2rem;
+  --space-7: 3rem;
+
+  /* Corners are cut wood: small ones for controls, larger for panels. */
+  --radius-sm: 3px;
+  --radius-md: 6px;
+  --radius-lg: 10px;
+
+  /* --shadow-piece gives a control a visible thickness; --shadow-pressed removes it. */
+  --shadow-piece: 0 3px 0 #120b07, 0 5px 10px rgb(0 0 0 / 0.35);
+  --shadow-pressed: 0 1px 0 #120b07;
+  --shadow-panel: inset 0 1px 0 rgb(255 226 176 / 0.09), 0 6px 18px rgb(0 0 0 / 0.38);
+  --shadow-dialog: inset 0 1px 0 rgb(255 226 176 / 0.12), 0 20px 60px rgb(0 0 0 / 0.6);
+
+  --speed-fast: 140ms;
+  --speed-normal: 260ms;
+  --speed-slow: 520ms;
+  --ease-out: cubic-bezier(0.2, 0.8, 0.3, 1);
+}

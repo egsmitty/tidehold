@@ -1,0 +1,92 @@
+import { useEffect, useId, useState } from 'react';
+import './board.css';
+import { Island } from './Island.tsx';
+import { MissingNumber, NumberChip } from './NumberChip.tsx';
+import { House, Road, Robber } from './Pieces.tsx';
+import { Sea } from './Sea.tsx';
+import { Targets } from './Targets.tsx';
+import { VIEW_BOX, at, hexPath, hexPoint, vertexPoint } from './layout.ts';
+import type { BoardViewProps } from './types.ts';
+
+export type { BoardTargets, BoardViewProps } from './types.ts';
+
+const LIT_HEX = hexPath(90);
+
+/** The island and everything on it. Fills its container; give the container a height. */
+export const BoardView = ({
+  board,
+  robber,
+  buildings,
+  roads,
+  targets = null,
+  selected = null,
+  onSelect,
+  showPips = false,
+  highlightNumber = null,
+  reducedMotion = false,
+}: BoardViewProps) => {
+  const id = useId();
+  // Pieces already in place when the board opens should not all drop at once.
+  const [opened, setOpened] = useState(false);
+  useEffect(() => setOpened(true), []);
+
+  const producing = board.hexes.map(
+    ({ number }, hex) => number !== null && number === highlightNumber && hex !== robber,
+  );
+  // Farther pieces first, so nearer ones overlap them.
+  const houses = buildings
+    .flatMap((building, vertex) => (building ? [{ ...building, vertex }] : []))
+    .sort((a, b) => vertexPoint(a.vertex).y - vertexPoint(b.vertex).y);
+
+  const spots = targets && (
+    <Targets
+      board={board}
+      buildings={buildings}
+      targets={targets}
+      selected={selected}
+      onSelect={onSelect}
+      showPips={showPips}
+    />
+  );
+
+  return (
+    <div className={reducedMotion ? 'board board-still' : 'board'}>
+      <Sea id={id} />
+      <svg className="board-art" viewBox={VIEW_BOX} role="group" aria-label="Island board">
+        <Island board={board} id={id} />
+        {producing.map(
+          (lit, hex) =>
+            lit && <path key={hex} className="hex-lit" d={LIT_HEX} transform={at(hexPoint(hex))} />,
+        )}
+        {targets?.kind === 'hex' && spots}
+        {board.hexes.map(
+          ({ terrain, number }, hex) =>
+            terrain !== 'desert' && (
+              <g key={hex} transform={at(hexPoint(hex))}>
+                {number === null ? (
+                  <MissingNumber />
+                ) : (
+                  <NumberChip number={number} lit={producing[hex]!} blocked={hex === robber} />
+                )}
+              </g>
+            ),
+        )}
+        {roads.map(
+          (player, edge) =>
+            player !== null && <Road key={edge} edge={edge} player={player} fresh={opened} />,
+        )}
+        {houses.map(({ vertex, player, kind }) => (
+          <House
+            key={`${vertex}-${kind}`}
+            vertex={vertex}
+            player={player}
+            kind={kind}
+            fresh={opened}
+          />
+        ))}
+        {robber !== null && <Robber hex={robber} />}
+        {targets?.kind !== 'hex' && spots}
+      </svg>
+    </div>
+  );
+};

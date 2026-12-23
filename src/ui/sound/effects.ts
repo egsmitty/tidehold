@@ -1,0 +1,117 @@
+/**
+ * Every effect is built from two ingredients: a pitched tone and a burst of filtered noise,
+ * each with a fast attack and a fading tail. No audio files are needed.
+ */
+
+export type SoundName = 'dice' | 'build' | 'trade' | 'robber' | 'victory' | 'card';
+
+/** Where an effect is drawn: a context, the node to play into and the moment to start. */
+interface Stage {
+  context: BaseAudioContext;
+  out: AudioNode;
+  start: number;
+}
+
+const ATTACK = 0.005;
+/** Exponential fades can't reach zero, so they end just below hearing. */
+const SILENCE = 0.0001;
+
+/** A gain node that rises quickly to `volume` and fades out over `length` seconds. */
+const envelope = ({ context, out }: Stage, at: number, length: number, volume: number) => {
+  const gain = context.createGain();
+  gain.gain.setValueAtTime(SILENCE, at);
+  gain.gain.exponentialRampToValueAtTime(volume, at + ATTACK);
+  gain.gain.exponentialRampToValueAtTime(SILENCE, at + length);
+  gain.connect(out);
+  return gain;
+};
+
+interface Tone {
+  delay?: number;
+  from: number;
+  /** Glides to this pitch; stays put when left out. */
+  to?: number;
+  length: number;
+  volume: number;
+  wave?: OscillatorType;
+}
+
+const tone = (stage: Stage, { delay = 0, from, to = from, length, volume, wave }: Tone) => {
+  const at = stage.start + delay;
+  const oscillator = stage.context.createOscillator();
+  oscillator.type = wave ?? 'sine';
+  oscillator.frequency.setValueAtTime(from, at);
+  oscillator.frequency.exponentialRampToValueAtTime(to, at + length);
+  oscillator.connect(envelope(stage, at, length, volume));
+  oscillator.start(at);
+  oscillator.stop(at + length);
+};
+
+interface Noise {
+  delay?: number;
+  /** Center of the band that is let through, in hertz. */
+  band: number;
+  length: number;
+  volume: number;
+}
+
+const noise = (stage: Stage, { delay = 0, band, length, volume }: Noise) => {
+  const { context } = stage;
+  const at = stage.start + delay;
+  const buffer = context.createBuffer(
+    1,
+    Math.ceil(length * context.sampleRate),
+    context.sampleRate,
+  );
+  const samples = buffer.getChannelData(0);
+  for (let i = 0; i < samples.length; i++) samples[i] = Math.random() * 2 - 1;
+  const source = context.createBufferSource();
+  source.buffer = buffer;
+  const filter = context.createBiquadFilter();
+  filter.type = 'bandpass';
+  filter.frequency.value = band;
+  source.connect(filter);
+  filter.connect(envelope(stage, at, length, volume));
+  source.start(at);
+};
+
+export const EFFECTS: Record<SoundName, (stage: Stage) => void> = {
+  /** Two dice bouncing on wood: knocks that get closer together and quieter. */
+  dice: (stage) => {
+    [0, 0.09, 0.16, 0.22, 0.27, 0.31].forEach((delay, i) => {
+      const volume = 0.5 * 0.8 ** i;
+      noise(stage, { delay, band: 1800 + 350 * (i % 3), length: 0.05, volume });
+      tone(stage, { delay, from: 420 - 30 * i, to: 220, length: 0.05, volume: volume * 0.6 });
+    });
+  },
+  /** A wooden piece set down firmly. */
+  build: (stage) => {
+    tone(stage, { from: 240, to: 90, length: 0.16, volume: 0.6 });
+    noise(stage, { band: 900, length: 0.06, volume: 0.45 });
+    tone(stage, { delay: 0.09, from: 330, to: 160, length: 0.1, volume: 0.2 });
+  },
+  /** Two coins. */
+  trade: (stage) => {
+    tone(stage, { from: 1318, length: 0.16, volume: 0.22, wave: 'triangle' });
+    tone(stage, { delay: 0.09, from: 1760, length: 0.26, volume: 0.22, wave: 'triangle' });
+  },
+  /** A low, uneasy slide. */
+  robber: (stage) => {
+    tone(stage, { from: 196, to: 98, length: 0.5, volume: 0.35, wave: 'triangle' });
+    tone(stage, { delay: 0.04, from: 208, to: 92, length: 0.5, volume: 0.25, wave: 'triangle' });
+    noise(stage, { band: 300, length: 0.35, volume: 0.25 });
+  },
+  /** A rising major chord, last note held. */
+  victory: (stage) => {
+    [523.25, 659.25, 783.99, 1046.5].forEach((from, i) => {
+      const length = i === 3 ? 0.9 : 0.28;
+      tone(stage, { delay: i * 0.13, from, length, volume: 0.3, wave: 'triangle' });
+      tone(stage, { delay: i * 0.13, from: from / 2, length, volume: 0.15 });
+    });
+  },
+  /** A card sliding across the table. */
+  card: (stage) => {
+    noise(stage, { band: 3200, length: 0.09, volume: 0.4 });
+    noise(stage, { delay: 0.05, band: 2200, length: 0.05, volume: 0.2 });
+  },
+};

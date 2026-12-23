@@ -1,0 +1,31 @@
+import type { Board, Building, HexId, PlayerId } from '../../engine/types.ts';
+
+export type GhostKind = 'settlement' | 'city' | 'road' | 'robber' | 'none';
+
+export interface BoardTargets {
+  kind: 'vertex' | 'edge' | 'hex';
+  /** Legal spots, as ids of that kind. */
+  ids: number[];
+  /** The piece shown on hover. 'none' is for the board editor, which paints tiles and harbors. */
+  ghost: GhostKind;
+  player: PlayerId;
+}
+
+export interface BoardViewProps {
+  board: Board;
+  /** null while there is no robber to show, as in a board preview. */
+  robber: HexId | null;
+  /** Indexed by VertexId. */
+  buildings: readonly (Building | null)[];
+  /** Indexed by EdgeId. */
+  roads: readonly (PlayerId | null)[];
+  targets?: BoardTargets | null;
+  /** The target awaiting confirmation. */
+  selected?: number | null;
+  onSelect?: (id: number) => void;
+  /** Show the pip total on each vertex target. */
+  showPips?: boolean;
+  /** The number just rolled; its hexes light up. */
+  highlightNumber?: number | null;
+  reducedMotion?: boolean;
+}
