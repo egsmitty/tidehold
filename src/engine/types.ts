@@ -212,7 +212,8 @@ export interface PointBreakdown {
 
 /** `null` in a secret field means "you are not allowed to know". */
 export type GameEvent =
-  | { type: 'rollOff'; rolls: number[][]; startingPlayer: PlayerId }
+  /** Rounds of dice, indexed by player. `null` means the player was already out of a tie-break. */
+  | { type: 'rollOff'; rolls: ([number, number] | null)[][]; startingPlayer: PlayerId }
   | { type: 'turnStarted'; player: PlayerId; turn: number }
   | { type: 'rolled'; player: PlayerId; dice: [number, number] }
   /** `gains` is indexed by player. `short` lists resources the supply could not pay in full. */

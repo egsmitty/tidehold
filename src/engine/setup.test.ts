@@ -268,7 +268,8 @@ describe('setup', () => {
       const { state, events } = createGame(CONFIG, `roll-${i}`);
       const event = events[0]!;
       if (event.type !== 'rollOff') throw new Error('expected a roll-off');
-      const last = event.rolls.at(-1)!;
+      expect(event.rolls.flat(2).every((die) => die === null || (die >= 1 && die <= 6))).toBe(true);
+      const last = event.rolls.at(-1)!.map((dice) => (dice ? dice[0] + dice[1] : 0));
       const best = Math.max(...last);
       expect(last.filter((n) => n === best)).toHaveLength(1);
       expect(last.indexOf(best)).toBe(state.startingPlayer);

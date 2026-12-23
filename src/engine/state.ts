@@ -27,16 +27,17 @@ const newPlayer = (): PlayerState => ({
   roadLength: 0,
 });
 
-/** Everyone rolls two dice; those tied for highest roll again. A 0 means "not rolling". */
+/** Everyone rolls two dice; those tied for highest roll again. */
 const rollForStart = (rng: Rng, playerCount: number) => {
-  const rolls: number[][] = [];
+  const rolls: ([number, number] | null)[][] = [];
   let contenders: PlayerId[] = Array.from({ length: playerCount }, (_, i) => i);
   while (contenders.length > 1) {
-    const round = Array<number>(playerCount).fill(0);
-    for (const player of contenders) round[player] = nextInt(rng, 6) + nextInt(rng, 6) + 2;
+    const round = Array<[number, number] | null>(playerCount).fill(null);
+    for (const player of contenders) round[player] = [nextInt(rng, 6) + 1, nextInt(rng, 6) + 1];
     rolls.push(round);
-    const best = Math.max(...round);
-    contenders = contenders.filter((player) => round[player] === best);
+    const totals = round.map((dice) => (dice ? dice[0] + dice[1] : 0));
+    const best = Math.max(...totals);
+    contenders = contenders.filter((player) => totals[player] === best);
   }
   return { rolls, startingPlayer: contenders[0]! };
 };
