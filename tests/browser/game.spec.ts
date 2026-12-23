@@ -68,7 +68,7 @@ test('setup and a first turn with the keyboard alone', async ({ page }) => {
   await page.keyboard.press('r');
   await expect(page.locator('.dice')).toBeVisible();
   await page.keyboard.press('?');
-  await expect(page.getByRole('dialog', { name: 'Keyboard shortcuts' })).toBeVisible();
+  await expect(page.getByRole('tab', { name: 'Shortcuts', selected: true })).toBeVisible();
 });
 
 test('a disabled button gives its reason on focus', async ({ page }) => {

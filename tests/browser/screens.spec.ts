@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { expect, test, type Page } from '@playwright/test';
 import { finishedGame } from './finished.ts';
-import { watchForErrors } from './player.ts';
+import { playUntil, watchForErrors } from './player.ts';
 import { savedPositions } from './positions.ts';
 import { openWith, resume, savedMoves } from './saves.ts';
 
@@ -38,17 +38,19 @@ test('discarding with the keyboard counts down, and a chosen card can be taken b
   const panel = page.getByRole('dialog', { name: /^Discard/ });
   const discard = panel.getByRole('button', { name: 'Discard', exact: true });
   const owed = Number(/\d+/.exec(await panel.getByRole('heading').innerText())![0]);
-  const more = panel.locator('button[aria-label^="More"]:not([aria-disabled])');
+  const more = page.locator('.slot-pick:not([aria-disabled])');
 
   await expect(discard).toHaveAttribute('aria-disabled', 'true');
   for (let chosen = 0; chosen < owed; chosen++) {
-    await expect(panel.getByText(`${chosen} of ${owed}`)).toBeVisible();
+    await expect(panel.getByRole('heading')).toHaveText(`Discard ${owed}: ${chosen} chosen`);
     await more.first().press('Enter');
   }
-  await expect(panel.getByText('Ready')).toBeVisible();
   await expect(more).toHaveCount(0);
 
-  await panel.locator('.places button').first().press('Enter');
+  await panel
+    .getByRole('button', { name: /^Keep 1/ })
+    .first()
+    .press('Enter');
   await expect(discard).toHaveAttribute('aria-disabled', 'true');
   await more.first().press('Enter');
   const before = await savedMoves(page);
@@ -64,10 +66,11 @@ for (const size of SIZES)
       await page.addInitScript(() => sessionStorage.removeItem('placed'));
       await openWith(page, savedPositions()[position]);
       await resume(page);
-      await expect(page.locator('.game > .panel')).toBeVisible();
-      expect(await sizeProblems(page, '.game > .panel')).toEqual([]);
+      const choice = position === 'discard' ? '.discard-bar' : '.game > .panel';
+      await expect(page.locator(choice)).toBeVisible();
+      expect(await sizeProblems(page, choice)).toEqual([]);
       const cutOff = await page
-        .locator('.game > .panel')
+        .locator(choice)
         .evaluate((panel) => panel.scrollHeight - panel.clientHeight);
       expect(cutOff).toBeLessThanOrEqual(1);
     }
@@ -100,7 +103,7 @@ test('a card played earlier can be read from the log, by keyboard', async ({ pag
   await resume(page);
   const played = page
     .locator('#log')
-    .getByRole('button', { name: /^\w+ played / })
+    .getByRole('button', { name: /^Played / })
     .last();
   await played.press('Enter');
   const card = page.locator('.card-view');
@@ -115,6 +118,7 @@ test('a replay can be exported, and imported again from the menu', async ({ page
   await resume(page);
   const moves = await savedMoves(page);
   await page.getByRole('button', { name: 'Menu' }).click();
+  await page.getByRole('tab', { name: 'This game' }).click();
   const download = page.waitForEvent('download');
   await page.getByRole('button', { name: /^Export replay/ }).click();
   const replay = readFileSync(await (await download).path(), 'utf8');
@@ -161,3 +165,77 @@ for (const size of SIZES)
       await page.getByRole('button', { name: 'Close' }).click();
     }
   });
+
+test('the menu holds everything, by mouse and by keyboard', async ({ page }) => {
+  await openWith(page, savedPositions().richTurn);
+  await resume(page);
+  await page.getByRole('button', { name: 'Menu' }).click();
+  const menu = page.getByRole('dialog', { name: 'Menu' });
+  const chosen = menu.getByRole('tab', { selected: true });
+  await expect(chosen).toHaveText('Settings');
+  await expect(chosen).toBeFocused();
+  const size = await menu.boundingBox();
+  for (const [name, sign] of [
+    ['Rules', 'Your turn'],
+    ['Shortcuts', 'Roll the dice'],
+    ['This game', 'Points to win'],
+  ] as const) {
+    await page.keyboard.press('ArrowDown');
+    await expect(chosen).toHaveText(name);
+    await expect(chosen).toBeFocused();
+    await expect(menu.getByRole('tabpanel')).toContainText(sign);
+    // The tabs must not move under the pointer.
+    expect(await menu.boundingBox()).toEqual(size);
+  }
+  await page.keyboard.press('Escape');
+  await expect(menu).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'Menu' })).toBeFocused();
+  await page.keyboard.press('?');
+  await expect(chosen).toHaveText('Shortcuts');
+  await menu.getByRole('button', { name: /^Quit to home/ }).click();
+  await expect(page.getByRole('heading', { name: 'New game' })).toBeVisible();
+});
+
+for (const { width, height } of SIZES)
+  test(`the opponents fit, and the keyboard reads them out in full, at ${width}x${height}`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width, height });
+    await openWith(page, savedPositions().roll);
+    await resume(page);
+    const column = page.locator('.opponents');
+    const spare = await column.evaluate((e) => [
+      e.scrollHeight - e.clientHeight,
+      e.scrollWidth - e.clientWidth,
+    ]);
+    expect(Math.max(...spare)).toBeLessThanOrEqual(0);
+    const cutOff = await column.locator('.opponent').evaluateAll(
+      (panels) =>
+        panels.filter((panel) => {
+          const edge = panel.getBoundingClientRect().right;
+          return [...panel.querySelectorAll('li')].some(
+            (item) => item.lastElementChild!.getBoundingClientRect().right > edge,
+          );
+        }).length,
+    );
+    expect(cutOff).toBe(0);
+    // The hidden words in the log must not make the page itself scroll.
+    expect(
+      await page.evaluate(
+        () => document.documentElement.scrollHeight - document.documentElement.clientHeight,
+      ),
+    ).toBe(0);
+    await page.keyboard.press('Tab');
+    const holdings = column.locator('.holdings').first();
+    await holdings.focus();
+    await expect(holdings.getByRole('tooltip')).toBeVisible();
+    await expect(holdings).toHaveAccessibleDescription(/resource cards?.*development card.*Knight/);
+  });
+
+test('a strip tells what happened since your last turn, then goes away', async ({ page }) => {
+  await openWith(page, savedPositions().roll, 'fast');
+  await resume(page);
+  const news = page.locator('.away-news p');
+  await playUntil(page, () => news.isVisible());
+  await expect(news).toHaveCount(0, { timeout: 5000 });
+});

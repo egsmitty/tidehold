@@ -73,6 +73,22 @@
   font: 700 var(--size-2xl) / 1 var(--font-display);
 }
 
+/* As large and as plain as the card you were just reading, which it takes over from. */
+.played-card.is-own {
+  width: 306px;
+  border-radius: 10px;
+  box-shadow: none;
+  font-size: 1.1rem;
+}
+
+.played-card.is-own b {
+  font-size: 2.6rem;
+}
+
+.played-card.is-own .played-by {
+  display: none;
+}
+
 .played-by {
   display: inline-flex;
   gap: var(--space-2);
@@ -127,7 +143,9 @@
   min-width: 0.95em;
   font-size: 0.76em;
   line-height: 1;
-  text-shadow: 0 0.06em 0 var(--sea-abyss);
+  /* A black rim, drawn behind the figure so that it stays as thick as it was. */
+  -webkit-text-stroke: 0.16em #000;
+  paint-order: stroke fill;
 }
 
 /* A throw across the table, two bounces, and a solid cube that turns as it goes. */
@@ -178,6 +196,9 @@
 }
 
 .throw-total {
+  position: relative;
+  -webkit-text-stroke: 0.16em #000;
+  paint-order: stroke fill;
   animation: throw-total 260ms var(--tumble) var(--ease-out) both;
 }
 
@@ -190,6 +211,54 @@
     opacity: 1;
     transform: scale(1.25);
   }
+}
+
+/* On a 7 the total turns red a moment after it has appeared. */
+.dice-pair b[data-seven='true'],
+.throw-seven {
+  color: #ff5a3c;
+}
+
+.throw-seven {
+  position: absolute;
+  inset: 0;
+  animation: seven 260ms calc(var(--tumble) + 200ms) var(--ease-out) both;
+}
+
+@keyframes seven {
+  from {
+    opacity: 0;
+    transform: scale(1.7);
+  }
+}
+
+/* The sea goes dark under it, and the robber stirs. */
+.board .sea-shade {
+  /* Nearly black: the sea is so dark already that a deeper teal would not be noticed. */
+  background: #01070a;
+  transition: opacity calc(300ms * var(--tempo, 1));
+}
+
+.game[data-seven='true'] .sea-shade {
+  animation: sea-dark calc(500ms * var(--tempo, 1)) ease-in-out;
+}
+
+@keyframes sea-dark {
+  30%,
+  70% {
+    opacity: 0.7;
+  }
+}
+
+/* It also fades when pointed at; see board.css. */
+.board .robber-body {
+  transition:
+    opacity var(--speed-fast),
+    transform calc(180ms * var(--tempo, 1)) var(--ease-out);
+}
+
+.game[data-seven='true'] .robber-body {
+  transform: translateY(-32px) rotate(-5deg);
 }
 
 .throw {
@@ -367,7 +436,7 @@
 }
 
 .banner-mine {
-  inset: 0 0 46px;
+  inset: 0 0 var(--prompt-strip, 46px);
   align-items: center;
 }
 
@@ -394,6 +463,8 @@
 }
 
 .banner-mine .banner-plank span {
+  display: block;
+  margin-top: 14px;
   color: #ffe9c0;
   font-size: var(--size-xl);
   font-weight: var(--weight-bold);
@@ -537,6 +608,34 @@
 }
 
 /* Victory */
+.game[data-won='true'] .sea-shade {
+  opacity: 0.5;
+}
+
+.board .piece-cheer {
+  animation: win-hop calc(620ms * var(--tempo, 1)) calc(var(--order, 0) * 90ms * var(--tempo, 1));
+}
+
+@keyframes win-hop {
+  0% {
+    transform: none;
+    animation-timing-function: cubic-bezier(0.2, 0.7, 0.4, 1);
+  }
+  38% {
+    transform: translateY(-46px) scale(1.16);
+    animation-timing-function: cubic-bezier(0.6, 0, 0.9, 0.5);
+  }
+  68% {
+    transform: scale(1.1, 0.86);
+  }
+  84% {
+    transform: translateY(-9px);
+  }
+  100% {
+    transform: none;
+  }
+}
+
 .confetti {
   position: fixed;
   z-index: 10;

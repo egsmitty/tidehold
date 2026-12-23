@@ -15,7 +15,6 @@ export interface Profile {
   noise: number;
   /** Whether the opening looks ahead to the second settlement. */
   plansOpening: boolean;
-  offersPerTurn: number;
   /** Chance of making an offer when a good one exists. */
   offerChance: number;
   counterChance: number;
@@ -27,7 +26,6 @@ export const FULL_STRENGTH: Profile = {
   countsCards: true,
   noise: 0,
   plansOpening: true,
-  offersPerTurn: 2,
   offerChance: 1,
   counterChance: 0.5,
 };
@@ -44,7 +42,6 @@ export const EASY: Profile = {
   countsCards: false,
   noise: 4,
   plansOpening: false,
-  offersPerTurn: 1,
   offerChance: 0.25,
   counterChance: 0,
 };

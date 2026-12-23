@@ -4,6 +4,7 @@ import { RESOURCES, type PlayerId, type PointBreakdown } from '../../engine/type
 import { playerStyle } from '../../shared/playerStyle.ts';
 import { RESOURCE_NAMES } from '../../shared/strings.ts';
 import { AwardIcon, DevCardIcon, Emblem, PieceIcon, ResourceIcon } from '../art/index.ts';
+import { bestMoment } from '../game/bestMoment.ts';
 import { HUMAN, type GameSnapshot } from '../game/controller.ts';
 import { standings, type Standing } from '../game/standings.ts';
 import { collectStats, expectedRolls } from '../game/stats.ts';
@@ -162,9 +163,11 @@ const PointsTable = ({
             return (
               <tr key={player} className={player === winner ? 'is-winner' : undefined}>
                 <th scope="row">
-                  <span className="place-number">{placeText(standing)}</span>
-                  <Emblem player={player} size={36} />
-                  {nameOf(player)}
+                  <div className="score-player">
+                    <span className="place-number">{placeText(standing)}</span>
+                    <Emblem player={player} size={36} />
+                    {nameOf(player)}
+                  </div>
                 </th>
                 {columns.map(({ key }) => {
                   const value = points[player]![key];
@@ -200,6 +203,8 @@ const PointsTable = ({
 
 interface VictoryProps {
   snapshot: GameSnapshot;
+  /** The game has just been won, so the results slide up over the board. */
+  arriving?: boolean;
   onRematch: () => void;
   onSameBoard: () => void;
   /** Saves the replay and returns the file's name. */
@@ -210,6 +215,7 @@ interface VictoryProps {
 
 export const Victory = ({
   snapshot,
+  arriving = false,
   onRematch,
   onSameBoard,
   onExport,
@@ -241,8 +247,8 @@ export const Victory = ({
   const order = standings(points, winner, view.players);
 
   return (
-    <main className="victory">
-      <Confetti winner={winner} />
+    <main className={arriving ? 'victory is-arriving' : 'victory'}>
+      {winner === HUMAN && <Confetti winner={winner} />}
       <header className="victory-head" style={paint as CSSProperties}>
         <Emblem player={winner} size={132} />
         <div>
@@ -253,7 +259,11 @@ export const Victory = ({
             <b>{points[winner]!.total} points</b> after {stats.turns} turns, with{' '}
             {madeOf(points[winner]!)}.
           </p>
-          {winner !== HUMAN && <p>{myResult(order.find(({ player }) => player === HUMAN)!)}</p>}
+          {winner !== HUMAN && (
+            <p>
+              {myResult(order.find(({ player }) => player === HUMAN)!)} {bestMoment(events)}
+            </p>
+          )}
         </div>
       </header>
       <nav className="victory-actions" aria-label="What next">
@@ -267,7 +277,7 @@ export const Victory = ({
           <button type="button" className="block" onClick={onSameBoard}>
             <span>
               Same board
-              <small>{snapshot.setup.seed}</small>
+              <small>Same island, new dice</small>
             </span>
           </button>
         )}

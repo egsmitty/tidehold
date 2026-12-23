@@ -1,0 +1,351 @@
+/* The table on large, small and tablet screens. Imported last of the four, so that it wins. */
+
+@media (width >= 1400px) and (height >= 800px) {
+  .tray {
+    --tray-inner: 164px;
+
+    gap: var(--space-4);
+    padding-inline: var(--space-4);
+  }
+
+  .slot {
+    width: 86px;
+  }
+
+  .fan {
+    height: 80px;
+  }
+
+  .fan .resource-card {
+    width: 54px;
+    height: 74px;
+  }
+
+  .builds {
+    grid-template-columns: 174px 174px;
+  }
+
+  .build {
+    grid-template-columns: 48px 1fr;
+    font-size: 1.1rem;
+  }
+
+  .build > svg {
+    height: 38px;
+  }
+
+  .mains {
+    grid-template-columns: 1fr 80px;
+    width: 222px;
+  }
+
+  .action-trade {
+    font-size: 1.3rem;
+  }
+
+  .action-main,
+  .action-main.is-roll {
+    font-size: 1.7rem;
+  }
+}
+
+@media (width < 1400px) {
+  .game {
+    grid-template-columns: 228px minmax(0, 1fr) 300px;
+  }
+
+  .holdings li {
+    grid-template-columns: 30px auto;
+    gap: 5px;
+  }
+
+  .holdings li svg {
+    height: 22px;
+  }
+}
+
+/* Three opponents and the supply share a low column. */
+@media (width >= 1000px) and (height < 800px) {
+  .opponents {
+    gap: var(--space-2);
+    padding-block: var(--space-2);
+  }
+
+  .opponent {
+    padding: 6px var(--space-2);
+  }
+
+  .holdings {
+    margin-top: 2px;
+  }
+
+  .holdings ul {
+    gap: 0 4px;
+  }
+
+  .holdings li {
+    height: 25px;
+  }
+}
+
+/*
+ * A low window or a tablet gives the board all the height there is. The prompt becomes a sign in the open water
+ * at the lower right, where it covers neither the island nor its harbors.
+ */
+@media (width >= 1200px) and (height < 800px), (width < 1000px) {
+  .game > .sea {
+    --prompt-strip: 0px;
+  }
+
+  .prompt {
+    right: 4px;
+    bottom: 4px;
+    left: auto;
+    flex-direction: column;
+    gap: var(--space-2);
+    align-items: stretch;
+    width: 160px;
+    height: auto;
+    padding: var(--space-2);
+    border: 2px solid var(--outline);
+    border-radius: var(--radius-md);
+    text-align: center;
+  }
+
+  .prompt p {
+    font-size: var(--size-md);
+    line-height: 1.25;
+  }
+
+  .prompt .button {
+    gap: 6px;
+    justify-content: center;
+    width: 100%;
+    padding-inline: 4px;
+  }
+
+  .prompt kbd {
+    margin: 0;
+    font-size: 0.75rem;
+  }
+
+  /* Clear of the harbor beside it. */
+  .road-sign {
+    top: var(--space-2);
+    left: var(--space-2);
+    zoom: 0.84;
+  }
+}
+
+/* Tablet: everyone in a row above the board, your things in rows below it, beside the log. */
+@media (width < 1000px) {
+  .game {
+    grid-template:
+      'opponents opponents' auto
+      'sea sea' minmax(0, 1fr)
+      'tray side' auto / minmax(0, 1fr) 300px;
+  }
+
+  .opponents {
+    flex-direction: row;
+    overflow: visible;
+    padding-bottom: 0;
+  }
+
+  .opponent {
+    flex: 1;
+    min-width: 0;
+    padding: var(--space-2);
+  }
+
+  .opponent header > svg {
+    width: 34px;
+    height: 34px;
+  }
+
+  .opponent header {
+    gap: 6px;
+  }
+
+  /* One row of icons and numbers. */
+  .holdings ul {
+    grid-template-columns: repeat(4, 1fr);
+    gap: 3px;
+  }
+
+  .holdings li {
+    grid-template-columns: auto auto;
+    gap: 3px;
+    height: 26px;
+  }
+
+  .holdings li svg {
+    width: 19px;
+    height: 20px;
+  }
+
+  .holdings .mini-fan svg {
+    width: 14px;
+  }
+
+  .holdings li b {
+    font-size: var(--size-sm);
+  }
+
+  .holdings i {
+    position: absolute;
+    width: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+
+  .mini-fan svg:not(:first-child) {
+    display: none;
+  }
+
+  .mini-fan svg:first-child {
+    transform: none;
+  }
+
+  .supply {
+    align-self: start;
+    width: 218px;
+    margin: 0;
+  }
+
+  .game > .sea {
+    margin: var(--space-3) var(--space-3) 0;
+  }
+
+  .tray {
+    grid-template: 112px 124px 156px / auto minmax(0, 1fr);
+    gap: 9px;
+    height: auto;
+    border-right: 6px solid var(--wood-500);
+    border-top-right-radius: 10px;
+  }
+
+  .tray::before {
+    inset: -6px -6px 0 0;
+    border-right: 6px solid var(--player-0-light);
+    border-top-right-radius: inherit;
+  }
+
+  /* The tray ends beside the log, so its glow stays inside it. */
+  .tray::after {
+    inset: 0 0 auto;
+    margin: 0;
+    background: linear-gradient(rgb(238 106 78 / 0.55), transparent);
+  }
+
+  /* Room for five kinds side by side, each as wide as its name. */
+  .dev-row {
+    gap: 4px;
+  }
+
+  .dev-row > .tip-anchor {
+    flex: 1 1 auto;
+    max-width: 88px;
+  }
+
+  .dev-card {
+    gap: 1px;
+    padding: 1px;
+    border-width: 2px;
+  }
+
+  .dev-card svg {
+    height: 30px;
+  }
+
+  .hand,
+  .actions {
+    grid-column: 1 / -1;
+  }
+
+  .standing {
+    gap: 0 var(--space-2);
+    padding: 6px;
+  }
+
+  .standing-points b {
+    font-size: 2rem;
+  }
+
+  .turn-plate {
+    height: 24px;
+    line-height: 24px;
+  }
+
+  .hand {
+    order: 1;
+    gap: 2px;
+    padding: 5px;
+  }
+
+  .fan {
+    height: 58px;
+  }
+
+  .fan .resource-card {
+    height: 54px;
+  }
+
+  .actions {
+    order: 2;
+  }
+
+  .slot {
+    flex: 1;
+    width: auto;
+  }
+
+  .slots > .tip-anchor:has(> .slot-pick) {
+    flex: 1;
+  }
+
+  .builds {
+    flex: 1;
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .build .cost {
+    gap: 2px;
+  }
+
+  .cost-held,
+  .cost-missing {
+    width: 22px;
+  }
+
+  .mains {
+    grid-template: 1fr 44px 1fr / 1fr;
+    gap: 6px;
+    width: 112px;
+  }
+
+  .action-no-trades {
+    flex-direction: row;
+  }
+
+  .action-no-trades .trade-icon {
+    width: 22px;
+  }
+
+  .action-trade,
+  .action-main,
+  .action-main.is-roll {
+    gap: 6px;
+    padding: 0 22px 0 4px;
+    font-size: 1rem;
+  }
+
+  .trade-icon {
+    width: 26px;
+  }
+
+  /* The board gives up some height while a choice is open, so little has to scroll. */
+  .side {
+    max-height: 545px;
+  }
+}

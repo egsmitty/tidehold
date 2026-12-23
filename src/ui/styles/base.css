@@ -500,11 +500,6 @@ kbd {
   display: inline-flex;
 }
 
-/* Overlapping a little keeps a city's five cards inside its button. */
-.build .cost [aria-hidden] + [aria-hidden] {
-  margin-left: -3px;
-}
-
 [data-motion='reduced'] *,
 [data-motion='reduced'] *::before,
 [data-motion='reduced'] *::after {

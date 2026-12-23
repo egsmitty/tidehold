@@ -13,7 +13,7 @@ import { HUMAN } from '../../game/controller.ts';
 import { nameOf } from '../../text/describe.ts';
 import { changesText, myView, remarkFor, shortageText, type MyTerms } from '../terms.ts';
 import type { PanelProps } from '../types.ts';
-import type { Side } from './draft.ts';
+import type { Side, Way } from './draft.ts';
 import { Mats, SIDE_NAMES, SideArrow } from './Mats.tsx';
 import { Outcome } from './Outcome.tsx';
 import { TradeWindow } from './TradeWindow.tsx';
@@ -29,7 +29,7 @@ type Status = keyof typeof MARKS;
 const statusText = (status: Status, requested: boolean): string => {
   if (status === 'waiting') return 'is thinking';
   if (status === 'accept') return 'accepts';
-  if (status === 'counter') return requested ? 'names a price' : 'wants other terms';
+  if (status === 'counter') return requested ? 'names a price' : 'has other terms';
   return 'declines';
 };
 
@@ -37,9 +37,10 @@ const TermsLine = ({ side, cards }: { side: Side; cards: ResourceCounts }) => (
   <p className={`terms-line terms-${side}`}>
     <span>
       <SideArrow side={side} />
-      {SIDE_NAMES[side]}
+      <span aria-hidden="true">{side === 'iGive' ? 'Give' : 'Get'}</span>
+      <span className="sr-only">{SIDE_NAMES[side]}</span>
     </span>
-    <CardCounts cards={cards} size={26} />
+    <CardCounts cards={cards} size={22} />
   </p>
 );
 
@@ -47,7 +48,7 @@ interface AnswersProps extends PanelProps {
   terms: TradeTerms;
   responses: readonly (TradeResponse | null)[];
   /** Takes the offer back and lays it out again. Absent when only one offer is allowed. */
-  onReopen?: (terms: MyTerms) => void;
+  onReopen?: (terms: MyTerms, way?: Way) => void;
   /** Hurries the answers along. Present while somebody is still thinking. */
   onSkip?: () => void;
 }
@@ -60,7 +61,8 @@ const Answer = ({
   terms,
   player,
   response,
-}: Omit<AnswersProps, 'responses' | 'onReopen' | 'onSkip'> & {
+  onReopen,
+}: Omit<AnswersProps, 'responses' | 'onSkip'> & {
   player: PlayerId;
   response: TradeResponse | null;
 }) => {
@@ -71,7 +73,8 @@ const Answer = ({
   const complete: Action = { player: HUMAN, type: 'completeTrade', partner: player };
   const open = status === 'accept' || status === 'counter';
   const whyNot = open ? controller.whyNot(complete) : null;
-  const reason = whyNot && (shortageText(snapshot.view.own.hand, deal.iGive) ?? whyNot);
+  const shortage = whyNot && shortageText(snapshot.view.own.hand, deal.iGive);
+  const reason = shortage || whyNot;
   return (
     <li className={`answer answer-${status}`}>
       <header>
@@ -86,7 +89,7 @@ const Answer = ({
           </span>
         </p>
       </header>
-      {response && <q>{remarkFor(response, player, snapshot, terms)}</q>}
+      {response && !theirs && <q>{remarkFor(response, player, snapshot, terms)}</q>}
       {theirs && (
         <div className="answer-terms">
           <TermsLine side="iGive" cards={theirs.iGive} />
@@ -96,17 +99,27 @@ const Answer = ({
       )}
       {reason && <p className="cannot-pay">{reason}</p>}
       {open && !reason && <Outcome hand={snapshot.view.own.hand} terms={deal} />}
-      {open && (
-        <ActionButton
-          className="button button-primary"
-          reason={reason}
-          onClick={() => act(complete)}
+      {shortage && requested && onReopen ? (
+        <button
+          type="button"
+          className="button"
+          onClick={() => onReopen(myView(terms, true), 'offer')}
         >
-          <span>
-            {status === 'accept' ? 'Trade' : requested ? 'Take this price' : 'Take these terms'}
-            <span className="sr-only"> with {nameOf(player)}</span>
-          </span>
-        </ActionButton>
+          Offer something else
+        </button>
+      ) : (
+        open && (
+          <ActionButton
+            className="button button-primary"
+            reason={reason}
+            onClick={() => act(complete)}
+          >
+            <span>
+              {status === 'accept' ? 'Trade' : requested ? 'Take this price' : 'Take these terms'}
+              <span className="sr-only"> with {nameOf(player)}</span>
+            </span>
+          </ActionButton>
+        )
       )}
     </li>
   );
@@ -128,7 +141,7 @@ export const Answers = ({ responses, onReopen, onSkip, ...props }: AnswersProps)
       <Mats terms={mine} emptyGive="They name the price." low />
       <ul className="answers" aria-live="polite">
         {answers.map((answer) => (
-          <Answer key={answer.player} {...props} {...answer} />
+          <Answer key={answer.player} {...props} {...answer} onReopen={onReopen} />
         ))}
       </ul>
       <footer className="trade-foot">

@@ -8,6 +8,88 @@
   margin: 0 auto;
 }
 
+.victory.is-arriving {
+  animation: slide-up 420ms var(--ease-out);
+}
+
+@keyframes slide-up {
+  from {
+    opacity: 0;
+    transform: translateY(60vh);
+  }
+}
+
+/* Across the whole table for a moment, before the results. */
+.win-plank {
+  position: fixed;
+  z-index: 30;
+  inset: 0;
+  display: grid;
+  align-items: center;
+  overflow: hidden;
+  background: rgb(4 18 22 / 0.45);
+  animation: fade-in 200ms ease-out;
+}
+
+.win-plank > div {
+  display: grid;
+  grid-template-columns: auto auto auto;
+  gap: clamp(20px, 4vw, 64px);
+  align-items: center;
+  justify-content: center;
+  padding: var(--space-4) var(--space-5);
+  border-block: 4px solid var(--outline);
+  background:
+    linear-gradient(rgb(255 255 255 / 0.14), transparent 45%, rgb(0 0 0 / 0.2)),
+    var(--paint) var(--grain);
+  box-shadow:
+    inset 0 5px 0 var(--paint-light),
+    inset 0 -5px 0 var(--paint-dark),
+    0 18px 40px rgb(0 0 0 / 0.6);
+  color: var(--paint-ink);
+  animation: plank-in 360ms var(--ease-out);
+}
+
+@keyframes plank-in {
+  from {
+    transform: translateX(-100%);
+  }
+}
+
+.win-plank svg {
+  flex: none;
+  border-radius: 50%;
+  background: var(--paint-dark);
+  box-shadow: 0 0 0 6px var(--accent);
+}
+
+.win-plank b {
+  display: block;
+  color: inherit;
+  font: 700 clamp(3rem, 6vw, 4.5rem) / 1.2 var(--font-display);
+}
+
+.win-plank.is-mine b {
+  font-size: clamp(5rem, 11vw, 9rem);
+}
+
+.win-plank span {
+  display: block;
+  max-width: 34ch;
+  font-size: 1.25rem;
+  line-height: 1.35;
+}
+
+.win-plank .win-plank-score b {
+  line-height: 0.95;
+}
+
+.win-plank-score {
+  min-width: 2.4em;
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+}
+
 /* A plank in the winner's paint. */
 .victory-head {
   display: grid;
@@ -38,7 +120,7 @@
 .victory-head h1 {
   color: inherit;
   font: 700 5.25rem / 0.95 var(--font-display);
-  margin-bottom: 10px;
+  margin-bottom: 24px;
   outline: none;
 }
 
@@ -132,7 +214,11 @@
   text-align: left;
 }
 
-.points-table tbody th,
+.points-table tbody th {
+  color: var(--text-strong);
+}
+
+.score-player,
 .gained tbody th {
   display: flex;
   gap: var(--space-3);
@@ -145,9 +231,10 @@
 }
 
 .place-number {
-  min-width: 4.4em;
+  flex: none;
+  width: 3.6em;
   color: var(--text-muted);
-  white-space: nowrap;
+  line-height: 1.15;
 }
 
 .points-table .is-winner {
@@ -176,6 +263,7 @@
 
 .points-table .total small {
   display: block;
+  white-space: nowrap;
   color: var(--text-body);
   font-size: var(--size-sm);
   font-weight: var(--weight-regular);
@@ -303,7 +391,7 @@
     padding-inline: 6px;
   }
 
-  .points-table tbody th {
+  .score-player {
     gap: var(--space-2);
   }
 }

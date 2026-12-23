@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { fixRandomness, startGame, watchForErrors } from './player.ts';
+import { discardAnything, fixRandomness, startGame, watchForErrors } from './player.ts';
 import { savedPositions, type Position } from './positions.ts';
 import { SAVE_KEY as KEY, openWith, resume, savedMoves } from './saves.ts';
 
@@ -19,16 +19,15 @@ const PHASES: Record<
     | 'pointCard'
     | 'builder'
     | 'buyPoint'
+    | 'botEnds'
+    | 'robbed'
+    | 'knightCard'
   >,
   { shows: (page: Page) => Promise<void>; act: (page: Page) => Promise<void> }
 > = {
   discard: {
-    shows: (page) => expect(panel(page, /^Discard \d+ cards?$/)).toBeVisible(),
-    act: async (page) => {
-      const more = page.locator('.panel button[aria-label^="More"]:not([aria-disabled])');
-      while ((await more.count()) > 0) await more.first().click();
-      await page.getByRole('button', { name: 'Discard', exact: true }).click();
-    },
+    shows: (page) => expect(panel(page, /^Discard \d+/)).toBeVisible(),
+    act: discardAnything,
   },
   robber: {
     shows: (page) => expect(page.getByRole('status')).toHaveText('Move the robber to another hex.'),
@@ -90,7 +89,7 @@ test('reloading while dice and cards are in the air keeps the roll', async ({ pa
   await resume(page);
   await expect(page.locator('.throws, .flying')).toHaveCount(0);
   await expect(page.locator('.tray').getByRole('button', { name: /^Roll dice/ })).toHaveCount(0);
-  await expect(page.getByRole('log')).toContainText(/You rolled \d+\.\s*[^\n]*$/m);
+  await expect(page.locator('.log-turn.is-mine + li').last()).toContainText(/^Rolled \d+\.$/);
   expect(errors).toEqual([]);
 });
 
@@ -114,7 +113,7 @@ test('skipping lands everything at once, and leaving halfway leaves nothing behi
     .click()
     .catch(() => undefined);
   await page.getByRole('button', { name: 'Menu' }).click();
-  await page.getByRole('button', { name: 'Leave this game' }).click();
+  await page.getByRole('button', { name: /^Quit to home/ }).click();
   await expect(page.getByRole('heading', { name: 'New game' })).toBeVisible();
   await expect(page.locator('.flying')).toHaveCount(0);
   await expect(page.getByRole('button', { name: 'Resume' })).toBeVisible();

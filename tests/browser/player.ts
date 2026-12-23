@@ -44,8 +44,10 @@ export const startGame = async (page: Page, options: { target?: number } = {}): 
 export const rollForFirst = async (page: Page): Promise<void> => {
   const dialog = page.locator('.roll-off');
   const button = dialog.locator('.button-primary:not([aria-disabled])');
+  await expect(dialog).toBeVisible();
   await expect(async () => {
-    await button.click({ timeout: 1000 });
+    // It may have closed just after the last look.
+    if ((await dialog.count()) > 0) await button.click({ timeout: 1000 });
     await expect(dialog).toHaveCount(0, { timeout: 100 });
   }).toPass();
 };
@@ -63,12 +65,18 @@ const confirmBestSpot = async (page: Page): Promise<void> => {
   await page.getByRole('button', { name: /^Confirm/ }).click();
 };
 
+/** Clicks cards in the hand until enough are chosen, and gives them up. */
+export const discardAnything = async (page: Page): Promise<void> => {
+  const discard = page.getByRole('button', { name: 'Discard', exact: true });
+  while ((await discard.getAttribute('aria-disabled')) !== null)
+    await page.locator('.slot-pick:not([aria-disabled])').first().click();
+  await discard.click();
+};
+
 const answerPanel = async (panel: Locator): Promise<void> => {
   const title = await panel.getByRole('heading').first().innerText();
   if (title.startsWith('Discard')) {
-    const more = panel.locator('button[aria-label^="More"]:not([aria-disabled])');
-    while ((await more.count()) > 0) await more.first().click();
-    await panel.getByRole('button', { name: 'Discard', exact: true }).click();
+    await discardAnything(panel.page());
   } else if (title === 'Steal from') {
     await panel.locator('.victim').first().click();
   } else if (title.endsWith('offers a trade')) {
@@ -143,11 +151,18 @@ export const playUntil = async (page: Page, done: () => Promise<boolean>): Promi
       if (acted) continue;
       if (tradedOnTurn !== turns) {
         tradedOnTurn = turns;
-        await usable(page, 'Trade').click();
+        await page.locator('.action-trade:not([aria-disabled])').click();
       } else await usable(page, 'End turn').click();
     } else {
       await page.waitForTimeout(25); // The opponents are playing.
     }
   }
   return turns;
+};
+
+/** Changes the speed the way a player does in the middle of a game. */
+export const changeSpeed = async (page: Page, speed: 'Slow' | 'Medium' | 'Fast' | 'Instant') => {
+  await page.getByRole('button', { name: 'Menu' }).click();
+  await page.locator('.settings label', { hasText: speed }).first().click();
+  await page.getByRole('button', { name: 'Back to the game' }).click();
 };

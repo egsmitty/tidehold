@@ -25,6 +25,10 @@ export type Anchor =
   | 'deck'
   | 'dice'
   | 'cards'
+  /** The development card held up to read. */
+  | 'reading'
+  /** The newest line of the log. */
+  | 'log'
   | `hex-${number}`
   | `slot-${Resource}`
   | `player-${PlayerId}`
@@ -43,14 +47,19 @@ export type Item =
   | { kind: 'offer' }
   | { kind: 'turn'; player: PlayerId };
 
-/** How a thing moves: a tossed card, one falling off the table, a flourish through the middle. */
-export type Path = 'toss' | 'drop' | 'draw' | 'show' | 'showOwn' | 'award' | 'glide';
+/**
+ * How a thing moves: a tossed card, one taken from your own hand, one falling off the table, a
+ * flourish through the middle, a card you played going into the log.
+ */
+export type Path = 'toss' | 'taken' | 'drop' | 'draw' | 'show' | 'shelve' | 'award' | 'glide';
 
 export interface PlannedFlight {
   item: Item;
   from: Anchor;
   to: Anchor;
   path: Path;
+  /** The player who gives it up, if anyone. Their count goes down when it sets off, not before. */
+  giver: PlayerId | null;
   /** The player who receives it, if anyone. Their count goes up when it lands, not before. */
   receiver: PlayerId | null;
   /** Milliseconds from the start of the scene, at medium speed. */
@@ -59,13 +68,20 @@ export interface PlannedFlight {
   bow: 1 | -1;
 }
 
+/** A card stolen from you: its slot shakes, it is held up over the tray, and then it is gone. */
+export const SHAKE_MS = 240;
+export const LIFT_MS = 200;
+export const HOLD_MS = 350;
+const TOSS_MS = 620;
+
 export const PATH_MS: Record<Path, number> = {
-  toss: 620,
+  toss: TOSS_MS,
+  taken: LIFT_MS + HOLD_MS + TOSS_MS,
   drop: 620,
   draw: 1250,
   show: 1300,
-  /** You know what you played, and may want to use the board under it. */
-  showOwn: 800,
+  /** You know what you played, so it goes straight out of the way. */
+  shelve: 480,
   award: 1300,
   glide: 480,
 };
@@ -77,21 +93,33 @@ export const RETURN_MS = 420;
 export const DICE_MS = TUMBLE_MS + READ_MS + RETURN_MS;
 /** Without movement they simply lie there. */
 export const STILL_DICE_MS = 1400;
-/** Before the next player does anything. */
-const HANDOFF_MS = 850;
+/** From the sign with the next player's name to their first move. The sign stays up meanwhile. */
+const HANDOFF_MS = 220;
 /** Lets the hexes light up before their cards set off. */
 const PULSE_MS = 220;
 const ROBBER_MS = 760;
 /** A played card is up long enough to read before its effect begins. */
 const SHOWN_MS = 850;
-const PIECE_MS = 460;
-const CITY_MS = 900;
+const PIECE_MS = 520;
+const CITY_MS = 930;
+/** When a card you bought is turned over. */
+export const DRAWN_MS = 560;
+/** The winning move: a moment of quiet, then the winner's buildings hop one after another. */
+export const WIN_HOLD_MS = 400;
+export const HOP_GAP_MS = 90;
+export const HOP_MS = 620;
 
 export interface Scene {
   flights: PlannedFlight[];
+  /** For each event, when the log may tell it. Never earlier than for the event before it. */
+  told: number[];
+  /** When the winner's buildings start to hop, if this move won the game. */
+  victory: number | null;
   /** When the next move may begin without talking over this one. */
   length: number;
 }
+
+type Sides = Pick<PlannedFlight, 'giver' | 'receiver' | 'bow'>;
 
 const placeOf = (player: PlayerId, resource: Resource): Anchor =>
   player === HUMAN ? `slot-${resource}` : `player-${player}`;
@@ -121,6 +149,8 @@ export const planScene = (
   after: PlayerView,
 ): Scene => {
   const flights: PlannedFlight[] = [];
+  const told: number[] = [];
+  let victory: number | null = null;
   let clock = 0;
   let end = 0;
   let total = 0;
@@ -131,32 +161,31 @@ export const planScene = (
     from: Anchor,
     to: Anchor,
     path: Path,
-    receiver: PlayerId | null,
-    delay = 0,
-    bow: 1 | -1 = 1,
+    { giver = null, receiver = null, delay = 0, bow = 1 }: Partial<Sides> & { delay?: number },
   ) => {
     const start = clock + delay;
-    flights.push({ item, from, to, path, receiver, start, bow });
+    flights.push({ item, from, to, path, giver, receiver, start, bow });
     end = Math.max(end, start + PATH_MS[path]);
   };
   /** Deals several cards one after another; a big payout deals faster, not longer. */
   const deal = (
-    moves: { resource: Resource; from: Anchor; to: Anchor; receiver: PlayerId | null }[],
-    { path = 'toss' as Path, bow = 1 as 1 | -1 } = {},
+    moves: ({ resource: Resource; from: Anchor; to: Anchor } & Partial<Sides>)[],
+    path: Path = 'toss',
   ) => {
     const gap = Math.min(75, 750 / Math.max(1, moves.length));
-    moves.forEach(({ resource, from, to, receiver }, i) =>
-      send({ kind: 'resource', resource }, from, to, path, receiver, i * gap, bow),
+    moves.forEach(({ resource, from, to, ...sides }, i) =>
+      send({ kind: 'resource', resource }, from, to, path, { ...sides, delay: i * gap }),
     );
   };
-  const pay = (player: PlayerId, cost: ResourceCounts) =>
+  const pay = (player: PlayerId, cost: ResourceCounts, path?: Path) =>
     deal(
       listCards(cost).map((resource) => ({
         resource,
         from: placeOf(player, resource),
         to: 'supply',
-        receiver: null,
+        giver: player,
       })),
+      path,
     );
   const handOver = (cards: Resource[], from: PlayerId, to: PlayerId, bow: 1 | -1 = 1) =>
     deal(
@@ -164,19 +193,27 @@ export const planScene = (
         resource,
         from: placeOf(from, resource),
         to: placeOf(to, resource),
+        giver: from,
         receiver: to,
+        bow,
       })),
-      { bow },
     );
 
   for (const event of events) {
+    /** Most lines appear as their move begins; some wait for what would give them away. */
+    let tell = clock;
+    const landed = end;
     switch (event.type) {
       case 'rolled':
         total = event.dice[0] + event.dice[1];
-        clock += DICE_MS;
+        clock += TUMBLE_MS + READ_MS;
+        tell = clock;
+        // The cards already set off while the dice go back to their corner.
+        end = clock + RETURN_MS;
         break;
       case 'produced': {
         clock += PULSE_MS;
+        tell = clock;
         deal(
           event.gains.flatMap((gained, player) =>
             RESOURCES.flatMap((resource) => {
@@ -194,6 +231,7 @@ export const planScene = (
       }
       case 'startingCards': {
         clock += PIECE_MS;
+        tell = clock;
         const around = settled === null ? [] : VERTICES[settled]!.hexes;
         const used = new Set<number>();
         deal(
@@ -231,17 +269,17 @@ export const planScene = (
           'deck',
           event.player === HUMAN ? 'cards' : `player-${event.player}`,
           'draw',
-          event.player,
-          260,
+          { receiver: event.player, delay: 260 },
         );
+        tell = clock + DRAWN_MS;
         break;
       case 'playedDevCard':
         send(
           { kind: 'played', card: event.card, player: event.player },
-          event.player === HUMAN ? 'cards' : `player-${event.player}`,
-          'board',
-          event.player === HUMAN ? 'showOwn' : 'show',
-          null,
+          event.player === HUMAN ? 'reading' : `player-${event.player}`,
+          event.player === HUMAN ? 'log' : 'board',
+          event.player === HUMAN ? 'shelve' : 'show',
+          {},
         );
         clock += event.player === HUMAN ? SHOWN_MS / 2 : SHOWN_MS;
         break;
@@ -261,48 +299,44 @@ export const planScene = (
         );
         break;
       case 'discarded':
-        deal(
-          listCards(event.cards).map((resource) => ({
-            resource,
-            from: placeOf(event.player, resource),
-            to: 'supply',
-            receiver: null,
-          })),
-          { path: 'drop' },
-        );
+        pay(event.player, event.cards, 'drop');
         break;
       case 'robberMoved':
         clock += ROBBER_MS;
         break;
-      case 'stole':
+      case 'stole': {
+        const mine = event.victim === HUMAN;
+        if (mine) clock += SHAKE_MS;
+        tell = clock;
         send(
           event.resource ? { kind: 'resource', resource: event.resource } : { kind: 'secret' },
           event.resource ? placeOf(event.victim, event.resource) : `player-${event.victim}`,
           event.resource ? placeOf(event.player, event.resource) : `player-${event.player}`,
-          'toss',
-          event.player,
+          mine ? 'taken' : 'toss',
+          { giver: event.victim, receiver: event.player },
         );
         break;
+      }
       case 'supplyTraded':
         pay(event.player, { ...emptyCounts(), [event.give]: event.giveCount });
-        deal(
-          [
-            {
-              resource: event.want,
-              from: 'supply',
-              to: placeOf(event.player, event.want),
-              receiver: event.player,
-            },
-          ],
-          { bow: -1 },
-        );
+        deal([
+          {
+            resource: event.want,
+            from: 'supply',
+            to: placeOf(event.player, event.want),
+            receiver: event.player,
+            bow: -1,
+          },
+        ]);
         break;
       case 'tradeOffered':
         // An offer to the human arrives as its panel. The human's own offer goes out as slips.
         if (event.player === HUMAN)
           after.players.forEach((_, to) => {
             if (to !== HUMAN)
-              send({ kind: 'offer' }, `player-${HUMAN}`, `player-${to}`, 'glide', null, to * 70);
+              send({ kind: 'offer' }, `player-${HUMAN}`, `player-${to}`, 'glide', {
+                delay: to * 70,
+              });
           });
         break;
       case 'traded':
@@ -315,7 +349,12 @@ export const planScene = (
         const last = before[award];
         const from: Anchor = last === null ? 'board' : `player-${last}`;
         const to: Anchor = event.holder === null ? 'board' : `player-${event.holder}`;
-        send({ kind: 'award', award }, from, to, 'award', event.holder, PIECE_MS);
+        send({ kind: 'award', award }, from, to, 'award', {
+          giver: last,
+          receiver: event.holder,
+          delay: PIECE_MS,
+        });
+        tell = clock + PIECE_MS;
         break;
       }
       case 'turnStarted':
@@ -325,57 +364,80 @@ export const planScene = (
             `turn-${before.activePlayer}`,
             `turn-${event.player}`,
             'glide',
-            event.player,
+            { receiver: event.player },
           );
-        end = Math.max(end, clock + HANDOFF_MS);
+        // The marker and the sign carry on while the next player moves.
+        end = Math.max(clock, landed) + HANDOFF_MS;
         break;
+      case 'gameWon': {
+        victory = Math.max(end, clock) + WIN_HOLD_MS;
+        tell = victory;
+        const hops = after.buildings.filter((building) => building?.player === event.winner).length;
+        end = victory + Math.max(0, hops - 1) * HOP_GAP_MS + HOP_MS;
+        break;
+      }
       default:
         break;
     }
     end = Math.max(end, clock);
+    told.push(Math.max(tell, told.at(-1) ?? 0));
   }
-  return { flights, length: end };
+  return { flights, told, victory, length: end };
 };
 
 /**
- * The view as the table looks while things are still in the air: a card counts once it has landed.
- * For drawing only; what may be done never waits for an animation.
+ * The view as the table looks while things are still in the air: a card stays with its giver until
+ * it sets off (`left`), and counts for its receiver once it has landed. What nobody gives or
+ * receives comes from the supply or goes back to it. For drawing only; what may be done never waits
+ * for an animation.
  */
 export const viewSoFar = (
   view: PlayerView,
-  flights: readonly Pick<PlannedFlight, 'item' | 'receiver'>[],
+  flights: readonly (Pick<PlannedFlight, 'item' | 'giver' | 'receiver'> & { left?: boolean })[],
 ): PlayerView => {
-  const coming = flights.filter(({ receiver }) => receiver !== null);
-  if (coming.length === 0) return view;
+  if (flights.length === 0) return view;
   const hand = { ...view.own.hand };
   const devCards = { ...view.own.devCards };
+  const supply = { ...view.supply };
+  let { deckSize, longestRoad, largestArmy } = view;
   let { totalPoints } = view.own;
-  let { longestRoad, largestArmy } = view;
   const players = view.players.map((player) => ({ ...player }));
-  const less = (count: number, by = 1) => Math.max(0, count - by);
-  for (const { item, receiver } of coming) {
-    const player = players[receiver!]!;
-    const mine = receiver === HUMAN;
+  const plus = (count: number, by: number) => Math.max(0, count + by);
+  /** Undoes one side of a flight: `by` is 1 for what has not left and -1 for what has not come. */
+  const adjust = (item: Item, side: PlayerId | null, by: 1 | -1) => {
+    const player = side === null ? null : players[side]!;
+    const mine = side === HUMAN;
     if (item.kind === 'resource' || item.kind === 'secret') {
-      player.handCount = less(player.handCount);
-      if (mine && item.kind === 'resource') hand[item.resource] = less(hand[item.resource]);
+      if (player) player.handCount = plus(player.handCount, by);
+      if (item.kind === 'secret') return;
+      if (mine) hand[item.resource] = plus(hand[item.resource], by);
+      if (!player) supply[item.resource] = plus(supply[item.resource], by);
     } else if (item.kind === 'devCard') {
-      player.devCount = less(player.devCount);
-      if (mine && item.card) devCards[item.card] = less(devCards[item.card]);
+      if (!player) deckSize = plus(deckSize, by);
+      else player.devCount = plus(player.devCount, by);
+      if (mine && item.card) devCards[item.card] = plus(devCards[item.card], by);
       // A point card counts from the moment it is drawn, and the total would give it away.
-      if (mine && item.card === 'victoryPoint') totalPoints = less(totalPoints);
-    } else if (item.kind === 'award') {
-      player.visiblePoints = less(player.visiblePoints, AWARD_POINTS);
-      if (mine) totalPoints = less(totalPoints, AWARD_POINTS);
-      if (item.award === 'longestRoad') longestRoad = null;
-      else largestArmy = null;
+      if (mine && item.card === 'victoryPoint') totalPoints = plus(totalPoints, by);
+    } else if (item.kind === 'award' && player) {
+      player.visiblePoints = plus(player.visiblePoints, by * AWARD_POINTS);
+      if (mine) totalPoints = plus(totalPoints, by * AWARD_POINTS);
     }
+  };
+  for (const { item, giver, receiver, left } of flights) {
+    adjust(item, receiver, -1);
+    if (!left) adjust(item, giver, 1);
+    if (item.kind !== 'award') continue;
+    const holder = left ? null : giver;
+    if (item.award === 'longestRoad') longestRoad = holder;
+    else largestArmy = holder;
   }
   return {
     ...view,
     longestRoad,
     largestArmy,
     players,
+    supply,
+    deckSize,
     own: { ...view.own, hand, devCards, totalPoints },
   };
 };

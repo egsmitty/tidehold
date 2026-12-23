@@ -7,6 +7,8 @@ export interface Settings {
   sound: boolean;
   /** Adds to the system preference; it can't turn that preference off. */
   reducedMotion: boolean;
+  /** Turns down every offer from a computer player without asking. */
+  noTrades: boolean;
   showPips: boolean;
   suggestMoves: boolean;
   studyMode: boolean;
@@ -16,6 +18,7 @@ export const DEFAULT_SETTINGS: Settings = {
   speed: 'medium',
   sound: false,
   reducedMotion: false,
+  noTrades: false,
   showPips: false,
   suggestMoves: false,
   studyMode: false,
@@ -32,6 +35,7 @@ export const loadSettings = (): Settings => {
     if (!stored) return result;
     for (const key of [
       'sound',
+      'noTrades',
       'reducedMotion',
       'showPips',
       'suggestMoves',

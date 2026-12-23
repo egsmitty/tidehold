@@ -93,7 +93,8 @@ const LESSONS = [
   'House rules',
 ];
 
-export const HowToPlay = ({ onClose }: { onClose: () => void }) => {
+/** The rules by topic, for the window below and for the menu of a game. */
+export const Rules = () => {
   const lessons = useRef<HTMLDivElement>(null);
   const goTo = (index: number) => {
     const heading = lessons.current!.querySelectorAll('h3')[index]!;
@@ -102,7 +103,7 @@ export const HowToPlay = ({ onClose }: { onClose: () => void }) => {
   };
 
   return (
-    <Modal title="How to play" className="how-to" onClose={onClose}>
+    <div className="rules">
       <nav className="lesson-nav" aria-label="Rules by topic">
         {LESSONS.map((name, i) => (
           <button key={name} type="button" onClick={() => goTo(i)}>
@@ -213,7 +214,7 @@ export const HowToPlay = ({ onClose }: { onClose: () => void }) => {
               ))}
               <tr>
                 <th scope="row">
-                  <CardBack size={44} />
+                  <CardBack of="devCard" size={44} />
                   Development card
                 </th>
                 <td>
@@ -342,6 +343,12 @@ export const HowToPlay = ({ onClose }: { onClose: () => void }) => {
           </ul>
         </Lesson>
       </div>
-    </Modal>
+    </div>
   );
 };
+
+export const HowToPlay = ({ onClose }: { onClose: () => void }) => (
+  <Modal title="How to play" className="how-to" onClose={onClose}>
+    <Rules />
+  </Modal>
+);

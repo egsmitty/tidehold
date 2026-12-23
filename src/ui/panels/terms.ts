@@ -1,6 +1,9 @@
 import {
+  COSTS,
   SUPPLY_PER_RESOURCE,
+  canAfford,
   countCards,
+  emptyCounts,
   isOpenRequest,
   type TradeResponse,
   type TradeTerms,
@@ -8,6 +11,7 @@ import {
 import { RESOURCES, type Action, type PlayerId, type ResourceCounts } from '../../engine/types.ts';
 import type { Personality } from '../../bots/index.ts';
 import { RESOURCE_NAMES } from '../../shared/strings.ts';
+import type { Buildable } from '../game/availability.ts';
 import { HUMAN, type GameSnapshot } from '../game/controller.ts';
 import { joinWords } from '../text/describe.ts';
 
@@ -26,6 +30,17 @@ export const MOST_TO_ASK = SUPPLY_PER_RESOURCE;
 
 export const myView = (terms: TradeTerms, iAmOfferer: boolean): MyTerms =>
   iAmOfferer ? { iGive: terms.give, iGet: terms.want } : { iGive: terms.want, iGet: terms.give };
+
+/** What a trade would let you build, and what you could then no longer pay for. */
+export const outcomeOf = (hand: ResourceCounts, { iGive, iGet }: MyTerms) => {
+  const after = emptyCounts();
+  for (const r of RESOURCES) after[r] = hand[r] - iGive[r] + iGet[r];
+  const kinds = Object.keys(COSTS) as Buildable[];
+  return {
+    gained: kinds.filter((k) => canAfford(after, COSTS[k]) && !canAfford(hand, COSTS[k])),
+    lost: kinds.filter((k) => !canAfford(after, COSTS[k]) && canAfford(hand, COSTS[k])),
+  };
+};
 
 export const respond = (response: TradeResponse): Action => ({
   player: HUMAN,

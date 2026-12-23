@@ -6,6 +6,10 @@ import { MOST_TO_ASK, type MyTerms } from '../terms.ts';
 export type Way = 'offer' | 'request' | 'supply' | 'counter';
 export type Side = keyof MyTerms;
 
+/** The most piles on either side: cards of one resource always share a pile. */
+export const pilesPerSide = ({ iGive, iGet }: MyTerms): number =>
+  Math.max(...[iGive, iGet].map((side) => RESOURCES.filter((r) => side[r] > 0).length));
+
 /** The cards laid out so far, before anyone else sees them. */
 export interface Draft extends MyTerms {
   way: Way;
@@ -81,8 +85,8 @@ export const changeWay = (draft: Draft, way: Way): Draft => {
   return { ...draft, way, iGive: way === 'request' ? emptyCounts() : draft.iGive };
 };
 
-/** Puts earlier terms back on the table. */
-export const draftFrom = (terms: MyTerms): Draft => ({
-  ...terms,
-  way: countCards(terms.iGive) === 0 ? 'request' : 'offer',
-});
+/** Puts earlier terms back on the table. Terms that give nothing were a request. */
+export const draftFrom = (
+  terms: MyTerms,
+  way: Way = countCards(terms.iGive) === 0 ? 'request' : 'offer',
+): Draft => ({ ...terms, way });

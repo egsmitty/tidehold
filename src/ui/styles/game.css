@@ -52,6 +52,11 @@
   min-width: 0;
 }
 
+.opponent-name h2 {
+  font-size: var(--size-lg);
+  line-height: 1.2;
+}
+
 .opponent-name p {
   color: var(--text-muted);
   font-size: var(--size-xs);
@@ -73,46 +78,97 @@
   font-size: var(--size-xs);
 }
 
-.opponent-stats {
+.holdings {
+  display: block;
+  border-radius: var(--radius-sm);
+  margin-top: var(--space-2);
+}
+
+.holdings ul {
   display: grid;
-  grid-template-columns: repeat(4, 1fr);
-  margin-top: var(--space-2);
+  grid-template-columns: 1.2fr 1fr;
+  gap: 4px 6px;
 }
 
-.opponent-stats div {
-  display: flex;
-  gap: 5px;
+.holdings li {
+  position: relative;
+  display: grid;
+  grid-template-columns: 38px auto;
+  gap: 6px;
   align-items: center;
-}
-
-.opponent-stats dt {
-  display: flex;
-}
-
-.opponent-stats dd {
-  color: var(--text-strong);
-  font-variant-numeric: tabular-nums;
-  font-weight: var(--weight-medium);
-}
-
-.dev-back {
-  display: flex;
-  filter: hue-rotate(160deg) saturate(0.9);
-}
-
-.awards {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 2px var(--space-3);
-  margin-top: var(--space-2);
-  color: var(--text-warn);
+  justify-content: start;
+  justify-items: center;
+  height: 30px;
+  border-radius: 6px;
+  color: var(--text-body);
   font-size: var(--size-sm);
+  white-space: nowrap;
 }
 
-.awards span {
-  display: inline-flex;
-  gap: 5px;
-  align-items: center;
+.holdings li b {
+  color: var(--text-strong);
+  font-size: var(--size-md);
+  font-variant-numeric: tabular-nums;
+  font-weight: var(--weight-bold);
+}
+
+.holdings .is-over,
+.holdings .is-over b {
+  color: #ff9d5c;
+  font-weight: var(--weight-bold);
+}
+
+/* The words, which the tablet leaves to the tip. */
+.holdings i {
+  font-style: normal;
+}
+
+/* The award's own icon and a brass plate mark who holds it. */
+.holdings .has-award {
+  background: #6b4a12;
+  box-shadow: inset 0 0 0 2px var(--accent);
+  color: var(--text-strong);
+}
+
+.mini-fan {
+  display: flex;
+}
+
+.mini-fan svg:not(:first-child) {
+  margin-left: -13px;
+}
+
+.mini-fan svg:nth-child(1) {
+  transform: rotate(-9deg);
+}
+
+.mini-fan svg:nth-child(2) {
+  transform: rotate(-1deg);
+}
+
+.mini-fan svg:nth-child(3) {
+  transform: rotate(6deg) translateY(1px);
+}
+
+.mini-fan svg:only-child {
+  transform: none;
+}
+
+.mini-fan[data-empty='true'] {
+  filter: grayscale(1);
+  opacity: 0.4;
+}
+
+.holdings .tip {
+  top: calc(100% + 4px);
+  right: 0;
+  bottom: auto;
+  left: 0;
+  display: grid;
+  gap: 2px;
+  width: auto;
+  max-width: none;
+  transform: none;
 }
 
 .turn-flag {
@@ -143,28 +199,87 @@
   height: 18px;
 }
 
+/* A light wooden box for the bank, apart from the dark panels of the players. */
 .supply {
+  flex: none;
+  padding: 10px 12px 12px;
+  border: 3px solid var(--outline);
+  border-radius: var(--radius-lg);
   margin-top: auto;
-  padding: var(--space-2) var(--space-1) 0;
+  background: linear-gradient(#cda673, #b68b56);
+  box-shadow:
+    inset 0 2px 0 #e6c797,
+    inset 0 -5px 0 #8f673a,
+    0 4px 10px rgb(0 0 0 / 0.45);
+  color: var(--ink-strong);
 }
 
 .supply h2 {
-  margin-bottom: var(--space-2);
-  color: var(--text-muted);
-  font-size: var(--size-sm);
+  margin-bottom: 6px;
+  color: inherit;
+  font-size: var(--size-lg);
+  line-height: 1.1;
 }
 
 .supply ul {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
-  gap: var(--space-1) var(--space-2);
+  gap: 6px;
 }
 
 .supply li {
-  display: flex;
-  gap: 6px;
-  align-items: center;
+  display: grid;
+  place-items: center;
+  padding: 5px 0 3px;
+  border: 2px solid #6d4a26;
+  border-radius: 8px;
+  background: #f0ddb8;
+}
+
+.supply svg {
+  width: 40px;
+  height: 40px;
+}
+
+.supply b {
+  color: var(--ink-strong);
+  font-size: 1.35rem;
   font-variant-numeric: tabular-nums;
+  font-weight: var(--weight-bold);
+  line-height: 1.15;
+}
+
+/* Where height is short, each count goes beside its picture instead of below it. */
+@media (height < 800px), (width < 1000px) {
+  .supply {
+    padding: 7px 9px 11px;
+  }
+
+  .supply h2 {
+    margin-bottom: 4px;
+    font-size: var(--size-md);
+  }
+
+  .supply ul {
+    gap: 5px;
+  }
+
+  .supply li {
+    grid-auto-flow: column;
+    gap: 3px;
+    justify-content: center;
+    min-height: 38px;
+    padding: 0;
+  }
+
+  .supply svg {
+    width: 28px;
+    height: 28px;
+  }
+
+  .supply b {
+    font-size: 1.1rem;
+  }
 }
 
 /* Sea */
@@ -173,6 +288,8 @@
 }
 
 .game > .sea {
+  --prompt-strip: 46px;
+
   position: relative;
   grid-area: sea;
   overflow: hidden;
@@ -188,12 +305,12 @@
 }
 
 .board-area .board-art {
-  height: calc(100% - 46px);
+  height: calc(100% - var(--prompt-strip));
 }
 
 .dice {
   position: absolute;
-  bottom: 58px;
+  bottom: calc(var(--prompt-strip) + 12px);
   left: var(--space-4);
   font-size: 50px;
   pointer-events: none;
@@ -237,36 +354,40 @@
   overflow-y: auto;
 }
 
-.side-nav {
+.menu-button {
   display: flex;
-  gap: var(--space-2);
-}
-
-.side-nav .button {
-  flex: 1 0 auto;
-}
-
-.speed {
-  display: grid;
-  grid-template-columns: auto 1fr;
-  gap: var(--space-2);
+  flex: none;
+  gap: 14px;
   align-items: center;
+  justify-content: center;
+  min-height: 60px;
+  border: 3px solid var(--outline);
+  border-radius: 10px;
+  background: linear-gradient(var(--wood-400), var(--wood-500));
+  box-shadow:
+    inset 0 2px 0 rgb(255 255 255 / 0.2),
+    0 5px 0 var(--outline);
   color: var(--text-strong);
-  font-size: var(--size-sm);
-  font-weight: var(--weight-medium);
-  line-height: 1.1;
+  cursor: pointer;
+  font-size: var(--size-xl);
+  font-weight: var(--weight-bold);
 }
 
-.speed > span {
-  width: min-content;
+.menu-button:hover {
+  filter: brightness(1.12);
 }
 
-.speed .choice-bar span {
-  padding: 0.4rem 2px;
+.menu-button:active {
+  box-shadow: 0 2px 0 var(--outline);
+  transform: translateY(3px);
 }
 
-.speed .choice-bar label {
-  flex: auto;
+.menu-button svg {
+  width: 28px;
+  fill: none;
+  stroke: currentcolor;
+  stroke-linecap: round;
+  stroke-width: 3.2;
 }
 
 .log {
@@ -281,6 +402,7 @@
 }
 
 .log ol {
+  position: relative;
   flex: 1;
   min-height: 0;
   overflow-y: auto;
@@ -290,10 +412,27 @@
 }
 
 .log li {
-  display: grid;
-  grid-template-columns: 18px 1fr;
+  display: flex;
   gap: var(--space-2);
   padding: 2px 0;
+}
+
+.log li > svg {
+  margin-top: 1px;
+}
+
+.log .log-muted {
+  color: var(--text-muted);
+}
+
+/* Holds on to its hidden words, which would otherwise stretch the page below the log. */
+.phrase-cards {
+  position: relative;
+  white-space: nowrap;
+}
+
+.phrase-cards svg {
+  margin: 0 1px -5px 0;
 }
 
 .log li.log-earlier {
@@ -321,942 +460,4 @@
 .log-major {
   color: var(--text-strong);
   font-weight: var(--weight-medium);
-}
-
-/*
- * Your tray: a thick wooden player board. Things lie in grooves cut into it; buttons are blocks
- * that stand on it. It lights up in your color while it is your turn.
- */
-.tray {
-  --tray-inner: 142px;
-
-  position: relative;
-  z-index: 2;
-  display: grid;
-  grid-area: tray;
-  grid-template-columns: auto auto minmax(0, 1fr) auto;
-  gap: var(--space-3);
-  height: calc(var(--tray-inner) + 24px);
-  padding: 9px var(--space-3) 9px;
-  border-top: 6px solid var(--wood-500);
-  margin-top: 10px;
-  background:
-    linear-gradient(rgb(255 226 176 / 0.1), transparent 14px, transparent 80%, rgb(0 0 0 / 0.35)),
-    var(--wood-600) var(--grain);
-  box-shadow:
-    0 -2px 0 #120b07,
-    0 -10px 24px rgb(0 0 0 / 0.4);
-  isolation: isolate;
-}
-
-/* The paint of your turn. It fades in, so that only opacity has to move. */
-.tray::before,
-.tray::after {
-  position: absolute;
-  z-index: -1;
-  content: '';
-  opacity: 0;
-  pointer-events: none;
-  transition: opacity calc(380ms * var(--tempo, 1));
-}
-
-.tray::before {
-  inset: -6px 0 0;
-  border-top: 6px solid var(--player-0-light);
-  background: var(--grain), linear-gradient(#b32c1b, #7d1a10);
-}
-
-.tray::after {
-  inset: auto 0 100%;
-  height: 34px;
-  margin-bottom: 6px;
-  background: linear-gradient(transparent, rgb(238 106 78 / 0.55));
-}
-
-.tray.is-mine::before {
-  opacity: 1;
-}
-
-.tray.is-mine::after {
-  opacity: 1;
-  animation: tray-glow calc(1500ms * var(--tempo, 1)) ease-in-out 4 alternate;
-}
-
-@keyframes tray-glow {
-  from {
-    opacity: 0.35;
-  }
-}
-
-.standing,
-.hand,
-.dev-cards {
-  min-width: 0;
-  padding: var(--space-2);
-  border-radius: var(--radius-md);
-  background: rgb(20 13 9 / 0.86);
-  box-shadow:
-    inset 0 3px 7px rgb(0 0 0 / 0.75),
-    0 1px 0 rgb(255 226 176 / 0.22);
-}
-
-.standing {
-  position: relative;
-  display: grid;
-  grid-template-columns: auto 1fr;
-  gap: 4px var(--space-2);
-  align-content: space-between;
-  align-items: center;
-  width: 144px;
-}
-
-.standing-points b {
-  display: block;
-  font-size: 2.9rem;
-  line-height: 0.95;
-}
-
-.standing-points span {
-  font-size: var(--size-xs);
-  white-space: nowrap;
-}
-
-.standing-line {
-  display: flex;
-  grid-column: 1 / -1;
-  justify-content: space-between;
-}
-
-.standing-line > span {
-  display: inline-flex;
-  gap: 4px;
-  align-items: center;
-  font-size: var(--size-lg);
-}
-
-.turn-plate {
-  grid-column: 1 / -1;
-  overflow: hidden;
-  height: 28px;
-  border-radius: var(--radius-sm);
-  background: var(--wood-800);
-  color: var(--text-muted);
-  font-size: var(--size-sm);
-  line-height: 28px;
-  text-align: center;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.turn-plate[data-on='true'] {
-  background: var(--accent);
-  color: var(--accent-ink);
-  font-size: var(--size-lg);
-  font-weight: var(--weight-bold);
-}
-
-.hand,
-.dev-cards {
-  display: flex;
-  flex-direction: column;
-  gap: 5px;
-}
-
-.pile-label {
-  display: flex;
-  gap: 6px;
-  align-items: baseline;
-  height: 26px;
-  padding: 0 var(--space-2);
-  border-radius: var(--radius-sm);
-  color: var(--text-strong);
-  font-weight: var(--weight-medium);
-  line-height: 26px;
-  white-space: nowrap;
-}
-
-.pile-label b {
-  font-size: 1.5rem;
-}
-
-.pile-label abbr {
-  text-decoration: none;
-}
-
-.pile-label.is-risky,
-.pile-label.is-risky b {
-  color: #2a0c05;
-}
-
-.pile-label.is-risky {
-  background: #ff9a5c;
-}
-
-.pile-label.is-risky span {
-  margin-left: 4px;
-  font-weight: var(--weight-bold);
-}
-
-.hand > .tip-anchor {
-  align-self: start;
-}
-
-.hand > .tip-anchor > .tip {
-  left: 0;
-  transform: none;
-}
-
-.slots {
-  display: flex;
-  flex: 1;
-  gap: 5px;
-}
-
-.slot {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: space-between;
-  width: 75px;
-  padding: 4px 0 2px;
-  border-radius: var(--radius-sm);
-  background: rgb(255 226 176 / 0.09);
-}
-
-.slot-count {
-  color: var(--text-strong);
-  font-size: var(--size-sm);
-  line-height: 1;
-  white-space: nowrap;
-}
-
-.slot-count b {
-  font-size: 1.7rem;
-  line-height: 1;
-}
-
-.slot.is-empty {
-  background: rgb(255 226 176 / 0.03);
-}
-
-.slot.is-empty .resource-card {
-  opacity: 0.22;
-}
-
-.slot.is-empty .slot-count,
-.slot.is-empty b {
-  color: var(--text-muted);
-  font-weight: var(--weight-regular);
-}
-
-/* Cards lie on one spot and are spread by transforms, so that they can shift as the hand changes. */
-.fan {
-  display: grid;
-  height: 64px;
-  place-items: center;
-}
-
-.fan-card {
-  grid-area: 1 / 1;
-  transform: translate(calc(var(--place) * var(--step)), calc(var(--place) * 1px));
-  transition: transform calc(300ms * var(--tempo, 1)) var(--ease-out);
-  animation: tuck-in calc(260ms * var(--tempo, 1)) var(--ease-out);
-}
-
-@keyframes tuck-in {
-  from {
-    opacity: 0.4;
-    translate: 0 -16px;
-  }
-}
-
-.dev-row {
-  display: flex;
-  flex: 1;
-  gap: 7px;
-  align-items: stretch;
-  min-width: 0;
-}
-
-.dev-row > .tip-anchor {
-  flex: 0 1 88px;
-  min-width: 0;
-  animation: tuck-in calc(260ms * var(--tempo, 1)) var(--ease-out);
-}
-
-.empty-note {
-  display: flex;
-  gap: var(--space-2);
-  align-items: center;
-  padding: 0 var(--space-2);
-  color: var(--text-muted);
-  font-size: var(--size-sm);
-  line-height: 1.25;
-}
-
-.empty-note svg {
-  flex: none;
-  opacity: 0.35;
-}
-
-/* With many kinds there is no room for names. The picture, count and tooltip remain. */
-.dev-row:has(> :nth-child(3)) .dev-card-name {
-  display: none;
-}
-
-.dev-card {
-  position: relative;
-  display: flex;
-  flex-direction: column;
-  gap: 3px;
-  align-items: center;
-  justify-content: center;
-  width: 100%;
-  min-width: 0;
-  padding: 5px 2px;
-  border: 3px solid var(--ink-strong);
-  border-radius: 7px;
-  background: var(--wood-100);
-  box-shadow:
-    0 0 0 1px var(--wood-300),
-    0 4px 6px rgb(0 0 0 / 0.5);
-  color: var(--ink-strong);
-  cursor: pointer;
-  font-size: var(--size-xs);
-  font-weight: var(--weight-bold);
-  line-height: 1.05;
-}
-
-.dev-card svg {
-  max-width: 100%;
-}
-
-.dev-card:hover {
-  background: #fff3d3;
-}
-
-.dev-card:not(.is-ready) {
-  background: var(--wood-300);
-}
-
-.dev-card kbd {
-  position: absolute;
-  top: 2px;
-  left: 2px;
-}
-
-.dev-count,
-.new-mark {
-  position: absolute;
-  right: -4px;
-  bottom: -4px;
-  min-width: 28px;
-  padding: 2px 5px;
-  border: 2px solid var(--wood-100);
-  border-radius: 13px;
-  background: var(--wood-900);
-  color: var(--text-strong);
-  font-size: var(--size-md);
-  text-align: center;
-}
-
-.new-mark {
-  top: -6px;
-  bottom: auto;
-  font-size: var(--size-xs);
-}
-
-/* Blocks of wood with a thick front edge. They sink when pressed; one that can't be used lies flat. */
-.actions {
-  display: flex;
-  gap: 10px;
-}
-
-.builds {
-  display: grid;
-  grid-template: 1fr 1fr / 142px 142px;
-  gap: 9px;
-}
-
-.mains {
-  display: grid;
-  grid-template-rows: 5fr 7fr;
-  gap: 9px;
-  width: 172px;
-}
-
-:is(.builds, .mains) > .tip-anchor {
-  min-width: 0;
-}
-
-.build,
-.action-trade,
-.action-main {
-  --edge: var(--wood-400);
-
-  position: relative;
-  width: 100%;
-  border: 2px solid #120b07;
-  border-radius: 8px;
-  margin-bottom: 5px;
-  background: linear-gradient(rgb(255 255 255 / 0.28), transparent 45%) var(--face);
-  box-shadow:
-    inset 0 2px 0 rgb(255 255 255 / 0.4),
-    0 5px 0 var(--edge),
-    0 5px 0 2px #120b07,
-    0 10px 12px rgb(0 0 0 / 0.45);
-  color: var(--ink);
-  cursor: pointer;
-  font-weight: var(--weight-bold);
-}
-
-.build {
-  --face: var(--wood-200);
-  --ink: var(--ink-strong);
-
-  display: grid;
-  grid-template: 1fr 1fr / 46px 1fr;
-  column-gap: 5px;
-  align-items: center;
-  justify-items: start;
-  padding: 0 4px;
-  font-size: 0.9rem;
-  line-height: 1;
-}
-
-.build > svg {
-  grid-row: 1 / -1;
-  justify-self: center;
-}
-
-.build-name {
-  align-self: end;
-  padding-bottom: 3px;
-}
-
-.build .cost {
-  align-self: start;
-}
-
-.action-trade,
-.action-main {
-  display: flex;
-  gap: 10px;
-  align-items: center;
-  justify-content: center;
-  padding: 0 var(--space-2);
-  font-size: 1.55rem;
-  line-height: 1;
-  white-space: nowrap;
-}
-
-.action-trade {
-  --face: #1a6a70;
-  --edge: #0b3d43;
-  --ink: #ffffff;
-}
-
-.trade-icon {
-  width: 34px;
-  fill: currentcolor;
-}
-
-.action-main {
-  --face: var(--accent);
-  --edge: #9a6a17;
-  --ink: var(--accent-ink);
-}
-
-.action-main.is-roll {
-  font-size: 1.6rem;
-}
-
-.action-main.is-roll::after {
-  position: absolute;
-  inset: -2px;
-  border: 4px solid #fff3d3;
-  border-radius: inherit;
-  content: '';
-  opacity: 0;
-  pointer-events: none;
-  animation: invite calc(900ms * var(--tempo, 1)) ease-in-out 600ms infinite alternate;
-}
-
-@keyframes invite {
-  to {
-    opacity: 0.95;
-  }
-}
-
-.build kbd,
-.action-trade kbd,
-.action-main kbd {
-  position: absolute;
-  top: 3px;
-  right: 3px;
-}
-
-.build kbd {
-  right: auto;
-  left: 3px;
-}
-
-:is(.build, .action-trade, .action-main):hover:not([aria-disabled]) {
-  filter: brightness(1.12);
-  transform: translateY(-2px);
-}
-
-:is(.build, .action-trade, .action-main):active:not([aria-disabled]),
-:is(.build, .action-trade)[aria-pressed='true'] {
-  box-shadow:
-    inset 0 3px 6px rgb(0 0 0 / 0.45),
-    0 1px 0 var(--edge),
-    0 1px 0 2px #120b07;
-  transform: translateY(4px);
-}
-
-:is(.build, .action-trade)[aria-pressed='true'] {
-  outline: 3px solid var(--focus);
-  outline-offset: 1px;
-}
-
-:is(.build, .action-trade, .action-main)[aria-disabled] {
-  border-color: rgb(18 11 7 / 0.7);
-  background: rgb(20 13 9 / 0.72);
-  box-shadow: inset 0 3px 6px rgb(0 0 0 / 0.55);
-  color: var(--text-muted);
-}
-
-[aria-disabled] > :is(svg, .cost) {
-  opacity: 0.55;
-}
-
-/* These stand at the right edge of the window. */
-.mains > .tip-anchor > .tip,
-.builds > .tip-anchor:nth-child(even) > .tip {
-  right: 0;
-  left: auto;
-  transform: none;
-}
-
-/* A development card held up to read. */
-.card-view {
-  position: relative;
-  z-index: 3;
-  display: grid;
-  grid-area: sea;
-  gap: var(--space-3);
-  place-self: center;
-  width: min(340px, calc(100% - 32px));
-  max-height: calc(100% - 16px);
-  padding: var(--space-3);
-  overflow: hidden auto;
-  border: 3px solid #120b07;
-  border-radius: 14px;
-  background: var(--wood-600) var(--grain);
-  box-shadow:
-    inset 0 0 0 2px var(--accent),
-    0 18px 50px rgb(0 0 0 / 0.7);
-  animation: held-up calc(240ms * var(--tempo, 1)) var(--ease-out);
-}
-
-@keyframes held-up {
-  from {
-    opacity: 0;
-    transform: scale(0.7);
-  }
-}
-
-.card-face {
-  display: grid;
-  gap: var(--space-2);
-  justify-items: center;
-  padding: var(--space-3) var(--space-4);
-  border: 4px solid var(--ink-strong);
-  border-radius: 10px;
-  background: var(--wood-100);
-  color: var(--ink-strong);
-  font-size: 1.1rem;
-  line-height: 1.35;
-  text-align: center;
-}
-
-.card-face h2 {
-  color: inherit;
-  font: 700 2.6rem / 1 var(--font-display);
-}
-
-.card-note {
-  display: flex;
-  gap: var(--space-2);
-  align-items: center;
-  justify-content: center;
-  padding-top: var(--space-2);
-  border-top: 2px solid var(--wood-300);
-  margin-top: var(--space-2);
-  font-weight: var(--weight-bold);
-}
-
-.card-note svg {
-  flex: none;
-}
-
-/* Signs on the open sea beside the island. */
-.road-sign {
-  position: absolute;
-  z-index: 5;
-  top: 10px;
-  left: 10px;
-  display: grid;
-  gap: 4px;
-  justify-items: center;
-  width: 138px;
-  padding: 6px;
-  border: 3px solid var(--ink-strong);
-  border-radius: 10px;
-  background: var(--wood-100);
-  box-shadow: 0 8px 20px rgb(0 0 0 / 0.55);
-  color: var(--ink-strong);
-  font-size: var(--size-md, 1rem);
-  font-weight: var(--weight-bold);
-  line-height: 1.15;
-  pointer-events: none;
-  text-align: center;
-}
-
-.road-sign b {
-  display: block;
-  color: inherit;
-  font-size: 1.9rem;
-  line-height: 1;
-}
-
-.road-sign-steps {
-  display: flex;
-  gap: var(--space-2);
-}
-
-.road-sign-steps span {
-  border: 2px dashed var(--ink-soft);
-  border-radius: 6px;
-}
-
-.road-sign-steps span[data-done='false'] svg {
-  opacity: 0.22;
-}
-
-.road-sign-steps span[data-done='true'] {
-  border-style: solid;
-  background: #ffd62e;
-}
-
-.road-sign-note {
-  font-size: var(--size-sm);
-}
-
-.played-list {
-  position: absolute;
-  z-index: 5;
-  top: 10px;
-  right: 10px;
-  display: grid;
-  gap: 6px;
-  justify-items: end;
-}
-
-.played-list button {
-  display: flex;
-  gap: 6px;
-  align-items: center;
-  min-height: 40px;
-  padding: 2px var(--space-2);
-  border: 3px solid var(--ink-strong);
-  border-radius: 8px;
-  background: var(--wood-100);
-  box-shadow: 0 4px 10px rgb(0 0 0 / 0.5);
-  color: var(--ink-strong);
-  cursor: pointer;
-  font-size: var(--size-sm);
-  font-weight: var(--weight-bold);
-}
-
-.played-list button:hover {
-  background: #fff3d3;
-}
-
-/* Rolling for who goes first. */
-.modal.roll-off {
-  width: min(760px, calc(100vw - 32px));
-  /* Not hidden: that would still let the focus scroll it after a die that is flying past. */
-  overflow: clip;
-}
-
-.roll-off .modal-head {
-  min-height: 42px;
-}
-
-.roll-off .modal-body {
-  position: relative;
-}
-
-.rollers {
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: var(--space-3);
-}
-
-.rollers-3 {
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-}
-
-.rollers li {
-  display: grid;
-  gap: 4px;
-  justify-items: center;
-  padding: var(--space-3) var(--space-1) var(--space-2);
-  border: 3px solid transparent;
-  border-radius: var(--radius-md);
-  background: rgb(20 13 9 / 0.6);
-  font-size: 40px;
-}
-
-.rollers .is-next {
-  border-color: var(--accent);
-}
-
-.rollers .is-winner {
-  border-color: var(--accent-hover);
-  background: #7a5414;
-}
-
-.rollers .is-out {
-  opacity: 0.55;
-}
-
-.roller-name {
-  font-size: var(--size-lg);
-}
-
-.roller-earlier {
-  min-height: 1.4em;
-  font-size: var(--size-sm);
-}
-
-/* Where the dice land: a felt-lined tray. */
-.roll-table {
-  position: relative;
-  height: clamp(170px, 30vh, 250px);
-  border: 6px solid var(--wood-500);
-  border-radius: var(--radius-lg);
-  background: radial-gradient(ellipse, var(--sea-mid), var(--sea-deep));
-  box-shadow: inset 0 6px 18px rgb(0 0 0 / 0.55);
-}
-
-.roll-table [role='status'] {
-  position: absolute;
-  right: var(--space-3);
-  bottom: var(--space-2);
-  left: var(--space-3);
-  color: var(--text-strong);
-  font-size: var(--size-lg);
-  font-weight: var(--weight-medium);
-  text-align: center;
-}
-
-.roll-table .throws {
-  bottom: 32px;
-  font-size: 92px;
-}
-
-.back-to-results {
-  position: fixed;
-  z-index: 5;
-  top: var(--space-5);
-  left: 50%;
-  transform: translateX(-50%);
-}
-
-@media (width >= 1400px) and (height >= 800px) {
-  .tray {
-    --tray-inner: 164px;
-
-    gap: var(--space-4);
-    padding-inline: var(--space-4);
-  }
-
-  .slot {
-    width: 86px;
-  }
-
-  .fan {
-    height: 80px;
-  }
-
-  .fan .resource-card {
-    width: 54px;
-    height: 74px;
-  }
-
-  .builds {
-    grid-template-columns: 158px 158px;
-  }
-
-  .build {
-    grid-template-columns: 54px 1fr;
-    font-size: 1rem;
-  }
-
-  .mains {
-    width: 196px;
-  }
-
-  .action-trade,
-  .action-main,
-  .action-main.is-roll {
-    font-size: 1.7rem;
-  }
-}
-
-@media (width < 1400px) {
-  .game {
-    grid-template-columns: 228px minmax(0, 1fr) 300px;
-  }
-}
-
-/* Tablet: everyone in a row above the board, your things in rows below it, beside the log. */
-@media (width < 1000px) {
-  .game {
-    grid-template:
-      'opponents opponents' auto
-      'sea sea' minmax(0, 1fr)
-      'tray side' auto / minmax(0, 1fr) 300px;
-  }
-
-  .opponents {
-    flex-direction: row;
-    overflow: visible;
-    padding-bottom: 0;
-  }
-
-  .opponent {
-    flex: 1;
-    min-width: 0;
-  }
-
-  .supply {
-    flex: 0 0 116px;
-    margin: 0;
-    padding-top: 0;
-  }
-
-  .supply ul {
-    grid-template-columns: 1fr 1fr;
-    gap: 0 var(--space-2);
-  }
-
-  .supply h2 {
-    margin-bottom: 0;
-  }
-
-  .game > .sea {
-    margin: var(--space-3) var(--space-3) 0;
-  }
-
-  .tray {
-    grid-template: 112px 124px 146px / auto minmax(0, 1fr);
-    gap: 9px;
-    height: auto;
-    border-right: 6px solid var(--wood-500);
-    border-top-right-radius: 10px;
-  }
-
-  .tray::before {
-    inset: -6px -6px 0 0;
-    border-right: 6px solid var(--player-0-light);
-    border-top-right-radius: inherit;
-  }
-
-  /* Too low for names; the card itself says it all once opened. */
-  .dev-card-name {
-    display: none;
-  }
-
-  .dev-row > .tip-anchor {
-    flex-basis: 64px;
-  }
-
-  .hand,
-  .actions {
-    grid-column: 1 / -1;
-  }
-
-  .standing {
-    gap: 0 var(--space-2);
-    padding: 6px;
-  }
-
-  .standing-points b {
-    font-size: 2rem;
-  }
-
-  .turn-plate {
-    height: 24px;
-    line-height: 24px;
-  }
-
-  .hand {
-    order: 1;
-    gap: 2px;
-    padding: 5px;
-  }
-
-  .fan {
-    height: 58px;
-  }
-
-  .fan .resource-card {
-    height: 54px;
-  }
-
-  .actions {
-    flex-direction: column;
-    order: 2;
-  }
-
-  .slot {
-    flex: 1;
-    width: auto;
-  }
-
-  .builds {
-    flex: 1;
-    grid-template: 1fr / repeat(4, 1fr);
-  }
-
-  .build {
-    grid-template: 38px auto auto / 1fr;
-    gap: 2px;
-    align-content: center;
-    justify-items: center;
-    padding: 0;
-  }
-
-  .build > svg {
-    grid-row: 1;
-    height: 38px;
-  }
-
-  .build-name {
-    padding: 0;
-  }
-
-  .mains {
-    grid-template: 54px / 1fr 1fr;
-    width: auto;
-  }
-
-  /* The board gives up some height while a choice is open, so little has to scroll. */
-  .side {
-    max-height: 545px;
-  }
 }

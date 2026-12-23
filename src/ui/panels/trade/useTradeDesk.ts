@@ -18,14 +18,14 @@ import {
   type Way,
 } from './draft.ts';
 
-/** Lets the cards of the hand in the tray be laid on the trading table. */
+/** Lets cards be clicked in the tray's hand, to trade them or to discard them. */
 export interface HandPick {
   /** The hand the cards come from. A card still flying to the tray is already in it. */
   hand: ResourceCounts;
-  /** Cards already on the table. They no longer lie in the hand. */
+  /** Cards already chosen. They no longer lie in the hand. */
   taken: ResourceCounts;
   label: (resource: Resource) => string;
-  /** Why this card can't be laid down, or null when it can. */
+  /** Why this card can't be chosen, or null when it can. */
   reason: (resource: Resource) => string | null;
   pick: (resource: Resource) => void;
 }
@@ -92,7 +92,7 @@ export const useTradeDesk = (snapshot: GameSnapshot, controller: GameController,
     aim: (wanted: ResourceCounts) => setDraft(aimFor(draft, wanted)),
     changeWay: (way: Way) => setDraft(changeWay(draft, way)),
     /** Lays out earlier terms, to change them. */
-    layOut: (terms: MyTerms) => setDraft(draftFrom(terms)),
+    layOut: (terms: MyTerms, way?: Way) => setDraft(draftFrom(terms, way)),
     /** Starts a counter from the offer that is waiting for an answer. */
     counter: () => {
       if (!countering && view.phase.kind === 'tradePending')

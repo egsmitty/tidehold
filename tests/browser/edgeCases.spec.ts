@@ -2,7 +2,7 @@ import { expect, test, type Locator, type Page } from '@playwright/test';
 import { playersToAct, RESOURCES } from '../../src/engine/index.ts';
 import { HUMAN } from '../../src/ui/game/controller.ts';
 import { readReplay } from '../../src/ui/game/saves.ts';
-import { fixRandomness, startGame, watchForErrors } from './player.ts';
+import { changeSpeed, fixRandomness, startGame, watchForErrors } from './player.ts';
 import { savedPositions } from './positions.ts';
 import { openWith, resume, SAVE_KEY, savedMoves } from './saves.ts';
 
@@ -114,9 +114,9 @@ test('changing the speed during the opponents’ turns keeps the game whole', as
   await openWith(page, savedPositions().richTurn, 'medium');
   await resume(page);
   await endTurn(page);
-  for (const speed of ['Instant', 'Slow', 'Instant']) {
+  for (const speed of ['Instant', 'Slow', 'Instant'] as const) {
     await page.waitForTimeout(400);
-    await page.getByRole('radio', { name: speed }).first().check({ force: true });
+    await changeSpeed(page, speed);
   }
   await waitsForMe(page);
   expect(errors).toEqual([]);
@@ -286,4 +286,14 @@ test('a counteroffer reaches the bot with the terms on screen, and is answered',
     response: { kind: 'counter', terms: { ...terms, give: { ...terms.give, [extra]: 1 } } },
   });
   expect(errors).toEqual([]);
+});
+
+// BUG: `.log ol` scrolls but is not positioned, so the hidden words in its lines (`.sr-only` in
+// Phrase.tsx) stretch the page instead. The longer the log, the further the table scrolls away.
+test.fail('the page itself never scrolls, however long the log', async ({ page }) => {
+  await openWith(page, savedPositions().richTurn, 'instant');
+  await resume(page);
+  await expect(tray(page, 'End turn')).toBeVisible();
+  const spare = await page.evaluate(() => document.documentElement.scrollHeight - innerHeight);
+  expect(spare).toBeLessThanOrEqual(0);
 });

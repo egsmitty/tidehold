@@ -1,4 +1,5 @@
-import { useRef, useState } from 'react';
+import { useId, useRef, useState, type KeyboardEvent } from 'react';
+import type { GameConfig } from '../../engine/types.ts';
 import { SHORTCUTS, SPEED_NAMES } from '../../shared/strings.ts';
 import { Choice, Toggle } from '../components/controls.tsx';
 import { Modal } from '../components/Modal.tsx';
@@ -6,25 +7,23 @@ import type { GameController } from '../game/controller.ts';
 import { downloadJson } from '../game/download.ts';
 import { readReplay, type RestoredGame } from '../game/saves.ts';
 import type { Settings, Speed } from '../game/settings.ts';
+import { Rules } from './HowToPlay.tsx';
 import { ReplaceGame } from './ReplaceGame.tsx';
 
-export const SPEEDS = (Object.keys(SPEED_NAMES) as Speed[]).map((value) => ({
+const SPEEDS = (Object.keys(SPEED_NAMES) as Speed[]).map((value) => ({
   value,
   label: SPEED_NAMES[value],
 }));
 
-export const SettingsSheet = ({
-  settings,
-  onChange,
-  onClose,
-}: {
+interface SettingsProps {
   settings: Settings;
   onChange: (settings: Settings) => void;
-  onClose: () => void;
-}) => {
+}
+
+const SettingsForm = ({ settings, onChange }: SettingsProps) => {
   const set = (change: Partial<Settings>) => onChange({ ...settings, ...change });
   return (
-    <Modal title="Settings" className="settings" onClose={onClose}>
+    <div className="settings">
       <Choice
         legend="Game speed"
         value={settings.speed}
@@ -37,6 +36,12 @@ export const SettingsSheet = ({
           detail="Dice, building, trades, cards, the robber and the winner."
           checked={settings.sound}
           onChange={(sound) => set({ sound })}
+        />
+        <Toggle
+          label="No trades"
+          detail="Opponents' offers are declined for you. You can still make offers and trade with the supply."
+          checked={settings.noTrades}
+          onChange={(noTrades) => set({ noTrades })}
         />
         <Toggle
           label="Reduced motion"
@@ -66,30 +71,35 @@ export const SettingsSheet = ({
           onChange={(studyMode) => set({ studyMode })}
         />
       </div>
-    </Modal>
+    </div>
   );
 };
 
-export const ShortcutSheet = ({ onClose }: { onClose: () => void }) => (
-  <Modal title="Keyboard shortcuts" className="shortcuts" onClose={onClose}>
-    <div className="shortcut-groups">
-      {SHORTCUTS.map(({ title, keys }) => (
-        <section key={title}>
-          <h3>{title}</h3>
-          <dl>
-            {keys.map(([key, does]) => (
-              <div key={key}>
-                <dt>
-                  <kbd>{key}</kbd>
-                </dt>
-                <dd>{does}</dd>
-              </div>
-            ))}
-          </dl>
-        </section>
-      ))}
-    </div>
+/** The settings on their own, for the start screen. */
+export const SettingsSheet = ({ onClose, ...rest }: SettingsProps & { onClose: () => void }) => (
+  <Modal title="Settings" className="settings-sheet" onClose={onClose}>
+    <SettingsForm {...rest} />
   </Modal>
+);
+
+const Shortcuts = () => (
+  <div className="shortcut-groups">
+    {SHORTCUTS.map(({ title, keys }) => (
+      <section key={title}>
+        <h3>{title}</h3>
+        <dl>
+          {keys.map(([key, does]) => (
+            <div key={key}>
+              <dt>
+                <kbd>{key}</kbd>
+              </dt>
+              <dd>{does}</dd>
+            </div>
+          ))}
+        </dl>
+      </section>
+    ))}
+  </div>
 );
 
 const SAVE_TROUBLE = {
@@ -116,16 +126,38 @@ const MenuItem = ({
   </li>
 );
 
-export const MenuSheet = ({
+const TABS = {
+  settings: 'Settings',
+  rules: 'Rules',
+  keys: 'Shortcuts',
+  game: 'This game',
+};
+export type MenuTab = keyof typeof TABS;
+const TAB_ORDER = Object.keys(TABS) as MenuTab[];
+
+const HOUSE_RULES: [keyof GameConfig['houseRules'], string][] = [
+  ['friendlyRobber', 'Friendly robber'],
+  ['eventDeck', 'Event deck'],
+  ['marketDay', 'Market day'],
+];
+
+/** Everything about a running game in one window: what can be changed, looked up or left. */
+export const GameMenu = ({
   controller,
+  tab,
+  onTab,
+  settings,
   onSettings,
   onImport,
   onLeave,
   onClose,
 }: {
   controller: GameController;
-  onSettings: () => void;
-  onImport?: (game: RestoredGame) => void;
+  tab: MenuTab;
+  onTab: (tab: MenuTab) => void;
+  settings: Settings;
+  onSettings: (settings: Settings) => void;
+  onImport: (game: RestoredGame) => void;
   onLeave: () => void;
   onClose: () => void;
 }) => {
@@ -134,12 +166,11 @@ export const MenuSheet = ({
   /** Read from a file, and waiting for the player to agree to lose this game. */
   const [replacement, setReplacement] = useState<RestoredGame | null>(null);
   const file = useRef<HTMLInputElement>(null);
+  const page = useRef<HTMLDivElement>(null);
+  const id = useId();
   const { view, saveStatus } = controller.getSnapshot();
   const over = view.phase.kind === 'gameOver';
-  const {
-    seed,
-    config: { boardType },
-  } = controller.setup;
+  const { seed, config } = controller.setup;
 
   const download = () => {
     const file = downloadJson(`tidehold-${seed}`, controller.exportReplay());
@@ -149,7 +180,7 @@ export const MenuSheet = ({
     if (!chosen) return;
     const result = readReplay(await chosen.text());
     if (!result.ok) setMessage(result.message);
-    else if (over) onImport?.(result.game);
+    else if (over) onImport(result.game);
     else setReplacement(result.game);
   };
   const copyReport = async () => {
@@ -163,42 +194,128 @@ export const MenuSheet = ({
       setMessage('The clipboard is blocked. Copy the text below instead.');
     }
   };
+  const open = (next: MenuTab) => {
+    setMessage('');
+    page.current!.scrollTop = 0;
+    onTab(next);
+  };
+  const onTabKey = (event: KeyboardEvent) => {
+    const step = { ArrowDown: 1, ArrowRight: 1, ArrowUp: -1, ArrowLeft: -1 }[event.key];
+    if (step === undefined) return;
+    event.preventDefault();
+    const count = TAB_ORDER.length;
+    const next = TAB_ORDER[(TAB_ORDER.indexOf(tab) + step + count) % count]!;
+    open(next);
+    document.getElementById(`${id}-${next}`)?.focus();
+  };
 
   return (
     <>
       <Modal title="Menu" className="menu" closeLabel="Back to the game" onClose={onClose}>
-        {(boardType === 'randomTiles' || boardType === 'randomAll') && (
-          <p>
-            Board seed <span className="seed">{seed}</span>
-          </p>
-        )}
-        <ul className="menu-list">
-          <MenuItem name="Settings" detail="Speed, sound and learning aids" onClick={onSettings} />
-          <MenuItem name="Export replay" detail="Save this game to a file" onClick={download} />
-          {onImport && (
-            <MenuItem
-              name="Import a replay"
-              detail="Open a saved file instead of this game"
-              onClick={() => file.current!.click()}
-            />
-          )}
-          <MenuItem
-            name="Copy bug report"
-            detail="The board and every move, to paste"
-            onClick={() => void copyReport()}
-          />
-          <MenuItem
-            name="Leave this game"
-            detail={
-              saveStatus !== 'saved'
-                ? 'This game will be lost'
-                : over
-                  ? 'You can see the result again later'
-                  : 'You can resume it later'
-            }
-            onClick={onLeave}
-          />
-        </ul>
+        <div className="menu-columns">
+          <div className="menu-rail">
+            <div role="tablist" aria-label="Menu" aria-orientation="vertical" onKeyDown={onTabKey}>
+              {TAB_ORDER.map((name) => (
+                <button
+                  key={name}
+                  id={`${id}-${name}`}
+                  type="button"
+                  role="tab"
+                  aria-selected={name === tab}
+                  aria-controls={`${id}-page`}
+                  tabIndex={name === tab ? 0 : -1}
+                  data-first={name === tab || undefined}
+                  onClick={() => open(name)}
+                >
+                  {TABS[name]}
+                </button>
+              ))}
+            </div>
+            <button type="button" className="menu-quit" onClick={onLeave}>
+              Quit to home
+              <small>
+                {saveStatus !== 'saved'
+                  ? 'This game will be lost'
+                  : over
+                    ? 'You can see the result again later'
+                    : 'You can resume it later'}
+              </small>
+            </button>
+          </div>
+          <div
+            ref={page}
+            id={`${id}-page`}
+            className="menu-page"
+            role="tabpanel"
+            aria-labelledby={`${id}-${tab}`}
+            tabIndex={-1}
+          >
+            {saveStatus !== 'saved' && (
+              <p className="notice">{SAVE_TROUBLE[saveStatus]} Export the replay to keep it.</p>
+            )}
+            {tab === 'settings' && <SettingsForm settings={settings} onChange={onSettings} />}
+            {tab === 'rules' && <Rules />}
+            {tab === 'keys' && <Shortcuts />}
+            {tab === 'game' && (
+              <>
+                <dl className="game-facts">
+                  <div>
+                    <dt>Points to win</dt>
+                    <dd>{config.targetPoints}</dd>
+                  </div>
+                  {HOUSE_RULES.map(([rule, name]) => (
+                    <div key={rule}>
+                      <dt>{name}</dt>
+                      <dd>{config.houseRules[rule] ? 'On' : 'Off'}</dd>
+                    </div>
+                  ))}
+                  {(config.boardType === 'randomTiles' || config.boardType === 'randomAll') && (
+                    <div>
+                      <dt>Board seed</dt>
+                      <dd className="seed">{seed}</dd>
+                    </div>
+                  )}
+                </dl>
+                <p className="note">
+                  These stay the same until the game ends. Choose others for your next game on the
+                  start screen.
+                </p>
+                <ul className="menu-list">
+                  <MenuItem
+                    name="Export replay"
+                    detail="Save this game to a file"
+                    onClick={download}
+                  />
+                  <MenuItem
+                    name="Import a replay"
+                    detail="Open a saved file instead of this game"
+                    onClick={() => file.current!.click()}
+                  />
+                  <MenuItem
+                    name="Copy bug report"
+                    detail="The board and every move, to paste"
+                    onClick={() => void copyReport()}
+                  />
+                </ul>
+                {saveStatus === 'saved' && !over && (
+                  <p className="note">Your game is saved after every move.</p>
+                )}
+              </>
+            )}
+            <p className="menu-message" role="status">
+              {message}
+            </p>
+            {tab === 'game' && reportText && (
+              <textarea
+                readOnly
+                rows={5}
+                aria-label="Bug report"
+                value={reportText}
+                onFocus={(event) => event.target.select()}
+              />
+            )}
+          </div>
+        </div>
         <input
           ref={file}
           type="file"
@@ -210,28 +327,11 @@ export const MenuSheet = ({
             event.target.value = '';
           }}
         />
-        {saveStatus !== 'saved' ? (
-          <p className="notice">{SAVE_TROUBLE[saveStatus]} Export the replay to keep it.</p>
-        ) : (
-          !over && <p className="note">Your game is saved after every move.</p>
-        )}
-        <p className="menu-message" role="status">
-          {message}
-        </p>
-        {reportText && (
-          <textarea
-            readOnly
-            rows={5}
-            aria-label="Bug report"
-            value={reportText}
-            onFocus={(event) => event.target.select()}
-          />
-        )}
       </Modal>
       {replacement && (
         <ReplaceGame
           view={view}
-          onReplace={() => onImport?.(replacement)}
+          onReplace={() => onImport(replacement)}
           onKeep={() => setReplacement(null)}
         />
       )}

@@ -12,7 +12,9 @@ export const PieceIcon = ({ kind, player, size = 36 }: PieceIconProps) => (
   <svg
     width={size}
     height={size}
-    viewBox={{ road: '-46 -42 92 92', settlement: '-40 -43 86 86', city: '-54 -72 110 110' }[kind]}
+    viewBox={
+      { road: '-27 -25 54 54', settlement: '-24.5 -26.5 53 53', city: '-33 -37.3 67.3 67.3' }[kind]
+    }
     aria-hidden="true"
     focusable="false"
     style={{ flex: 'none' }}

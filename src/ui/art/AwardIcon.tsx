@@ -2,39 +2,45 @@ import { Icon } from './Icon.tsx';
 
 const LINE = { stroke: '#21150d', strokeWidth: 1.6, strokeLinejoin: 'round' } as const;
 
+/** Three road pieces end to end. */
+const ROAD_CORNERS = ['5 23', '12 9', '20 23', '27 9'];
+const ROAD_EDGES = [
+  ['#21150d', 11.5],
+  ['#f0bb4e', 8.6],
+] as const;
+
 interface AwardIconProps {
   award: 'longestRoad' | 'largestArmy';
   size?: number;
 }
 
-/** Longest Road: a plank road winding to a flag. Largest Army: a shield over crossed spears. */
+/** Longest Road: three road pieces in a zigzag, edged with brass. Largest Army: a shield over crossed spears. */
 export const AwardIcon = ({ award, size = 32 }: AwardIconProps) => (
   <Icon size={size}>
     {award === 'longestRoad' ? (
       <>
-        <path d="M22 13V2" stroke="#21150d" strokeWidth="2.8" strokeLinecap="round" />
-        <path d="M22 2l8 3-8 4Z" fill="#cf4630" {...LINE} />
-        <path
-          d="M5 30C3 21 27 25 25 18S9 19 11 11"
-          fill="none"
-          stroke="#21150d"
-          strokeWidth="8.5"
-          strokeLinecap="round"
-        />
-        <path
-          d="M5 30C3 21 27 25 25 18S9 19 11 11"
-          fill="none"
-          stroke="#e6ae42"
-          strokeWidth="5.5"
-          strokeLinecap="round"
-        />
-        <path
-          d="M5 30C3 21 27 25 25 18S9 19 11 11"
-          fill="none"
-          stroke="#7a5433"
-          strokeWidth="5.5"
-          strokeDasharray="1.3 3.2"
-        />
+        {ROAD_EDGES.map(([color, width]) => (
+          <path
+            key={color}
+            d={`M${ROAD_CORNERS.join('L')}`}
+            fill="none"
+            stroke={color}
+            strokeWidth={width}
+            strokeLinecap="square"
+            strokeLinejoin="round"
+          />
+        ))}
+        {ROAD_CORNERS.slice(1).map((end, i) => (
+          <path
+            key={end}
+            d={`M${ROAD_CORNERS[i]}L${end}`}
+            stroke="#5a3418"
+            strokeWidth="4.6"
+            pathLength="10"
+            strokeDasharray="7.6 10"
+            strokeDashoffset="-1.2"
+          />
+        ))}
       </>
     ) : (
       <>

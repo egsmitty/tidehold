@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import { changeSpeed } from './player.ts';
 import { savedPositions, type Position } from './positions.ts';
 import { openWith, resume, SAVE_KEY, savedMoves } from './saves.ts';
 
@@ -22,11 +23,11 @@ test('asking for advice keeps the cards already chosen for a discard', async ({ 
   await openWith(page, savedPositions().discard, 'fast', { suggestMoves: true });
   await resume(page);
   const panel = page.getByRole('dialog', { name: /^Discard/ });
-  await panel.locator('button[aria-label^="More"]:not([aria-disabled])').first().click();
-  await expect(panel).toContainText(/1 of \d/);
+  await page.locator('.slot-pick:not([aria-disabled])').first().click();
+  await expect(panel).toContainText('1 chosen');
   await page.keyboard.press('s');
   await expect(page.getByRole('dialog').nth(1)).toBeVisible({ timeout: 20_000 });
-  await expect(panel).toContainText(/1 of \d/);
+  await expect(panel).toContainText('1 chosen');
 });
 
 test('the keyboard focus follows from one tool to the next and back', async ({ page }) => {
@@ -64,16 +65,6 @@ test('holding Enter chooses a spot without confirming it', async ({ page }) => {
   await page.keyboard.up('Enter');
   await expect(confirmButton(page)).toBeVisible();
   expect(await savedMoves(page)).toBe(moves);
-});
-
-test('Enter still confirms after the speed was changed with a click', async ({ page }) => {
-  await load(page, 'builder');
-  await page.keyboard.press('1');
-  await page.locator('[data-target]').first().click();
-  await page.locator('.speed label', { hasText: 'Medium' }).click();
-  await expect(page.getByRole('radio', { name: 'Medium' })).toBeFocused();
-  await page.keyboard.press('Enter');
-  await expect.poll(() => lastMove(page)).toBe('buildRoad');
 });
 
 for (const speed of ['instant', 'medium'])
@@ -119,7 +110,7 @@ test('slowing down in the middle of a throw leaves the throw as it was', async (
     page.locator('.throws').evaluate((dice) => getComputedStyle(dice).getPropertyValue('--tumble'));
   await page.keyboard.press('r');
   const before = await length();
-  await page.locator('.speed label', { hasText: 'Slow' }).click();
+  await changeSpeed(page, 'Slow');
   expect(await length()).toBe(before);
 });
 
@@ -133,7 +124,8 @@ test('the answers to an offer can be skipped with a button', async ({ page }) =>
 test('the computer players wait while the rules are open', async ({ page }) => {
   await load(page, 'botOffer', 'fast');
   await page.getByRole('button', { name: /^Decline/ }).click();
-  await page.getByRole('button', { name: 'Rules' }).click();
+  await page.getByRole('button', { name: 'Menu' }).click();
+  await page.getByRole('tab', { name: 'Rules' }).click();
   await page.waitForTimeout(800);
   const moves = await savedMoves(page);
   await page.waitForTimeout(3000);

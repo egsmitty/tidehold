@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import type { GameEvent, PlayerId } from '../../engine/types.ts';
 import { Emblem } from '../art/index.ts';
 import { ActionButton } from '../components/ActionButton.tsx';
@@ -11,32 +11,31 @@ import { joinWords, nameInside, nameOf } from '../text/describe.ts';
 
 type RollOffEvent = Extract<GameEvent, { type: 'rollOff' }>;
 
-const GAP_MS = 350;
+/** Between one player's dice and the next, at the slowest part of the show. */
+const GAP_MS = 125;
 /** A tie changes what happens next, so it stays up long enough to read. */
 const TIE_MS = 1900;
+/** Four pairs at once are quicker to follow than four in a row, and nobody has a move yet. */
+const BRISK = 0.9;
 
-const throwsOf = (rolls: RollOffEvent['rolls']) =>
-  rolls.flatMap((dice, round) =>
-    dice.flatMap((pair, player) => (pair ? [{ round, player, dice: pair }] : [])),
-  );
-type Throw = ReturnType<typeof throwsOf>[number];
+type Throw = { player: PlayerId; dice: [number, number] };
+const throwsIn = (dice: RollOffEvent['rolls'][number]): Throw[] =>
+  dice.flatMap((pair, player) => (pair ? [{ player, dice: pair }] : []));
+const totalOf = ([a, b]: readonly [number, number]) => a + b;
 
-const totalOf = ({ dice }: Throw) => dice[0] + dice[1];
-
-const tieText = (rolls: RollOffEvent['rolls'], thrown: readonly Throw[], round: number) => {
-  const tied = rolls[round]!.flatMap((pair, player) => (pair ? [player] : []));
-  const total = totalOf(thrown.findLast((t) => t.player === tied[0])!);
+/** Who has to roll again after this round, and why. */
+const tieText = (tied: readonly PlayerId[], total: number) => {
   const names = tied.map((player, i) => (i === 0 ? nameOf(player) : nameInside(player)));
   return `${joinWords(names)} tied on ${total}. ${tied.includes(HUMAN) ? 'Roll again.' : 'They roll again.'}`;
 };
 
 /**
  * Everyone rolls for who goes first. The engine decided the result when the game was made; this
- * only reveals it, one throw at a time, and must not show anything ahead of the dice.
+ * only reveals it, one round at a time, and must not show anything ahead of the dice.
  */
 export const RollOff = ({
   events,
-  pace,
+  pace: gamePace,
   still,
   sound,
   onBegin,
@@ -47,77 +46,99 @@ export const RollOff = ({
   sound: Sound;
   onBegin: () => void;
 }) => {
+  const pace = gamePace * BRISK;
   const { rolls, startingPlayer } = events.find((event) => event.type === 'rollOff')!;
-  const throws = throwsOf(rolls);
+  const [round, setRound] = useState(0);
+  const [rolling, setRolling] = useState(false);
+  /** How many of this round's pairs have been thrown, and how many have come to rest. */
+  const [thrown, setThrown] = useState(0);
   const [landed, setLanded] = useState(0);
-  const [flying, setFlying] = useState(false);
+  const foot = useRef<HTMLDivElement>(null);
+  const caption = useRef<HTMLParagraphElement>(null);
 
-  const next = throws[landed];
-  const over = next === undefined;
-  const round = next?.round ?? rolls.length - 1;
-  const newRound = !over && landed > 0 && throws[landed - 1]!.round !== round;
-  const myThrow = !flying && next?.player === HUMAN;
-  const shown = throws.slice(0, landed);
+  const over = round === rolls.length;
+  const throws = useMemo(() => (over ? [] : throwsIn(rolls[round]!)), [over, rolls, round]);
+  const myThrow = throws.some(({ player }) => player === HUMAN);
+  const waiting = over || (myThrow && !rolling);
 
   const roll = () => {
-    sound.play('dice', still ? 0 : pace);
-    setFlying(true);
+    // The button goes away while the dice move, so the focus waits on the line above it.
+    caption.current?.focus();
+    setRolling(true);
   };
   const skip = () => {
-    setFlying(false);
-    setLanded(throws.length);
+    setRolling(false);
+    setRound(rolls.length);
   };
 
   useEffect(() => {
-    if (over || myThrow) return;
-    const [length, run] = flying
-      ? [
-          still ? STILL_DICE_MS : DICE_MS,
-          () => {
-            setFlying(false);
-            setLanded(landed + 1);
-          },
-        ]
-      : [
-          newRound ? TIE_MS : GAP_MS,
-          () => {
-            sound.play('dice', still ? 0 : pace);
-            setFlying(true);
-          },
-        ];
-    const timer = setTimeout(run, length * pace);
+    if (!rolling) return;
+    const length = still ? STILL_DICE_MS : DICE_MS;
+    const timers = throws.flatMap((_, i) => [
+      setTimeout(
+        () => {
+          sound.play('dice', still ? 0 : pace);
+          setThrown(i + 1);
+        },
+        i * GAP_MS * pace,
+      ),
+      setTimeout(() => setLanded(i + 1), (i * GAP_MS + length) * pace),
+    ]);
+    return () => timers.forEach(clearTimeout);
+  }, [rolling, throws, still, pace, sound]);
+
+  // Once the last pair lies still, the next round begins, or the winner is known.
+  if (rolling && landed === throws.length) {
+    setRolling(false);
+    setThrown(0);
+    setLanded(0);
+    setRound(round + 1);
+  }
+
+  useEffect(() => {
+    if (over || myThrow || rolling) return;
+    const timer = setTimeout(() => setRolling(true), TIE_MS * pace);
     return () => clearTimeout(timer);
-  }, [over, myThrow, flying, landed, newRound, still, pace, sound]);
+  }, [over, myThrow, rolling, pace]);
+
+  useEffect(() => {
+    if (!waiting) return;
+    const active = document.activeElement;
+    if (active === caption.current || active === document.body)
+      foot.current?.querySelector('button')?.focus();
+  }, [waiting]);
 
   const winner = startingPlayer === HUMAN ? 'You go first' : `${nameOf(startingPlayer)} goes first`;
   const status = (() => {
     if (over) return `${winner}. Everyone places a settlement and a road, then again in reverse.`;
-    if (flying) return `${nameOf(next.player)} ${next.player === HUMAN ? 'roll' : 'rolls'}.`;
-    if (newRound) return tieText(rolls, shown, round);
-    const last = shown.at(-1);
-    return last
-      ? `${nameOf(last.player)} rolled ${totalOf(last)}.`
-      : 'The highest roll goes first.';
+    if (rolling) return round === 0 ? 'Everyone rolls.' : 'Rolling again.';
+    if (round === 0) return 'The highest roll goes first.';
+    const [first] = throws;
+    const before = rolls.slice(0, round).findLast((dice) => dice[first!.player]);
+    return tieText(
+      throws.map(({ player }) => player),
+      totalOf(before![first!.player]!),
+    );
   })();
 
   const seat = (player: PlayerId) => {
-    const mine = shown.filter((t) => t.player === player);
-    const rolling = rolls[round]![player] !== null;
+    const place = throws.findIndex((t) => t.player === player);
+    const pairs = rolls
+      .slice(0, place >= 0 && place < landed ? round + 1 : round)
+      .flatMap((dice) => dice[player] ?? []);
+    const totals = pairs.flatMap((value, i) => (i % 2 ? [pairs[i - 1]! + value] : []));
     // In a new round the earlier total makes way for the dice to come.
-    const current = mine.findLast((t) => t.round === round || !rolling);
-    const earlier = mine.filter((t) => t !== current).map(totalOf);
-    const state = over
-      ? player === startingPlayer && 'is-winner'
-      : !rolling
-        ? 'is-out'
-        : next.player === player && 'is-next';
+    const hidden = pairs.length === 0 || (rolling && place >= landed);
+    const dice = hidden ? [1, 1] : pairs.slice(-2);
+    const state = over ? player === startingPlayer && 'is-winner' : place < 0 && 'is-out';
     return (
       <li key={player} className={state || undefined}>
         <Emblem player={player} size={44} />
         <b className="roller-name">{nameOf(player)}</b>
-        <DicePair dice={current?.dice ?? [1, 1]} hidden={!current} anchor={`roll-off-${player}`} />
+        <DicePair dice={[dice[0]!, dice[1]!]} hidden={hidden} anchor={`roll-off-${player}`} />
         <p className="roller-earlier">
-          {earlier.length > 0 && `Tied on ${earlier.join(', then ')}`}
+          {hidden && totals.length > 0 && `Tied on ${totals.at(-1)}`}
+          {!hidden && totals.length > 1 && totals.join(', then ')}
         </p>
       </li>
     );
@@ -133,27 +154,35 @@ export const RollOff = ({
       <ul className={rolls[0]!.length === 3 ? 'rollers rollers-3' : 'rollers'}>
         {rolls[0]!.map((_, player) => seat(player))}
       </ul>
-      <div className="roll-table">
-        <p role="status">{status}</p>
-        {flying && pace > 0 && (
-          <ThrownDice
-            key={landed}
-            toss={{ id: landed, player: next!.player, dice: next!.dice }}
-            target={`roll-off-${next!.player}`}
-            pace={pace}
-            still={still}
-          />
+      <div className="roll-table" data-count={rolls[0]!.length}>
+        {pace > 0 &&
+          throws.slice(0, thrown).map((toss, i) => (
+            <div key={`${round}-${toss.player}`} className="roll-lane" data-lane={toss.player}>
+              {i >= landed && (
+                <ThrownDice
+                  toss={{ id: i, ...toss }}
+                  target={`roll-off-${toss.player}`}
+                  pace={pace}
+                  still={still}
+                />
+              )}
+            </div>
+          ))}
+      </div>
+      <div className="roll-foot" ref={foot}>
+        <p ref={caption} role="status" tabIndex={-1}>
+          {status}
+        </p>
+        {waiting && (
+          <ActionButton
+            first
+            className="button button-primary button-big button-wide"
+            onClick={over ? onBegin : roll}
+          >
+            {over ? 'Start placing' : round > 0 ? 'Roll again' : 'Roll for first'}
+          </ActionButton>
         )}
       </div>
-      {/* One button throughout, so that the keyboard focus never falls off the page. */}
-      <ActionButton
-        first
-        className="button button-primary button-big button-wide"
-        reason={over || myThrow ? null : 'The others are rolling.'}
-        onClick={over ? onBegin : roll}
-      >
-        {over ? 'Start placing' : landed > 0 && myThrow ? 'Roll again' : 'Roll for first'}
-      </ActionButton>
     </Modal>
   );
 };

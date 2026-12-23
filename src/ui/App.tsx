@@ -1,22 +1,20 @@
-import { useEffect, useState, useSyncExternalStore } from 'react';
+import { useCallback, useEffect, useState, useSyncExternalStore } from 'react';
 import { createBotClient } from '../worker/client.ts';
 import { quietTipsAfterUse } from './components/tips.ts';
 import { GameController } from './game/controller.ts';
 import { downloadJson } from './game/download.ts';
 import { loadSavedGame, type GameSetup, type RestoredGame } from './game/saves.ts';
 import { randomSeed } from './game/seeds.ts';
-import { loadSettings, saveSettings, type Settings, type Speed } from './game/settings.ts';
+import { loadSettings, saveSettings, type Settings } from './game/settings.ts';
 import { Game } from './screens/Game.tsx';
 import { HowToPlay } from './screens/HowToPlay.tsx';
 import { NewGame } from './screens/NewGame.tsx';
 import { RollOff } from './screens/RollOff.tsx';
-import { MenuSheet, SettingsSheet, ShortcutSheet } from './screens/Sheets.tsx';
+import { GameMenu, SettingsSheet, type MenuTab } from './screens/Sheets.tsx';
 import { Victory } from './screens/Victory.tsx';
-import { finishAnimations } from './motion/finish.ts';
+import { WinPlank } from './screens/WinPlank.tsx';
 import { PACE } from './motion/stage.ts';
 import { createSound, type Sound } from './sound/index.ts';
-
-type Sheet = 'rules' | 'settings' | 'keys' | 'menu';
 
 const MOTION_QUERY = '(prefers-reduced-motion: reduce)';
 const watchMotion = (onChange: () => void) => {
@@ -32,45 +30,29 @@ interface TableProps {
   reducedMotion: boolean;
   tempo: number;
   pace: number;
-  onSpeed: (speed: Speed) => void;
-  onSheet: (sheet: Sheet) => void;
+  onMenu: (tab: MenuTab) => void;
+  onNoTrades: (noTrades: boolean) => void;
   onPlay: (setup: GameSetup) => void;
   onLeave: () => void;
 }
 
-/** The winner's pieces celebrate on the board before the results appear. */
-const CHEER_MS = 2100;
-
 /** One game from the roll-off to the result. */
-const Table = ({ controller, onSheet, onPlay, onLeave, ...rest }: TableProps) => {
+const Table = ({ controller, onMenu, onPlay, onLeave, ...rest }: TableProps) => {
   const snapshot = useSyncExternalStore(controller.subscribe, controller.getSnapshot);
   const [viewingBoard, setViewingBoard] = useState(false);
   const over = snapshot.view.phase.kind === 'gameOver';
-  const [cheered, setCheered] = useState(over);
-  const { tempo } = rest;
-  useEffect(() => {
-    if (!over || cheered) return;
-    const since = performance.now();
-    const finish = (event: Event) => {
-      // The click that won the game is still on its way up the page.
-      if (event.timeStamp <= since) return;
-      finishAnimations();
-      setCheered(true);
-    };
-    const timer = setTimeout(() => setCheered(true), CHEER_MS * tempo);
-    addEventListener('click', finish);
-    addEventListener('keydown', finish);
-    return () => {
-      clearTimeout(timer);
-      removeEventListener('click', finish);
-      removeEventListener('keydown', finish);
-    };
-  }, [over, cheered, tempo]);
+  /** A game that was over when it was opened goes straight to its result. */
+  const [ending, setEnding] = useState<'moment' | 'plank' | 'results'>(over ? 'results' : 'moment');
+  const [arriving] = useState(!over);
+  const showResults = useCallback(() => setEnding('results'), []);
+  const won = snapshot.events.findLast((event) => event.type === 'gameWon');
+  const { pace, reducedMotion } = rest;
 
-  if (over && cheered && !viewingBoard)
+  if (over && ending === 'results' && !viewingBoard)
     return (
       <Victory
         snapshot={snapshot}
+        arriving={arriving}
         onRematch={() => onPlay({ ...controller.setup, seed: randomSeed() })}
         onSameBoard={() => onPlay(controller.setup)}
         onExport={() =>
@@ -84,11 +66,13 @@ const Table = ({ controller, onSheet, onPlay, onLeave, ...rest }: TableProps) =>
     <>
       <Game
         controller={controller}
-        onMenu={() => onSheet('menu')}
-        onRules={() => onSheet('rules')}
-        onKeys={() => onSheet('keys')}
+        onMenu={(tab = 'settings') => onMenu(tab)}
+        onWinShown={() => setEnding(pace === 0 ? 'results' : 'plank')}
         {...rest}
       />
+      {won && ending === 'plank' && (
+        <WinPlank won={won} events={snapshot.events} still={reducedMotion} onDone={showResults} />
+      )}
       {snapshot.introOpen && (
         <RollOff
           events={snapshot.events}
@@ -98,7 +82,7 @@ const Table = ({ controller, onSheet, onPlay, onLeave, ...rest }: TableProps) =>
           onBegin={() => controller.begin()}
         />
       )}
-      {over && cheered && (
+      {over && ending === 'results' && (
         <button
           type="button"
           className="button button-primary back-to-results"
@@ -116,7 +100,7 @@ export const App = () => {
   const [saved, setSaved] = useState(loadSavedGame);
   const [previous, setPrevious] = useState<GameSetup | null>(null);
   const [settings, setSettings] = useState(loadSettings);
-  const [sheet, setSheet] = useState<Sheet | null>(null);
+  const [sheet, setSheet] = useState<MenuTab | null>(null);
   const [sound] = useState(createSound);
   const systemReduced = useSyncExternalStore(watchMotion, () => matchMedia(MOTION_QUERY).matches);
   const reducedMotion = settings.reducedMotion || systemReduced;
@@ -129,6 +113,7 @@ export const App = () => {
     saveSettings(settings);
     sound.setEnabled(settings.sound);
     controller?.setSpeed(settings.speed);
+    controller?.setNoTrades(settings.noTrades);
   }, [settings, sound, controller]);
 
   // The computer players wait while something lies over the table.
@@ -173,8 +158,8 @@ export const App = () => {
           reducedMotion={reducedMotion}
           tempo={tempo}
           pace={pace}
-          onSpeed={(speed) => setSettings({ ...settings, speed })}
-          onSheet={setSheet}
+          onMenu={setSheet}
+          onNoTrades={(noTrades) => setSettings((old) => ({ ...old, noTrades }))}
           onPlay={open}
           onLeave={leave}
         />
@@ -189,15 +174,17 @@ export const App = () => {
           onSettings={() => setSheet('settings')}
         />
       )}
-      {sheet === 'rules' && <HowToPlay onClose={close} />}
-      {sheet === 'settings' && (
+      {!controller && sheet === 'rules' && <HowToPlay onClose={close} />}
+      {!controller && sheet === 'settings' && (
         <SettingsSheet settings={settings} onChange={setSettings} onClose={close} />
       )}
-      {sheet === 'keys' && <ShortcutSheet onClose={close} />}
-      {sheet === 'menu' && controller && (
-        <MenuSheet
+      {controller && sheet && (
+        <GameMenu
           controller={controller}
-          onSettings={() => setSheet('settings')}
+          tab={sheet}
+          onTab={setSheet}
+          settings={settings}
+          onSettings={setSettings}
           onImport={(game) => {
             close();
             resume(game);

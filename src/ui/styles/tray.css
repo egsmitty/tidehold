@@ -1,0 +1,777 @@
+/*
+ * Your tray: a thick wooden player board. Things lie in grooves cut into it; buttons are blocks
+ * that stand on it. It lights up in your color while it is your turn.
+ */
+.tray {
+  --tray-inner: 142px;
+
+  position: relative;
+  z-index: 2;
+  display: grid;
+  grid-area: tray;
+  grid-template-columns: auto auto minmax(0, 1fr) auto;
+  gap: var(--space-3);
+  height: calc(var(--tray-inner) + 24px);
+  padding: 9px var(--space-3) 9px;
+  border-top: 6px solid var(--wood-500);
+  margin-top: 10px;
+  background:
+    linear-gradient(rgb(255 226 176 / 0.1), transparent 14px, transparent 80%, rgb(0 0 0 / 0.35)),
+    var(--wood-600) var(--grain);
+  box-shadow:
+    0 -2px 0 #120b07,
+    0 -10px 24px rgb(0 0 0 / 0.4);
+  isolation: isolate;
+}
+
+/* The paint of your turn: strong when it arrives, then darker, so that the things on it stand out. */
+.tray::before,
+.tray::after {
+  position: absolute;
+  z-index: -1;
+  content: '';
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity calc(380ms * var(--tempo, 1));
+}
+
+.tray::before {
+  inset: -6px 0 0;
+  border-top: 6px solid var(--player-0-light);
+  background:
+    linear-gradient(transparent, rgb(0 0 0 / 0.36)),
+    #7a2115 var(--grain);
+}
+
+.tray::after {
+  inset: auto 0 100%;
+  height: 34px;
+  margin-bottom: 6px;
+  background: linear-gradient(transparent, rgb(238 106 78 / 0.55));
+}
+
+.tray.is-mine::before {
+  opacity: 1;
+  animation: settle calc(700ms * var(--tempo, 1)) ease-in-out calc(1100ms * var(--tempo, 1))
+    backwards;
+}
+
+@keyframes settle {
+  from {
+    background-color: #c23020;
+  }
+}
+
+.tray.is-mine::after {
+  opacity: 1;
+  animation: tray-glow calc(1500ms * var(--tempo, 1)) ease-in-out 4 alternate;
+}
+
+@keyframes tray-glow {
+  from {
+    opacity: 0.35;
+  }
+}
+
+.standing,
+.hand,
+.dev-cards {
+  min-width: 0;
+  padding: var(--space-2);
+  border-radius: var(--radius-md);
+  background: rgb(20 13 9 / 0.86);
+  box-shadow:
+    inset 0 3px 7px rgb(0 0 0 / 0.75),
+    0 1px 0 rgb(255 226 176 / 0.22);
+}
+
+.standing {
+  position: relative;
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 4px var(--space-2);
+  align-content: space-between;
+  align-items: center;
+  width: 144px;
+}
+
+.standing-points b {
+  display: block;
+  font-size: 2.9rem;
+  line-height: 0.95;
+}
+
+.standing-points span {
+  font-size: var(--size-xs);
+  white-space: nowrap;
+}
+
+.standing-line {
+  display: flex;
+  grid-column: 1 / -1;
+  justify-content: space-between;
+}
+
+.standing-line > span {
+  display: inline-flex;
+  gap: 4px;
+  align-items: center;
+  font-size: var(--size-lg);
+}
+
+.turn-plate {
+  grid-column: 1 / -1;
+  overflow: hidden;
+  height: 28px;
+  border-radius: var(--radius-sm);
+  background: var(--wood-800);
+  color: var(--text-muted);
+  font-size: var(--size-sm);
+  line-height: 28px;
+  text-align: center;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.turn-plate[data-on='true'] {
+  background: var(--accent);
+  color: var(--accent-ink);
+  font-size: var(--size-lg);
+  font-weight: var(--weight-bold);
+}
+
+.hand,
+.dev-cards {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.pile-label {
+  display: flex;
+  gap: 6px;
+  align-items: baseline;
+  height: 26px;
+  padding: 0 var(--space-2);
+  border-radius: var(--radius-sm);
+  color: var(--text-strong);
+  font-weight: var(--weight-medium);
+  line-height: 26px;
+  white-space: nowrap;
+}
+
+.pile-label b {
+  font-size: 1.5rem;
+}
+
+.pile-label abbr {
+  text-decoration: none;
+}
+
+.pile-label.is-risky,
+.pile-label.is-risky b {
+  color: #2a0c05;
+}
+
+.pile-label.is-risky {
+  background: #ff9a5c;
+}
+
+.pile-label.is-risky span {
+  margin-left: 4px;
+  font-weight: var(--weight-bold);
+}
+
+.hand > .tip-anchor {
+  align-self: start;
+}
+
+.hand > .tip-anchor > .tip {
+  left: 0;
+  transform: none;
+}
+
+.slots {
+  display: flex;
+  flex: 1;
+  gap: 5px;
+}
+
+.slot {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: space-between;
+  position: relative;
+  width: 66px;
+  padding: 4px 0 2px;
+  border-radius: var(--radius-sm);
+  background: rgb(255 226 176 / 0.09);
+}
+
+.slot-count {
+  color: var(--text-strong);
+  font-size: var(--size-sm);
+  line-height: 1;
+  white-space: nowrap;
+}
+
+.slot-count b {
+  font-size: 1.7rem;
+  line-height: 1;
+}
+
+.slot.is-empty {
+  background: rgb(255 226 176 / 0.03);
+}
+
+.slot.is-empty .resource-card {
+  opacity: 0.22;
+}
+
+.slot.is-empty .slot-count,
+.slot.is-empty b {
+  color: var(--text-muted);
+  font-weight: var(--weight-regular);
+}
+
+/* Hangs from the top of the slot when a harbor gives a better rate for this resource. */
+.harbor-tab {
+  position: absolute;
+  z-index: 1;
+  top: -9px;
+  right: -2px;
+  padding: 1px 6px;
+  border: 1.5px solid #120b07;
+  border-radius: 4px;
+  background: #1a6a70;
+  color: #ffffff;
+  font-size: var(--size-xs);
+  font-weight: var(--weight-bold);
+  line-height: 1.2;
+}
+
+/* Hand cards that can be chosen, for a trade or a discard */
+.slots > .tip-anchor:has(> .slot-pick) {
+  flex: none;
+}
+
+.slot-pick {
+  height: 100%;
+  border: 0;
+  background: rgb(255 226 176 / 0.2);
+  color: inherit;
+  cursor: pointer;
+}
+
+.slot-pick:not([aria-disabled]) {
+  box-shadow: inset 0 0 0 2px var(--accent);
+}
+
+.slot-pick:hover:not([aria-disabled]) {
+  background: rgb(255 226 176 / 0.36);
+}
+
+.slot-pick:hover:not([aria-disabled]) .fan {
+  transform: translateY(-4px);
+}
+
+/* Cards lie on one spot and are spread by transforms, so that they can shift as the hand changes. */
+.fan {
+  display: grid;
+  height: 64px;
+  place-items: center;
+}
+
+.fan-card {
+  grid-area: 1 / 1;
+  transform: translate(calc(var(--place) * var(--step)), calc(var(--place) * 1px));
+  transition: transform calc(300ms * var(--tempo, 1)) var(--ease-out);
+  animation: tuck-in calc(260ms * var(--tempo, 1)) var(--ease-out);
+}
+
+@keyframes tuck-in {
+  from {
+    opacity: 0.4;
+    translate: 0 -16px;
+  }
+}
+
+.dev-row {
+  display: flex;
+  flex: 1;
+  gap: 7px;
+  align-items: stretch;
+  min-width: 0;
+}
+
+.dev-row > .tip-anchor {
+  flex: 0 1 88px;
+  min-width: 0;
+  animation: tuck-in calc(260ms * var(--tempo, 1)) var(--ease-out);
+}
+
+.empty-note {
+  display: flex;
+  gap: var(--space-2);
+  align-items: center;
+  padding: 0 var(--space-2);
+  color: var(--text-muted);
+  font-size: var(--size-sm);
+  line-height: 1.25;
+}
+
+.empty-note svg {
+  flex: none;
+  opacity: 0.35;
+}
+
+/*
+ * A hand of cards: from three kinds on they overlap. Each keeps a strip in view with its name down
+ * the side, and comes up from the others when it is pointed at.
+ */
+@media (width >= 1000px) {
+  .dev-row:has(> :nth-child(3)) {
+    gap: 0;
+  }
+
+  .dev-row:has(> :nth-child(3)) > .tip-anchor {
+    flex: 1 1 0;
+  }
+
+  .dev-row:has(> :nth-child(3)) > .tip-anchor:not(:last-child) .dev-card {
+    width: calc(100% + 14px);
+  }
+
+  .dev-row:has(> :nth-child(3)) .dev-card {
+    display: grid;
+    flex: none;
+    grid-template-columns: 17px 30px;
+    gap: 0;
+    justify-content: start;
+    padding: 3px 0;
+  }
+
+  .dev-row:has(> :nth-child(3)) .dev-card-name {
+    grid-row: 1;
+    writing-mode: vertical-rl;
+    transform: rotate(180deg);
+    white-space: nowrap;
+  }
+
+  .dev-row:has(> :nth-child(3)) .dev-card svg {
+    grid-area: 1 / 2;
+    width: 28px;
+    height: 34px;
+  }
+
+  .dev-row:has(> :nth-child(3)) .dev-card kbd {
+    top: auto;
+    bottom: 3px;
+    left: 21px;
+  }
+
+  .dev-row:has(> :nth-child(3)) .dev-count {
+    top: 3px;
+    right: auto;
+    bottom: auto;
+    left: 19px;
+    min-width: 24px;
+    padding: 0 4px;
+  }
+}
+
+.dev-row > .tip-anchor:is(:hover, :focus-within) {
+  z-index: 1;
+}
+
+.dev-row .dev-card:is(:hover, :focus-visible) {
+  background: #fff3d3;
+  transform: translateY(-10px);
+}
+
+.dev-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  min-width: 0;
+  padding: 5px 2px;
+  border: 3px solid var(--ink-strong);
+  border-radius: 7px;
+  background: var(--wood-100);
+  box-shadow:
+    0 0 0 1px var(--wood-300),
+    0 4px 6px rgb(0 0 0 / 0.5);
+  color: var(--ink-strong);
+  cursor: pointer;
+  font-size: var(--size-xs);
+  font-weight: var(--weight-bold);
+  line-height: 1.05;
+}
+
+.dev-card svg {
+  max-width: 100%;
+}
+
+.dev-card:not(.is-ready) {
+  background: var(--wood-300);
+}
+
+.dev-card kbd {
+  position: absolute;
+  top: 2px;
+  left: 2px;
+}
+
+.dev-count,
+.new-mark {
+  position: absolute;
+  right: -4px;
+  top: -7px;
+  min-width: 28px;
+  padding: 2px 5px;
+  border: 2px solid var(--wood-100);
+  border-radius: 13px;
+  background: var(--wood-900);
+  color: var(--text-strong);
+  font-size: var(--size-md);
+  text-align: center;
+}
+
+.new-mark {
+  top: -9px;
+  right: auto;
+  left: 14px;
+  padding-block: 0;
+  font-size: var(--size-xs);
+}
+
+/* Blocks of wood with a thick front edge. They sink when pressed; one that can't be used lies flat. */
+.actions {
+  display: flex;
+  gap: 10px;
+}
+
+.builds {
+  display: grid;
+  grid-template: 1fr 1fr / 172px 172px;
+  gap: 9px;
+}
+
+.mains {
+  display: grid;
+  grid-template: 5fr 7fr / 1fr 78px;
+  gap: 9px;
+  width: 206px;
+}
+
+.mains > :last-child {
+  grid-column: 1 / -1;
+}
+
+:is(.builds, .mains) > .tip-anchor {
+  min-width: 0;
+}
+
+.build,
+.action-trade,
+.action-main {
+  --edge: var(--wood-400);
+
+  position: relative;
+  width: 100%;
+  border: 2px solid #120b07;
+  border-radius: 8px;
+  margin-bottom: 5px;
+  background: linear-gradient(rgb(255 255 255 / 0.28), transparent 45%) var(--face);
+  box-shadow:
+    inset 0 2px 0 rgb(255 255 255 / 0.4),
+    0 5px 0 var(--edge),
+    0 5px 0 2px #120b07,
+    0 10px 12px rgb(0 0 0 / 0.45);
+  color: var(--ink);
+  cursor: pointer;
+  font-weight: var(--weight-bold);
+}
+
+.build {
+  --face: var(--wood-200);
+  --ink: var(--ink-strong);
+
+  display: grid;
+  grid-template: 1fr 26px / 40px 1fr;
+  column-gap: 5px;
+  align-items: center;
+  justify-items: start;
+  padding: 0 4px 3px 6px;
+  font-size: 1rem;
+  line-height: 1;
+}
+
+.build > svg {
+  height: 30px;
+  justify-self: center;
+}
+
+.build .cost {
+  grid-column: 1 / -1;
+  gap: 3px;
+}
+
+/* A card you hold lies there; one you still need is only an outline. */
+.cost-held,
+.cost-missing {
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 4px;
+}
+
+.cost .cost-held {
+  background: #f7e8c6;
+  box-shadow: inset 0 0 0 1px var(--ink-strong);
+}
+
+.cost .cost-missing {
+  border: 1.5px dashed var(--wood-200);
+}
+
+.cost-missing svg {
+  width: 17px;
+}
+
+.to-go {
+  position: absolute;
+  top: -10px;
+  right: 4px;
+  padding: 1px 7px;
+  border: 1.5px solid #120b07;
+  border-radius: 9px;
+  background: var(--accent);
+  color: var(--accent-ink);
+  font-size: var(--size-xs);
+  line-height: 1.2;
+}
+
+.action-trade,
+.action-main {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  justify-content: center;
+  padding: 0 var(--space-2);
+  font-size: 1.55rem;
+  line-height: 1;
+  white-space: nowrap;
+}
+
+.action-trade {
+  --face: #1a6a70;
+  --edge: #0b3d43;
+  --ink: #ffffff;
+}
+
+/* The word stays clear of the key in the corner. */
+.action-trade {
+  gap: 5px;
+  padding-right: 26px;
+  font-size: 1.1rem;
+}
+
+.action-trade .trade-icon {
+  width: 24px;
+}
+
+/* Dark until it is switched on, then lit like a lamp. */
+.action-no-trades {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  min-height: 44px;
+  padding: 0;
+  border: 2px solid #120b07;
+  border-radius: 8px;
+  background: var(--wood-700);
+  box-shadow: inset 0 0 0 1px var(--line-strong);
+  color: var(--text-strong);
+  cursor: pointer;
+  font-size: var(--size-xs);
+  font-weight: var(--weight-bold);
+  line-height: 1;
+  white-space: nowrap;
+}
+
+.action-no-trades:hover {
+  background: var(--wood-500);
+}
+
+.action-no-trades[aria-pressed='true'] {
+  border-color: #fff3d3;
+  background: #ffd36b;
+  box-shadow: 0 0 14px 3px rgb(255 211 107 / 0.75);
+  color: var(--ink-strong);
+}
+
+.action-no-trades .cross-out {
+  stroke: var(--text-danger);
+  stroke-linecap: round;
+  stroke-width: 5;
+}
+
+.action-no-trades[aria-pressed='true'] .cross-out {
+  stroke: var(--ink-red);
+}
+
+.trade-icon {
+  width: 30px;
+  fill: currentcolor;
+}
+
+.action-main {
+  --face: var(--accent);
+  --edge: #9a6a17;
+  --ink: var(--accent-ink);
+}
+
+.action-main.is-roll {
+  font-size: 1.6rem;
+}
+
+.action-main.is-roll::after {
+  position: absolute;
+  inset: -2px;
+  border: 4px solid #fff3d3;
+  border-radius: inherit;
+  content: '';
+  opacity: 0;
+  pointer-events: none;
+  animation: invite calc(900ms * var(--tempo, 1)) ease-in-out 600ms infinite alternate;
+}
+
+@keyframes invite {
+  to {
+    opacity: 0.95;
+  }
+}
+
+.build kbd,
+.action-trade kbd,
+.action-main kbd {
+  position: absolute;
+  right: 3px;
+  bottom: 3px;
+}
+
+:is(.build, .action-trade, .action-main):hover:not([aria-disabled]) {
+  filter: brightness(1.12);
+  transform: translateY(-2px);
+}
+
+:is(.build, .action-trade, .action-main):active:not([aria-disabled]),
+:is(.build, .action-trade)[aria-pressed='true'] {
+  box-shadow:
+    inset 0 3px 6px rgb(0 0 0 / 0.45),
+    0 1px 0 var(--edge),
+    0 1px 0 2px #120b07;
+  transform: translateY(4px);
+}
+
+:is(.build, .action-trade)[aria-pressed='true'] {
+  outline: 3px solid var(--focus);
+  outline-offset: 1px;
+}
+
+:is(.build, .action-trade, .action-main)[aria-disabled] {
+  border-color: rgb(18 11 7 / 0.7);
+  background: rgb(20 13 9 / 0.72);
+  box-shadow: inset 0 3px 6px rgb(0 0 0 / 0.55);
+  color: var(--text-body);
+}
+
+[aria-disabled] > svg {
+  opacity: 0.75;
+}
+
+/* These stand at the right edge of the window. */
+.mains > .tip-anchor > .tip,
+.builds > .tip-anchor:nth-child(even) > .tip {
+  right: 0;
+  left: auto;
+  transform: none;
+}
+
+/* The pointer often rests here after End turn. The reason would cover the table all round long. */
+.tray:not(.is-mine) .mains > .tip-anchor:last-child > .tip {
+  display: none;
+}
+
+/* Lies over the line under the board, and leaves the board itself in view. */
+.discard-bar {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  grid-area: sea;
+  gap: var(--space-4);
+  align-items: center;
+  align-self: end;
+  justify-self: center;
+  width: calc(100% - 12px);
+  max-width: 860px;
+  min-height: 66px;
+  padding: 6px var(--space-3);
+  border: 2px solid #120b07;
+  border-radius: var(--radius-lg);
+  margin-bottom: 6px;
+  background: var(--wood-600) var(--grain);
+  box-shadow:
+    inset 0 0 0 2px var(--accent),
+    0 -6px 20px rgb(0 0 0 / 0.5);
+}
+
+.discard-bar h2 {
+  font-size: 1.35rem;
+  white-space: nowrap;
+}
+
+.discard-bar h2 b {
+  color: var(--text-warn);
+}
+
+.discard-chosen {
+  display: flex;
+  flex: 1;
+  gap: 6px;
+  color: var(--text-strong);
+}
+
+.discard-card {
+  display: flex;
+  gap: 5px;
+  align-items: center;
+  justify-content: center;
+  min-width: 58px;
+  height: 48px;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-md);
+  background: var(--wood-900);
+  color: var(--text-strong);
+  cursor: pointer;
+  font-size: var(--size-lg);
+}
+
+.discard-card:hover {
+  border-color: var(--text-danger);
+}
+
+.discard-card .resource-card {
+  width: 30px;
+  height: 38px;
+}

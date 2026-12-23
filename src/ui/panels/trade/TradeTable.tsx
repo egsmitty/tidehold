@@ -3,13 +3,14 @@ import type { PanelProps } from '../types.ts';
 import { Answers } from './Answers.tsx';
 import { Compose, Counter } from './Compose.tsx';
 import { Incoming } from './Incoming.tsx';
+import type { Way } from './draft.ts';
 import type { TradeDesk } from './useTradeDesk.ts';
 
 interface TradeTableProps extends PanelProps {
   desk: TradeDesk;
   onClose: () => void;
   /** Takes your offer back and lays its cards out again. */
-  onReopen: (terms: MyTerms) => void;
+  onReopen: (terms: MyTerms, way?: Way) => void;
   /** Hurries the answers to your offer along. Absent when there is nothing to wait for. */
   onSkip?: () => void;
 }

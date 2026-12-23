@@ -8,16 +8,37 @@ import {
   STILL_DICE_MS,
   TUMBLE_MS,
   planScene,
+  viewSoFar,
   type PlannedFlight,
 } from './scene.ts';
 import { longestRoadEdges } from './trail.ts';
 
 /** How long everything takes compared with the lengths in scene.ts. Zero means no waiting. */
-export const PACE: Record<Speed, number> = { slow: 1.6, medium: 1.1, fast: 0.55, instant: 0 };
+export const PACE: Record<Speed, number> = { slow: 2.3, medium: 1.6, fast: 1.1, instant: 0 };
 
 export interface Flight extends PlannedFlight {
   id: number;
+  /** When its scene began. Drawing it may take a moment, which the animation then makes up for. */
+  since: number;
+  /** Set off by a roll, so nothing about it may show until the dice can be read. */
+  rolled: boolean;
+  /** Where the card you play was held up to read, which is gone by the time it moves. */
+  origin?: { x: number; y: number; scale: number } | undefined;
 }
+
+/** How wide a card of your own is drawn while it flies; see .played-card.is-own. */
+const OWN_CARD_WIDTH = 306;
+const heldUp = (): Flight['origin'] => {
+  const box = document.querySelector('.card-view .card-face')?.getBoundingClientRect();
+  if (!box) return undefined;
+  return {
+    x: box.left + box.width / 2,
+    y: box.top + box.height / 2,
+    scale: box.width / OWN_CARD_WIDTH,
+  };
+};
+
+type Theft = Extract<GameEvent, { type: 'stole' }>;
 
 /** One throw of the dice across the middle of the table. */
 export interface Toss {
@@ -28,6 +49,8 @@ export interface Toss {
 
 export interface StageSnapshot {
   flights: readonly Flight[];
+  /** Flights that have not set off yet, by id. What they carry still lies where it was. */
+  waiting: ReadonlySet<number>;
   /** Set until the dice are back in their corner. */
   toss: Toss | null;
   /**
@@ -35,7 +58,7 @@ export interface StageSnapshot {
    * screen is drawn from this meanwhile, so that nothing gives away the number.
    */
   held: PlayerView | null;
-  /** Meanwhile the log stops here. */
+  /** The log stops here, until what comes next can be seen to happen. */
   eventsShown: number;
   /** The number whose hexes are lit. */
   highlight: number | null;
@@ -43,22 +66,48 @@ export interface StageSnapshot {
   litRoad: readonly EdgeId[];
   /** Whose turn is being announced. */
   banner: { id: number; player: PlayerId } | null;
+  /** A 7 lies on the table: the sea is dark and the robber stirs. */
+  seven: boolean;
+  /** The card that was just taken from you. */
+  theft: Theft | null;
+  /**
+   * Only after a win on this stage: the last piece is still landing, then the winner's buildings
+   * hop, and then the results may come.
+   */
+  victory: { winner: PlayerId; act: 'coming' | 'hopping' | 'over' } | null;
 }
 
 const STILL: StageSnapshot = {
   flights: [],
+  waiting: new Set(),
   toss: null,
   held: null,
   eventsShown: Infinity,
   highlight: null,
   litRoad: [],
   banner: null,
+  seven: false,
+  theft: null,
+  victory: null,
+};
+
+/** The table as it should be drawn at this moment. */
+export const tableSoFar = (
+  view: PlayerView,
+  { held, waiting, flights: all }: Pick<StageSnapshot, 'held' | 'waiting' | 'flights'>,
+): PlayerView => {
+  const flights = all
+    .filter(({ rolled }) => !held || !rolled)
+    .map((flight) => ({ ...flight, left: !waiting.has(flight.id) }));
+  return viewSoFar(held ?? view, flights);
 };
 
 const BANNER_MS = 1300;
 const HANDOFF_BANNER_MS = 1000;
 const HIGHLIGHT_MS = 1900;
 const LIT_ROAD_MS = 2600;
+/** Long enough to read, whatever the speed. */
+const THEFT_MS = 2000;
 /** Pieces and the robber sound when they touch down, not when they leave the hand. */
 const LANDING_MS = 230;
 const ROBBER_LANDING_MS = 640;
@@ -73,7 +122,6 @@ const SOUNDS: Partial<Record<GameEvent['type'], [SoundName, number]>> = {
   robberMoved: ['robber', ROBBER_LANDING_MS],
   boughtDevCard: ['card', 260],
   playedDevCard: ['card', 0],
-  gameWon: ['victory', 300],
 };
 
 /** Plays each move's scene: sound, dice, lit hexes, and everything that travels. */
@@ -82,6 +130,8 @@ export class Stage {
   private readonly watchers = new Set<() => void>();
   private readonly timers = new Set<ReturnType<typeof setTimeout>>();
   private nextId = 1;
+  /** The move whose lines the log is telling. */
+  private telling = 0;
   private readonly controller: GameController;
   private readonly sound: Sound;
   /** One of PACE, set by the owner. */
@@ -119,7 +169,8 @@ export class Stage {
   clear(): void {
     this.timers.forEach(clearTimeout);
     this.timers.clear();
-    this.update(STILL);
+    const { victory } = this.snapshot;
+    this.update({ ...STILL, victory: victory && { ...victory, act: 'over' } });
   }
 
   /** Your own turn is announced at every speed; the others' only when there is time for it. */
@@ -141,7 +192,14 @@ export class Stage {
   }
 
   land(id: number): void {
+    this.setOff([id]);
     this.update({ flights: this.snapshot.flights.filter((flight) => flight.id !== id) });
+  }
+
+  private setOff(ids: readonly number[]): void {
+    const waiting = new Set(this.snapshot.waiting);
+    const gone = ids.filter((id) => waiting.delete(id));
+    if (gone.length > 0) this.update({ waiting });
   }
 
   private update(change: Partial<StageSnapshot>): void {
@@ -177,18 +235,31 @@ export class Stage {
       (after.activePlayer !== before.activePlayer ||
         events.some((event) => event.type === 'turnStarted'));
     if (handedOver) this.announce(after.activePlayer);
+    const won = events.find((event) => event.type === 'gameWon');
+    if (won && (pace === 0 || still)) {
+      this.sound.play('victory', soundPace);
+      this.update({ victory: { winner: won.winner, act: 'over' } });
+    }
     if (pace === 0) return 0;
 
-    const { flights, length } = planScene(events, before, after);
-    if (flights.length && !still && !document.hidden)
-      this.update({
-        flights: [
-          ...this.snapshot.flights,
-          ...flights.map((flight) => ({ ...flight, id: this.nextId++ })),
-        ],
-      });
+    const { flights, told, victory, length } = planScene(events, before, after);
     const rolled = events.find((event) => event.type === 'rolled');
-    if (rolled) this.throwDice(rolled.player, rolled.dice, before, known.length);
+    if (flights.length && !still && !document.hidden)
+      this.launch(
+        flights.map((flight) => ({
+          ...flight,
+          id: this.nextId++,
+          since: performance.now(),
+          rolled: rolled !== undefined,
+          origin: flight.path === 'shelve' ? heldUp() : undefined,
+        })),
+      );
+    if (rolled) this.throwDice(rolled.player, rolled.dice, before);
+    if (still) this.tell(known.length, rolled ? told.map(() => STILL_DICE_MS) : []);
+    else this.tell(known.length, told);
+    if (won && victory !== null && !still) this.celebrate(won.winner, victory, length);
+    const theft = events.findIndex((event) => event.type === 'stole' && event.victim === HUMAN);
+    if (theft >= 0) this.report(events[theft] as Theft, still ? 0 : told[theft]!);
     const road = events.find((event) => event.type === 'longestRoadChanged');
     if (road && road.holder !== null && !still) {
       this.update({ litRoad: longestRoadEdges(after, road.holder) });
@@ -198,23 +269,66 @@ export class Stage {
     return length * pace;
   }
 
-  private throwDice(
-    player: PlayerId,
-    dice: readonly [number, number],
-    held: PlayerView,
-    eventsShown: number,
-  ): void {
+  private launch(flights: Flight[]): void {
+    const waiting = new Set(this.snapshot.waiting);
+    const starts = new Map<number, number[]>();
+    for (const { id, start } of flights) {
+      if (start === 0) continue;
+      waiting.add(id);
+      starts.set(start, [...(starts.get(start) ?? []), id]);
+    }
+    this.update({ flights: [...this.snapshot.flights, ...flights], waiting });
+    starts.forEach((ids, start) => this.later(start, () => this.setOff(ids)));
+  }
+
+  /** Lets the log catch up line by line. `told` never decreases. */
+  private tell(known: number, told: readonly number[]): void {
+    const id = ++this.telling;
+    const showUntil = (time: number) => {
+      const count = told.filter((at) => at <= time).length;
+      this.update({ eventsShown: count === told.length ? Infinity : known + count });
+    };
+    showUntil(0);
+    for (const time of new Set(told))
+      if (time > 0)
+        this.later(time, () => {
+          if (this.telling === id) showUntil(time);
+        });
+  }
+
+  private report(theft: Theft, delay: number): void {
+    this.later(delay, () => {
+      this.update({ theft });
+      this.after(THEFT_MS, () => {
+        if (this.snapshot.theft === theft) this.update({ theft: null });
+      });
+    });
+  }
+
+  private celebrate(winner: PlayerId, start: number, end: number): void {
+    this.update({ victory: { winner, act: 'coming' } });
+    this.later(start, () => {
+      this.sound.play('victory', this.pace);
+      this.update({ victory: { winner, act: 'hopping' } });
+    });
+    this.later(end, () => this.update({ victory: { winner, act: 'over' } }));
+  }
+
+  private throwDice(player: PlayerId, dice: readonly [number, number], held: PlayerView): void {
     const id = this.nextId++;
-    this.update({ toss: { id, player, dice }, held, eventsShown, highlight: null });
-    this.later(this.still ? STILL_DICE_MS : TUMBLE_MS + READ_MS, () =>
-      this.update({ held: null, eventsShown: Infinity }),
-    );
     const total = dice[0] + dice[1];
-    const back = this.still ? STILL_DICE_MS : DICE_MS;
-    this.later(back, () => this.update({ toss: null, highlight: total }));
-    this.later(back + HIGHLIGHT_MS, () => {
+    this.update({ toss: { id, player, dice }, held, highlight: null, seven: false });
+    const ready = this.still ? STILL_DICE_MS : TUMBLE_MS + READ_MS;
+    // The hexes light up as the dice leave, so that the cards can follow at once.
+    this.later(ready, () => this.update({ held: null, highlight: total }));
+    this.later(this.still ? STILL_DICE_MS : DICE_MS, () => this.update({ toss: null }));
+    this.later(ready + HIGHLIGHT_MS, () => {
       if (!this.snapshot.toss && this.snapshot.highlight === total)
         this.update({ highlight: null });
     });
+    if (total !== 7 || this.still) return;
+    // Not before the dice lie still: the sea must not know more than the player.
+    this.later(TUMBLE_MS, () => this.update({ seven: true }));
+    this.later(DICE_MS, () => this.update({ seven: false }));
   }
 }

@@ -8,7 +8,7 @@ import {
   PLAYER_NAMES,
   RESOURCE_NAMES,
   SHORTCUTS,
-} from './strings.ts';
+} from '../src/shared/strings.ts';
 
 const sources = readdirSync('src', { recursive: true, encoding: 'utf8' })
   .filter((file) => /\.tsx?$/.test(file) && !/\.test\./.test(file))

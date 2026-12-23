@@ -5,6 +5,7 @@ import {
   emptyCounts,
   getLegalActions,
   playersToAct,
+  robberVictims,
 } from '../../src/engine/index.ts';
 import {
   RESOURCES,
@@ -60,6 +61,16 @@ const offerTooDear = (state: GameState): Action | null => {
   return { player: 1, type: 'offerTrade', terms };
 };
 
+/** Where the robber finds you alone, so that the theft is part of the same move. */
+export const robbingHex = (state: GameState): number | null => {
+  for (const action of getLegalActions(state, state.activePlayer)) {
+    if (action.type !== 'moveRobber') continue;
+    const victims = robberVictims(state, state.activePlayer, action.hex);
+    if (victims.length === 1 && victims[0] === 0) return action.hex;
+  }
+  return null;
+};
+
 const canPlay = (state: GameState, type: Action['type']) =>
   myPhase('actions')(state) && getLegalActions(state, 0).some((action) => action.type === type);
 
@@ -100,6 +111,16 @@ const WANTED = {
     RESOURCES.some((r) => state.players.every((player, id) => id === 0 || player.hand[r] === 0)),
   dearOffer: (state) =>
     state.phase.kind === 'actions' && state.activePlayer === 1 && offerTooDear(state),
+  /** A computer player is about to roll its dice after ending the one before; see script.ts. */
+  botEnds: (state) => state.phase.kind === 'actions' && state.activePlayer === 1 && state.turn > 20,
+  /** A computer player is moving the robber, and can take one of your cards with it. */
+  robbed: (state) =>
+    state.phase.kind === 'movingRobber' &&
+    state.activePlayer !== 0 &&
+    countCards(state.players[0]!.hand) > 1 &&
+    robbingHex(state) !== null,
+  /** A Knight in hand that can be played. */
+  knightCard: (state) => canPlay(state, 'playKnight'),
 } satisfies Record<string, (state: GameState) => boolean | Action | null>;
 
 /** From this game on the human saves Road Builder and builds every road they can. */

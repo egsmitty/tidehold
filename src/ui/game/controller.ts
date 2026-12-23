@@ -82,18 +82,18 @@ export interface GameSnapshot {
 }
 
 /** How long each computer move stays on screen at least before the next, in milliseconds. */
-const PAUSE: Record<Speed, number> = { slow: 2500, medium: 1400, fast: 500, instant: 0 };
+const PAUSE: Record<Speed, number> = { slow: 4000, medium: 2500, fast: 1400, instant: 0 };
 /** After a long scene there is still a moment to take in the result, as a share of the pause. */
 const BREATH = 0.5;
 
-/** Answers to an offer are quick to read; a played card takes longer. */
+/** A played card takes longer to read. Answers and the end of a turn should not hold the game up. */
 const PAUSE_SCALE: Partial<Record<Action['type'], number>> = {
   playKnight: 1.4,
   playMonopoly: 1.6,
   playHarvest: 1.4,
   offerTrade: 1.3,
-  respondTrade: 0.8,
-  endTurn: 0.7,
+  respondTrade: 0.3,
+  endTurn: 0.35,
   passMarket: 0.5,
 };
 
@@ -122,6 +122,7 @@ export class GameController {
   private running = false;
   private disposed = false;
   private paused = false;
+  private noTrades = false;
   private resume: (() => void) | null = null;
   /** Tells this game from one opened in another tab. */
   private readonly owner = crypto.randomUUID();
@@ -207,6 +208,21 @@ export class GameController {
     if (this.actions.length === 0)
       this.update({ saveStatus: saveGame(this.savedGame(), this.owner) });
     void this.runBots();
+  }
+
+  /** While on, offers from computer players are turned down at once, also one already open. */
+  setNoTrades(noTrades: boolean): void {
+    this.noTrades = noTrades;
+    if (this.declineOffer()) void this.runBots();
+  }
+
+  private declineOffer(): boolean {
+    const { phase } = this.state;
+    if (!this.noTrades || phase.kind !== 'tradePending' || phase.offerer === HUMAN) return false;
+    if (!playersToAct(phase, this.state.activePlayer).includes(HUMAN)) return false;
+    return (
+      this.apply({ player: HUMAN, type: 'respondTrade', response: { kind: 'decline' } }) === null
+    );
   }
 
   /** Computer players hold still while paused, for example behind an open menu. */
@@ -338,9 +354,12 @@ export class GameController {
     const visible = getVisibleEvents(result.events, HUMAN);
     const waits = [...this.eventWatchers].map((watcher) => watcher(visible, next.view) ?? 0);
     const scene = Math.max(0, ...waits);
-    const least = action.player === HUMAN ? 0 : PAUSE[this.speed] * (PAUSE_SCALE[action.type] ?? 1);
-    const breath = scene > 0 ? PAUSE[this.speed] * BREATH : 0;
-    this.busyUntil = performance.now() + Math.max(least, scene + breath);
+    const pause = PAUSE[this.speed] * (PAUSE_SCALE[action.type] ?? 1);
+    const least = action.player === HUMAN ? 0 : pause;
+    const breath = scene > 0 ? pause * BREATH : 0;
+    // A turn ends under the sign that names the next player, so nothing needs to wait for that.
+    const length = action.type === 'endTurn' && scene > 0 ? scene : Math.max(least, scene + breath);
+    this.busyUntil = performance.now() + length;
     const tradeReasons = this.snapshot.tradeReasons.map((old, id) => {
       if (next.view.phase.kind !== 'tradePending') return null;
       if (id === action.player) return reason;
@@ -408,6 +427,7 @@ export class GameController {
     const reason = TRADE_REASONS.find((known) => known === label) ?? null;
     const problem = this.apply(decision.action, reason);
     if (problem !== null) throw new Error(`A computer player's move was refused: ${problem}`);
+    this.declineOffer();
     if (decision.explanation) {
       const move = { player, action: decision.action, explanation: decision.explanation };
       this.update({

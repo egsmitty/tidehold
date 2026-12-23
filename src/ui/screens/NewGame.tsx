@@ -1,15 +1,8 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { createBoard, getPlayerView } from '../../engine/index.ts';
-import {
-  BOARD_TYPES,
-  type Board,
-  type BoardType,
-  type GameConfig,
-  type HouseRules,
-  type Terrain,
-} from '../../engine/types.ts';
+import { BOARD_TYPES, type Board, type GameConfig, type HouseRules } from '../../engine/types.ts';
 import { BOARD_TYPE_TEXT, GAME_TITLE, HOUSE_RULE_TEXT, LEVEL_NAMES } from '../../shared/strings.ts';
-import { Emblem, TerrainSwatch } from '../art/index.ts';
+import { Emblem } from '../art/index.ts';
 import { BoardView } from '../board/BoardView.tsx';
 import { Choice, Stepper, Toggle } from '../components/controls.tsx';
 import {
@@ -24,6 +17,7 @@ import {
 import { HUMAN } from '../game/controller.ts';
 import { randomSeed } from '../game/seeds.ts';
 import { nameOf } from '../text/describe.ts';
+import { BoardArt } from './BoardArt.tsx';
 import { BoardEditor } from './BoardEditor.tsx';
 import { ReplaceGame, turnText } from './ReplaceGame.tsx';
 
@@ -52,25 +46,6 @@ const LEVEL_TEXT: Record<OpponentLevel, string> = {
 
 const lengthText = (points: number): string =>
   points === 10 ? 'The usual game' : points < 10 ? 'A shorter game' : 'A longer game';
-
-/** Three tiles, marked with what changes from game to game. */
-const BOARD_ART: Record<BoardType, { tiles: [Terrain, Terrain, Terrain]; marks: string[] }> = {
-  classic: { tiles: ['forest', 'fields', 'mountains'], marks: ['11', '4', '8'] },
-  randomTiles: { tiles: ['pasture', 'hills', 'forest'], marks: ['?', '', ''] },
-  randomAll: { tiles: ['mountains', 'pasture', 'hills'], marks: ['?', '?', '?'] },
-  custom: { tiles: ['fields', 'forest', 'desert'], marks: ['', '', '+'] },
-};
-
-const BoardArt = ({ type }: { type: BoardType }) => (
-  <span className="board-art-mini" aria-hidden="true">
-    {BOARD_ART[type].tiles.map((terrain, i) => (
-      <span key={i}>
-        <TerrainSwatch terrain={terrain} size={38} />
-        {BOARD_ART[type].marks[i] && <b>{BOARD_ART[type].marks[i]}</b>}
-      </span>
-    ))}
-  </span>
-);
 
 const ResumeCard = ({
   game,

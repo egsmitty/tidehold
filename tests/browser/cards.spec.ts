@@ -41,7 +41,7 @@ test('Road Builder builds two roads, chosen together', async ({ page }) => {
   const opened = after.find((id) => !before.includes(id)) ?? after.find((id) => id !== before[0])!;
   await page.locator(`[data-target="${opened}"]`).click();
   await expect(page.locator('.target-selected')).toHaveCount(2);
-  await page.getByRole('button', { name: /^Confirm both/ }).click();
+  await page.getByRole('button', { name: /^Confirm/ }).click();
 
   await expect(sign).toHaveCount(0);
   expect(await lastMoves(page, 3)).toEqual(['playRoadBuilder', 'buildRoad', 'buildRoad']);
@@ -110,7 +110,7 @@ test('a card an opponent played can be read from the log and beside the board', 
   page,
 }) => {
   await load(page, 'roll');
-  const played = page.locator('#log').getByRole('button', { name: / played / });
+  const played = page.locator('#log').getByRole('button', { name: /^Played / });
   if ((await played.count()) === 0) await page.getByRole('button', { name: /earlier/ }).click();
   await played.first().click();
   await expect(view(page)).toContainText('played this.');

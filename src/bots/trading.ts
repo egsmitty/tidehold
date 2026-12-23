@@ -373,25 +373,23 @@ export const settle = (position: Position): TradeDecision<Action> => {
   return best;
 };
 
-/** Our offers since this turn began, or null when the history does not cover the turn. */
-const offersThisTurn = (history: GameEvent[], me: PlayerId, turn: number): TradeTerms[] | null => {
-  const offers: TradeTerms[] = [];
+/** Whether we have made an offer this turn. Assumed so when the history does not cover the turn. */
+const hasOffered = (history: GameEvent[], me: PlayerId, turn: number): boolean => {
   for (let i = history.length - 1; i >= 0; i--) {
     const event = history[i]!;
-    if (event.type === 'turnStarted') return event.turn === turn ? offers : null;
-    if (event.type === 'tradeOffered' && event.player === me) offers.push(event.terms);
+    if (event.type === 'turnStarted') return event.turn !== turn;
+    if (event.type === 'tradeOffered' && event.player === me) return true;
   }
-  return null;
+  return true;
 };
 
 /**
  * Looks for one offer that gets us something soon and that somebody would plausibly take.
- * Offers already made are read from the public history, so the bot can never nag or loop.
+ * It makes one a turn at most, so that nobody is nagged.
  */
 export const chooseOffer = (position: Position): TradeDecision<TradeTerms> | null => {
   const { state, me, input, profile, rng } = position;
-  const made = offersThisTurn(input.history, me, state.turn);
-  if (!made || made.length >= profile.offersPerTurn) return null;
+  if (hasOffered(input.history, me, state.turn)) return null;
   if (nextFloat(rng) >= profile.offerChance) return null;
 
   const { hand } = state.players[me]!;
@@ -404,7 +402,7 @@ export const chooseOffer = (position: Position): TradeDecision<TradeTerms> | nul
   let bestValue = 0;
   for (const terms of SWAPS) {
     const { give, want } = terms;
-    if (!canAfford(hand, give) || made.some((old) => sameTerms(old, terms))) continue;
+    if (!canAfford(hand, give)) continue;
     if (appraiser.supplyIsBetter(me, give, want)) continue;
     const mine = appraiser.own(me, give, want);
     if (mine < WORTH_ASKING) continue;

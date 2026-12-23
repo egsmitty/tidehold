@@ -4,7 +4,8 @@ import { TRADE_REASONS, type TradeReason } from '../../../bots/index.ts';
 import { createGame, emptyCounts, getPlayerView } from '../../../engine/index.ts';
 import type { ResourceCounts } from '../../../engine/types.ts';
 import type { GameController, GameSnapshot } from '../../game/controller.ts';
-import { Tray, type Reasons } from '../../screens/Tray.tsx';
+import type { Reasons } from '../../game/reasons.ts';
+import { Tray } from '../../screens/Tray.tsx';
 import { Incoming } from './Incoming.tsx';
 
 const cards = (some: Partial<ResourceCounts>): ResourceCounts => ({ ...emptyCounts(), ...some });
@@ -68,6 +69,8 @@ describe('the trade window and the hand', () => {
         onEndTurn={nothing}
         onTool={nothing}
         onBuyCard={nothing}
+        noTrades={false}
+        onNoTrades={nothing}
         onInspect={nothing}
       />,
     );

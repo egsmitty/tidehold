@@ -296,49 +296,63 @@ input:focus-visible + .block {
 .block-choice {
   gap: 10px;
   justify-content: flex-start;
-  min-height: 78px;
-  padding: 6px 10px;
+  min-height: 86px;
+  padding: 4px 8px;
+  line-height: 1.15;
 }
 
-/* Three tiles that touch, as they do on the island. */
+/* Tiles with a question mark are the ones that chance decides. */
 .board-art-mini {
-  position: relative;
   flex: none;
-  width: 68px;
-  height: 62px;
+  width: 126px;
+  height: 76px;
 }
 
-.board-art-mini > span {
-  position: absolute;
-  top: 0;
-  left: 0;
-  display: grid;
-  place-items: center;
+.board-art-mini text {
+  font-family: var(--font-body);
+  font-weight: 800;
+  text-anchor: middle;
 }
 
-.board-art-mini > span > * {
-  grid-area: 1 / 1;
+.blank-side,
+.blank-top {
+  stroke: var(--outline);
+  stroke-linejoin: round;
+  stroke-width: 7;
 }
 
-.board-art-mini > span:nth-child(2) {
-  left: 30px;
+.blank-side {
+  fill: #142a31;
 }
 
-.board-art-mini > span:nth-child(3) {
-  top: 26px;
-  left: 15px;
+.blank-top {
+  fill: #2f5866;
 }
 
-.board-art-mini b {
-  z-index: 1;
-  min-width: 18px;
-  border: 1.5px solid var(--ink-strong);
-  border-radius: 9px;
-  background: var(--wood-100);
-  color: var(--ink-strong);
-  font-size: 12px;
-  line-height: 15px;
-  text-align: center;
+.blank-mark {
+  fill: #fff4dc;
+  font-size: 100px;
+}
+
+.blank-plus {
+  stroke: #fff4dc;
+  stroke-linecap: round;
+  stroke-width: 20;
+}
+
+.mini-chip circle {
+  fill: #fff4dc;
+  stroke: var(--outline);
+  stroke-width: 8;
+}
+
+.mini-chip text {
+  fill: var(--ink-strong);
+  font-size: 52px;
+}
+
+.mini-chip.is-hot text {
+  fill: var(--ink-red);
 }
 
 .setup-note {

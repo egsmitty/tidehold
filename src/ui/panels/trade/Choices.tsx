@@ -80,13 +80,13 @@ export const Goals = ({ desk, hand }: { desk: TradeDesk; hand: ResourceCounts })
     const missing = missingCards(hand, COSTS[kind]);
     return countCards(missing) > 0 ? [{ kind, name, missing }] : [];
   });
-  if (goals.length === 0) return <div />;
+  if (goals.length === 0) return null;
   return (
-    <Choices title="Or ask for what I still need for a">
+    <Choices title="Get what's missing for:">
       {goals.map(({ kind, name, missing }) => (
         <button key={kind} type="button" className="goal" onClick={() => desk.aim(missing)}>
           {kind === 'devCard' ? (
-            <CardBack size={30} />
+            <CardBack of="devCard" size={30} />
           ) : (
             <PieceIcon kind={kind} player={HUMAN} size={34} />
           )}

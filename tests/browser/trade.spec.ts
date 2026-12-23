@@ -85,7 +85,7 @@ test('a one for one offer takes three clicks', async ({ page }) => {
   await expect(mat(page, 'You get')).toHaveAccessibleName(`You get: 1 ${want}`);
   await page.getByRole('button', { name: 'Offer to everyone' }).click();
   await expect(page.getByRole('dialog', { name: 'Your offer' })).toBeVisible();
-  await expect(page.getByRole('log')).toContainText(`You offered 1 ${give} for 1 ${want}.`);
+  await expect(page.getByRole('log')).toContainText(`Offered 1 ${give} for 1 ${want}.`);
   expect(errors).toEqual([]);
 });
 
@@ -184,10 +184,89 @@ test('a price that is too high says why it cannot be taken', async ({ page }) =>
   await expect(answer.locator('.cannot-pay')).toHaveText(
     held === 0 ? `You have no ${price}.` : `You have only ${held} ${price}.`,
   );
-  await expect(answer.getByRole('button', { name: /^Take this price/ })).toHaveAttribute(
-    'aria-disabled',
-    'true',
+  await expect(answer.getByRole('button', { name: /^Take this price/ })).toHaveCount(0);
+  await answer.getByRole('button', { name: 'Offer something else' }).click();
+  await expect(page.getByRole('radio', { name: 'Offer to players' })).toBeChecked();
+  await expect(mat(page, 'You get')).toHaveAccessibleName(`You get: 1 ${want}`);
+  await expect(mat(page, 'You give')).toHaveAccessibleName('You give: nothing');
+});
+
+test('the window is as wide as its cards need, and steady while you compose', async ({ page }) => {
+  const widthOf = async () => (await tradeWindow(page).boundingBox())!.width;
+  await start(page, 'richTurn');
+  await openTrade(page);
+  const composing = await widthOf();
+  for (const resource of RESOURCES) await getButton(page, resource).click();
+  await expect(tradeWindow(page).locator('.mat-iGet .pile')).toHaveCount(5);
+  expect(await widthOf()).toBe(composing);
+  await tradeWindow(page).getByRole('button', { name: 'Close' }).click();
+  await page.evaluate(
+    ([key, save]) => localStorage.setItem(key!, save!),
+    [SAVE_KEY, savedPositions().botOffer],
   );
+  await page.reload();
+  await resume(page);
+  await expect(page.getByRole('dialog', { name: /offers a trade$/ })).toBeVisible();
+  expect(await widthOf()).toBeLessThan(composing * 0.7);
+});
+
+const noTrades = (page: Page) => page.locator('.tray').getByRole('button', { name: 'No trades' });
+const movesIn = (page: Page) =>
+  page.evaluate(
+    (key) => (JSON.parse(localStorage.getItem(key)!) as { actions: Action[] }).actions,
+    SAVE_KEY,
+  );
+
+test('No trades closes an open offer, and the game goes on without new ones', async ({ page }) => {
+  await start(page, 'botOffer');
+  const offer = page.getByRole('dialog', { name: /offers a trade$/ });
+  await expect(offer).toBeVisible();
+  const before = (await movesIn(page)).length;
+  await expect(noTrades(page)).toHaveAttribute('aria-pressed', 'false');
+  await noTrades(page).click();
+  await expect(noTrades(page)).toHaveAttribute('aria-pressed', 'true');
+  await expect(offer).toHaveCount(0);
+  await expect(async () => {
+    expect((await movesIn(page)).length).toBeGreaterThan(before + 1);
+  }).toPass();
+  expect((await movesIn(page))[before]).toEqual(decline(0));
+  await page.reload();
+  await resume(page);
+  await expect(noTrades(page)).toHaveAttribute('aria-pressed', 'true');
+});
+
+test('with No trades on, an offer opens no window and the supply still trades', async ({
+  page,
+}) => {
+  await openWith(page, savedPositions().botOffer, 'instant', { noTrades: true });
+  const before = (await movesIn(page)).length;
+  await page.evaluate(() => {
+    new MutationObserver(() => {
+      if (document.querySelector('.trade-window')) document.body.dataset['sawOffer'] = 'yes';
+    }).observe(document.body, { childList: true, subtree: true });
+  });
+  await resume(page);
+  await expect.poll(async () => (await movesIn(page)).length).toBeGreaterThan(before + 1);
+  expect(await page.evaluate(() => document.body.dataset['sawOffer'])).toBeUndefined();
+  await page.evaluate(
+    ([key, save]) => localStorage.setItem(key!, save!),
+    [SAVE_KEY, savedPositions().richTurn],
+  );
+  await page.reload();
+  await resume(page);
+  await expect(noTrades(page)).toHaveAttribute('aria-pressed', 'true');
+  await openTrade(page);
+  await choose(page, 'Trade with supply');
+  const rate = tradeWindow(page).locator('.has-rate:not([aria-disabled])').first();
+  const give = /^Give \d (\w+)/.exec((await rate.getAttribute('aria-label'))!)![1];
+  await rate.click();
+  await getButton(
+    page,
+    RESOURCES.find((r) => r !== give)!,
+  ).click();
+  await page.getByRole('button', { name: /^Trade \d \w+ for 1 \w+$/ }).click();
+  await expect(tradeWindow(page)).toHaveCount(0);
+  expect((await movesIn(page)).at(-1)).toMatchObject({ type: 'supplyTrade' });
 });
 
 test('a request can be changed, and an offer that gives nothing points to asking', async ({

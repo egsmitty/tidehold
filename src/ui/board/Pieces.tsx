@@ -27,7 +27,11 @@ const DUST = [
 
 /** The shadow gathering under a falling piece, and the dust when it touches down. */
 const Landing = ({ y, late, onEnd }: { y: number; late?: boolean; onEnd?: () => void }) => (
-  <g className={late ? 'landing landing-late' : 'landing'} aria-hidden="true">
+  <g
+    className={late ? 'landing landing-late' : 'landing'}
+    transform="scale(0.65)"
+    aria-hidden="true"
+  >
     <ellipse className="landing-shadow" cx="4" cy={y} rx="34" ry="12" />
     {DUST.map(([x, down, r], i) => (
       <circle
@@ -77,8 +81,8 @@ export const LitRoad = ({ edge, order }: { edge: EdgeId; order: number }) => {
       transform={`${at(place)} rotate(${place.angle.toFixed(1)})`}
       aria-hidden="true"
     >
-      <rect className="lit-road-halo" x="-47" y="-17" width="94" height="34" rx="15" />
-      <rect className="lit-road-core" x="-33" y="-10" width="66" height="20" rx="4" />
+      <rect className="lit-road-halo" x="-30" y="-12" width="60" height="26" rx="12" />
+      <rect className="lit-road-core" x="-19" y="-6" width="38" height="12" rx="3" />
     </g>
   );
 };
@@ -88,7 +92,8 @@ interface HouseProps {
   player: PlayerId;
   kind: Building['kind'];
   fresh: boolean;
-  cheer: boolean;
+  /** Its place in the winner's celebration, if there is one. */
+  cheer: number | null;
   /** Whose it is and where, for screen readers. */
   label: string;
 }
@@ -99,7 +104,10 @@ export const House = memo(({ vertex, player, kind, fresh, cheer, label }: HouseP
   return (
     <g transform={at(vertexPoint(vertex))} role="img" aria-label={label}>
       {arriving && <Landing y={city ? 24 : 18} late={city} onEnd={settle} />}
-      <g className={cheer ? 'piece piece-cheer' : 'piece'}>
+      <g
+        className={cheer === null ? 'piece' : 'piece piece-cheer'}
+        style={cheer === null ? undefined : ({ '--order': cheer } as CSSProperties)}
+      >
         <g className={arriving ? `piece-drop${city ? ' piece-drop-city' : ''}` : undefined}>
           {city ? <CityPiece player={player} /> : <SettlementPiece player={player} />}
         </g>
@@ -113,21 +121,34 @@ export const House = memo(({ vertex, player, kind, fresh, cheer, label }: HouseP
   );
 });
 
-/** Up and left of the number chip, so the number it blocks stays readable. */
+/** On top of the number it blocks, clear of the corners and edges of the hex. */
+export const ROBBER_SHIFT = { x: 3, y: 27 };
 export const robberPoint = (hex: HexId) => {
   const { x, y } = hexPoint(hex);
-  return { x: x - 42, y: y + 3 };
+  return { x: x + ROBBER_SHIFT.x, y: y + ROBBER_SHIFT.y };
 };
 
 /** Glides to a new hex, hopping over what stands between. */
-export const Robber = ({ hex, label }: { hex: HexId; label: string }) => {
+export const Robber = ({
+  hex,
+  label,
+  idle,
+  leaving,
+}: {
+  hex: HexId;
+  label: string;
+  /** Nothing near it can be clicked, so it may take the pointer itself. */
+  idle: boolean;
+  /** A new hex is being chosen for it. */
+  leaving: boolean;
+}) => {
   const { x, y } = robberPoint(hex);
   const [start] = useState(hex);
   const [moved, setMoved] = useState(false);
   if (hex !== start && !moved) setMoved(true);
   return (
     <g
-      className="robber"
+      className={`robber${idle ? ' is-idle' : ''}${leaving ? ' is-leaving' : ''}`}
       style={{ transform: `translate(${x}px, ${y}px)` }}
       role="img"
       aria-label={label}
@@ -137,9 +158,11 @@ export const Robber = ({ hex, label }: { hex: HexId; label: string }) => {
           <Landing y={24} />
         </g>
       )}
-      <RobberShadow />
-      <g key={hex} className={moved ? 'robber-hop' : undefined}>
-        <RobberPiece shadow={false} />
+      <g className="robber-body">
+        <RobberShadow />
+        <g key={hex} className={moved ? 'robber-hop' : undefined}>
+          <RobberPiece />
+        </g>
       </g>
     </g>
   );

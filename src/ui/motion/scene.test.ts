@@ -10,7 +10,15 @@ import {
 } from '../../engine/index.ts';
 import type { Action, GameConfig, GameEvent, GameState, PlayerView } from '../../engine/types.ts';
 import { HUMAN } from '../game/controller.ts';
-import { planScene, viewSoFar, type Scene } from './scene.ts';
+import {
+  DICE_MS,
+  READ_MS,
+  TUMBLE_MS,
+  WIN_HOLD_MS,
+  planScene,
+  viewSoFar,
+  type Scene,
+} from './scene.ts';
 import { longestRoadEdges } from './trail.ts';
 
 const config: GameConfig = {
@@ -96,6 +104,130 @@ describe('planScene', () => {
         expect(viewSoFar(after, [])).toBe(after);
       });
     expect(checked).toBeGreaterThan(40);
+  });
+
+  it('leaves every card with its giver until it sets off, whatever the move', () => {
+    const seen = new Set<string>();
+    for (const seed of ['d', 'e', 'f'])
+      watchGame(seed, 1200, ({ scene, before, after, events }) => {
+        if (scene.flights.length === 0) return;
+        events.forEach(({ type }) => seen.add(type));
+        const start = viewSoFar(after, scene.flights);
+        start.players.forEach(({ handCount }, player) =>
+          expect(handCount).toBe(before.players[player]!.handCount),
+        );
+        expect(start.own.hand).toEqual(before.own.hand);
+        expect(start.supply).toEqual(before.supply);
+        expect(start.deckSize).toBe(before.deckSize);
+        expect([start.longestRoad, start.largestArmy]).toEqual([
+          before.longestRoad,
+          before.largestArmy,
+        ]);
+        // Once everything has set off, the givers are without it and nobody has it yet.
+        const flying = scene.flights.map((flight) => ({ ...flight, left: true }));
+        viewSoFar(after, flying).players.forEach(({ handCount }, player) => {
+          const lost = scene.flights.filter(
+            ({ item, giver }) => /resource|secret/.test(item.kind) && giver === player,
+          );
+          expect(handCount).toBe(before.players[player]!.handCount - lost.length);
+        });
+      });
+    for (const type of ['stole', 'monopolized', 'discarded', 'supplyTraded', 'builtCity'])
+      expect(seen).toContain(type);
+  });
+
+  it('keeps both sides of a trade in their hands until the cards set off', () => {
+    const { state } = createGame(config, 'trade', 7);
+    state.players[0]!.hand.wood = 2;
+    state.players[2]!.hand.rock = 1;
+    const before = getPlayerView(state, HUMAN);
+    state.players[0]!.hand = { wood: 0, brick: 0, sheep: 0, wheat: 0, rock: 1 };
+    state.players[2]!.hand = { wood: 2, brick: 0, sheep: 0, wheat: 0, rock: 0 };
+    const after = getPlayerView(state, HUMAN);
+    const none = { wood: 0, brick: 0, sheep: 0, wheat: 0, rock: 0 };
+    const terms = { give: { ...none, wood: 2 }, want: { ...none, rock: 1 } };
+    const { flights } = planScene(
+      [{ type: 'traded', player: 0, partner: 2, terms }],
+      before,
+      after,
+    );
+    const start = viewSoFar(after, flights);
+    expect(start.own.hand).toEqual(before.own.hand);
+    expect(start.players.map(({ handCount }) => handCount)).toEqual([2, 0, 1, 0]);
+  });
+
+  it('tells of a theft only when the card sets off, after the robber has landed', () => {
+    let thefts = 0;
+    for (const seed of ['a', 'b', 'c'])
+      watchGame(seed, 900, ({ scene, events }) => {
+        expect(scene.told).toHaveLength(events.length);
+        expect(scene.told).toEqual([...scene.told].sort((a, b) => a - b));
+        const theft = events.findIndex(({ type }) => type === 'stole');
+        if (theft < 0 || events[0]!.type !== 'robberMoved') return;
+        thefts++;
+        expect(scene.told[0]).toBe(0);
+        expect(scene.told[theft]).toBeGreaterThanOrEqual(760);
+        expect(scene.told[theft]).toBe(scene.flights[0]!.start);
+      });
+    expect(thefts).toBeGreaterThan(5);
+  });
+
+  it('holds a card stolen from you up before it goes, and tosses the others', () => {
+    const paths = new Set<string>();
+    for (const seed of ['a', 'b', 'c'])
+      watchGame(seed, 900, ({ scene, events }) => {
+        const theft = events.find((event) => event.type === 'stole');
+        if (!theft) return;
+        expect(scene.flights[0]!.path).toBe(theft.victim === HUMAN ? 'taken' : 'toss');
+        paths.add(scene.flights[0]!.path);
+      });
+    expect(paths.size).toBe(2);
+  });
+
+  it('starts the next turn under the sign, and deals while the dice go back', () => {
+    let turns = 0;
+    let deals = 0;
+    watchGame('f', 900, ({ scene, events }) => {
+      if (events.length === 1 && events[0]!.type === 'turnStarted') {
+        turns++;
+        expect(scene.length).toBeLessThanOrEqual(350);
+      }
+      if (events[0]!.type !== 'rolled' || scene.flights.length === 0) return;
+      deals++;
+      expect(scene.flights[0]!.start).toBeLessThan(DICE_MS);
+      expect(scene.flights[0]!.start).toBeGreaterThanOrEqual(TUMBLE_MS + READ_MS);
+    });
+    expect(Math.min(turns, deals)).toBeGreaterThan(10);
+  });
+
+  it('never sends your own card across the board', () => {
+    let played = 0;
+    for (const seed of ['d', 'e'])
+      watchGame(seed, 900, ({ scene, events }) => {
+        const card = events.find((event) => event.type === 'playedDevCard');
+        if (!card) return;
+        played++;
+        const flight = scene.flights.find(({ item }) => item.kind === 'played')!;
+        expect(flight.to).toBe(card.player === HUMAN ? 'log' : 'board');
+      });
+    expect(played).toBeGreaterThan(5);
+  });
+
+  it('gives the winning move a moment before the celebration', () => {
+    const { state } = createGame(config, 'win', 7);
+    const view = getPlayerView(state, HUMAN);
+    const buildings = view.buildings.slice();
+    buildings[0] = { player: 0, kind: 'city' };
+    buildings[4] = { player: 0, kind: 'settlement' };
+    const after = { ...view, buildings };
+    const won: GameEvent = { type: 'gameWon', winner: 0, points: [] };
+    const built: GameEvent = { type: 'builtCity', player: 0, vertex: 0 };
+    const plain = planScene([built], view, after);
+    const scene = planScene([built, won], view, after);
+    expect(plain.victory).toBeNull();
+    expect(scene.victory).toBe(plain.length + WIN_HOLD_MS);
+    expect(scene.told[1]).toBe(scene.victory);
+    expect(scene.length).toBeGreaterThan(scene.victory! + 90);
   });
 
   it('keeps the point of a drawn card back until the card has been seen', () => {

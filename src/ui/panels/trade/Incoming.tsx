@@ -2,8 +2,9 @@ import type { PlayerId } from '../../../engine/types.ts';
 import { Emblem } from '../../art/index.ts';
 import { ActionButton } from '../../components/ActionButton.tsx';
 import { nameOf } from '../../text/describe.ts';
-import { OFFER_REMARKS, respond, shortageText, type MyTerms } from '../terms.ts';
+import { OFFER_REMARKS, outcomeOf, respond, shortageText, type MyTerms } from '../terms.ts';
 import type { PanelProps } from '../types.ts';
+import { pilesPerSide } from './draft.ts';
 import { Mats } from './Mats.tsx';
 import { Outcome } from './Outcome.tsx';
 import { TradeWindow } from './TradeWindow.tsx';
@@ -20,14 +21,17 @@ export const Incoming = ({
   const { hand } = snapshot.view.own;
   const whyNot = controller.whyNot(respond({ kind: 'accept' }));
   const reason = whyNot && (shortageText(hand, terms.iGive) ?? whyNot);
+  // A trade that costs you a building gets no push: then all three answers look the same.
+  const advisable = !reason && outcomeOf(hand, terms).lost.length === 0;
   const { personality } = snapshot.opponents[offerer]!;
   return (
     <TradeWindow
       title={`${nameOf(offerer)} offers a trade`}
+      slots={pilesPerSide(terms)}
       mark={<Emblem player={offerer} size={38} />}
-      tools={<q>{OFFER_REMARKS[personality]}</q>}
       from={`player-${offerer}`}
     >
+      <q>{OFFER_REMARKS[personality]}</q>
       <Mats terms={terms} payer={hand} />
       <footer className="trade-foot">
         <div className="trade-note">
@@ -35,7 +39,7 @@ export const Incoming = ({
         </div>
         <div className="answer-buttons">
           <ActionButton
-            className={reason ? 'button button-big' : 'button button-big button-primary'}
+            className={advisable ? 'button button-big button-primary' : 'button button-big'}
             shortcut="A"
             reason={reason}
             onClick={() => act(respond({ kind: 'accept' }))}

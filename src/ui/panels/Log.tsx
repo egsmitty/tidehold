@@ -1,8 +1,9 @@
 import { memo, useEffect, useMemo, useRef, useState } from 'react';
 import type { Board, DevCard, GameEvent, PlayerId } from '../../engine/types.ts';
-import { Emblem } from '../art/index.ts';
+import { DevCardIcon, Emblem } from '../art/index.ts';
 import { HUMAN } from '../game/controller.ts';
-import { describeEvents, nameOf } from '../text/describe.ts';
+import { describeEvents, nameOf, type LogEntry } from '../text/describe.ts';
+import { Phrase } from '../text/Phrase.tsx';
 
 const RECENT_LINES = 120;
 
@@ -43,6 +44,29 @@ export const Log = memo(({ events, board, players, onCard }: LogProps) => {
     last.current = { top, height };
   };
 
+  const heading = ({ id, player, turn }: LogEntry) => (
+    <li key={id} className={player === HUMAN ? 'log-turn is-mine' : 'log-turn'}>
+      <Emblem player={player!} size={22} />
+      <b>{nameOf(player!)}</b> <span>Turn {turn}</span>
+    </li>
+  );
+  const sentence = ({ id, player, parts, card, major, muted, underOwnName }: LogEntry) => {
+    const words = <Phrase parts={parts} />;
+    return (
+      <li key={id} className={major ? 'log-major' : muted ? 'log-muted' : undefined}>
+        {!underOwnName && player !== null && <Emblem player={player} size={20} />}
+        {card && player !== null && onCard ? (
+          <button type="button" className="log-card" onClick={() => onCard(card, player)}>
+            <DevCardIcon card={card} size={24} />
+            <span>{words}</span>
+          </button>
+        ) : (
+          <span>{words}</span>
+        )}
+      </li>
+    );
+  };
+
   return (
     <section className="log" aria-label="Game log">
       <h2>Log</h2>
@@ -62,33 +86,7 @@ export const Log = memo(({ events, board, players, onCard }: LogProps) => {
             </button>
           </li>
         )}
-        {shown.map((line) =>
-          line.turn !== null ? (
-            <li key={line.id} className={line.player === HUMAN ? 'log-turn is-mine' : 'log-turn'}>
-              <Emblem player={line.player!} size={22} />
-              <b>{nameOf(line.player!)}</b> <span>Turn {line.turn}</span>
-            </li>
-          ) : (
-            <li key={line.id} className={line.major ? 'log-major' : undefined}>
-              {line.player === null ? (
-                <span className="log-gap" />
-              ) : (
-                <Emblem player={line.player} size={20} />
-              )}
-              {line.card && line.player !== null && onCard ? (
-                <button
-                  type="button"
-                  className="log-card"
-                  onClick={() => onCard(line.card!, line.player!)}
-                >
-                  {line.text}
-                </button>
-              ) : (
-                <span>{line.text}</span>
-              )}
-            </li>
-          ),
-        )}
+        {shown.map((line) => (line.turn !== null ? heading(line) : sentence(line)))}
       </ol>
     </section>
   );

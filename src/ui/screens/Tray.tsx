@@ -1,5 +1,5 @@
 import { useId, type CSSProperties } from 'react';
-import { COSTS, HAND_LIMIT, countCards, countDevCards } from '../../engine/index.ts';
+import { COSTS, HAND_LIMIT, countCards, countDevCards, supplyRates } from '../../engine/index.ts';
 import {
   DEV_CARDS,
   RESOURCES,
@@ -11,23 +11,15 @@ import { DEV_CARD_EFFECTS, DEV_CARD_NAMES, RESOURCE_NAMES } from '../../shared/s
 import { AwardIcon, CardBack, DevCardIcon, Die, Emblem, PieceIcon } from '../art/index.ts';
 import { ActionButton } from '../components/ActionButton.tsx';
 import { CostIcons, ResourceCard } from '../components/Cards.tsx';
-import type { Buildable } from '../game/availability.ts';
+import { missingCards, type Buildable } from '../game/availability.ts';
 import { HUMAN, type GameSnapshot } from '../game/controller.ts';
+import type { Reasons } from '../game/reasons.ts';
 import { Count, Tally } from '../motion/Tally.tsx';
 import type { HandPick } from '../panels/trade/useTradeDesk.ts';
 import { nameOf } from '../text/describe.ts';
 import { whenPlayable } from './CardView.tsx';
 
 export type Tool = 'road' | 'settlement' | 'city' | 'trade' | 'harvest' | 'monopoly';
-
-/** Why each thing can't be done now; null means it can. Worked out once per position. */
-export interface Reasons {
-  roll: string | null;
-  endTurn: string | null;
-  trade: string | null;
-  build: Record<Buildable, string | null>;
-  card: Record<DevCard, string | null>;
-}
 
 const CARD_KEYS: Partial<Record<DevCard, string>> = {
   knight: 'K',
@@ -39,6 +31,8 @@ const CARD_KEYS: Partial<Record<DevCard, string>> = {
 const CARD_STEP = 11;
 const STACK_WIDTH = 30;
 const MOST_IN_STACK = 9;
+/** What the supply asks from someone without a harbor. */
+const NO_HARBOR_RATE = 4;
 
 interface TrayProps {
   snapshot: GameSnapshot;
@@ -46,6 +40,8 @@ interface TrayProps {
   view: PlayerView;
   /** Whose turn to show; null before the first and after the last. */
   turnOf: PlayerId | null;
+  /** You have won: the tray stays lit, though it is nobody's turn. */
+  won?: boolean;
   /** The turn marker is on its way to whoever is active. */
   turnMoving: boolean;
   tempo: number;
@@ -55,9 +51,12 @@ interface TrayProps {
   onEndTurn: () => void;
   onTool: (tool: Tool) => void;
   onBuyCard: () => void;
+  /** Offers from opponents are declined unheard. */
+  noTrades: boolean;
+  onNoTrades: (noTrades: boolean) => void;
   /** Holds a card up to read, from where it can be played. */
   onInspect: (card: DevCard) => void;
-  /** Set while cards of the hand can be laid on the trading table. */
+  /** Set while cards of the hand can be chosen, for a trade or a discard. */
   pick: HandPick | null;
 }
 
@@ -65,6 +64,7 @@ const plural = (count: number, word: string) => `${count} ${word}${count === 1 ?
 
 const Hand = ({ view, pick }: Pick<TrayProps, 'view' | 'pick'>) => {
   const { hand } = view.own;
+  const rates = supplyRates(view, HUMAN);
   const total = countCards(hand);
   const risky = total > HAND_LIMIT;
   const tipId = useId();
@@ -112,6 +112,12 @@ const Hand = ({ view, pick }: Pick<TrayProps, 'view' | 'pick'>) => {
               <span className="slot-count">
                 <Count value={count} /> {RESOURCE_NAMES[resource]}
               </span>
+              {rates[resource] < NO_HARBOR_RATE && (
+                <span className="harbor-tab">
+                  <span className="sr-only">Your harbor trades it </span>
+                  {rates[resource]}:1
+                </span>
+              )}
             </>
           );
           const look = count ? 'slot' : 'slot is-empty';
@@ -148,7 +154,7 @@ const DevCards = ({ view, reasons, onInspect }: TrayProps) => {
       <div className="dev-row" data-anchor="cards">
         {total === 0 ? (
           <p className="empty-note">
-            <CardBack size={40} />
+            <CardBack of="devCard" size={40} />
             None yet
           </p>
         ) : (
@@ -163,7 +169,7 @@ const DevCards = ({ view, reasons, onInspect }: TrayProps) => {
             >
               <DevCardIcon card={card} size={44} />
               <span className="dev-card-name">{DEV_CARD_NAMES[card]}</span>
-              <b className="dev-count">{devCards[card]}</b>
+              {devCards[card] > 1 && <b className="dev-count">{devCards[card]}</b>}
               {boughtThisTurn[card] > 0 && <span className="new-mark">new</span>}
             </ActionButton>
           ))
@@ -224,27 +230,51 @@ const Standing = ({
   );
 };
 
+/** What a thing costs, and which of those cards are still missing. */
+const Price = ({ kind, view, left }: { kind: Buildable; view: PlayerView; left: number }) => {
+  const { hand } = view.own;
+  const missing = countCards(missingCards(hand, COSTS[kind]));
+  return (
+    <>
+      <CostIcons cost={COSTS[kind]} hand={hand} size={20} />
+      {missing === 1 && left > 0 && <b className="to-go">1 to go</b>}
+    </>
+  );
+};
+
 const PIECES = [
   { kind: 'road', key: '1', name: 'Road', stock: 'roads' },
   { kind: 'settlement', key: '2', name: 'Settlement', stock: 'settlements' },
   { kind: 'city', key: '3', name: 'City', stock: 'cities' },
 ] as const;
 
-const TradeIcon = () => (
+const TradeIcon = ({ crossed = false }: { crossed?: boolean }) => (
   <svg className="trade-icon" viewBox="0 0 40 32" aria-hidden="true">
     <path d="M3 10H26V3L38 13 26 23V16H3Z" transform="translate(0 -2)" />
     <path d="M37 24H14V31L2 21 14 11V18H37Z" transform="translate(0 1)" />
+    {crossed && <path className="cross-out" d="M6 30 34 2" />}
   </svg>
 );
 
 /** The player's side of the table: hand, cards and everything they can do. */
 export const Tray = (props: TrayProps) => {
-  const { snapshot, reasons, tool, turnOf, onRoll, onEndTurn, onTool, onBuyCard } = props;
+  const {
+    snapshot,
+    reasons,
+    tool,
+    turnOf,
+    onRoll,
+    onEndTurn,
+    onTool,
+    onBuyCard,
+    noTrades,
+    onNoTrades,
+  } = props;
   const { stock } = snapshot.view.players[HUMAN]!;
   const rolled = reasons.roll !== null;
 
   return (
-    <footer className={turnOf === HUMAN ? 'tray is-mine' : 'tray'}>
+    <footer className={turnOf === HUMAN || props.won ? 'tray is-mine' : 'tray'}>
       <Standing
         view={props.view}
         turnOf={turnOf}
@@ -268,7 +298,7 @@ export const Tray = (props: TrayProps) => {
             >
               <PieceIcon kind={kind} player={HUMAN} size={46} />
               <span className="build-name">{name}</span>
-              <CostIcons cost={COSTS[kind]} size={19} />
+              <Price kind={kind} view={props.view} left={stock[pile]} />
             </ActionButton>
           ))}
           <ActionButton
@@ -278,9 +308,9 @@ export const Tray = (props: TrayProps) => {
             hint="Take the top card of the deck"
             onClick={onBuyCard}
           >
-            <CardBack size={42} />
+            <CardBack of="devCard" size={42} />
             <span className="build-name">Buy card</span>
-            <CostIcons cost={COSTS.devCard} size={19} />
+            <Price kind="devCard" view={props.view} left={snapshot.view.deckSize} />
           </ActionButton>
         </div>
         <div className="mains">
@@ -293,6 +323,19 @@ export const Tray = (props: TrayProps) => {
           >
             <TradeIcon />
             Trade
+          </ActionButton>
+          <ActionButton
+            className="action-no-trades"
+            hint={
+              noTrades
+                ? "Opponents' offers are declined for you. Click to hear them again."
+                : 'Stop offers from opponents'
+            }
+            pressed={noTrades}
+            onClick={() => onNoTrades(!noTrades)}
+          >
+            <TradeIcon crossed />
+            No trades
           </ActionButton>
           {rolled ? (
             <ActionButton

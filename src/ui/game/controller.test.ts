@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { finishedGame } from '../../../tests/browser/finished.ts';
+import { savedPositions } from '../../../tests/browser/positions.ts';
 import { getPlayerView, playReplay } from '../../engine/index.ts';
 import type { Action, GameConfig } from '../../engine/types.ts';
 import { fallbackAction } from '../../worker/legality.ts';
@@ -173,6 +174,50 @@ describe('GameController', () => {
       expect(names(new GameController({ ...first.setup, seed }, quickClient()))).toEqual(
         names(first),
       );
+  });
+
+  it('turns down every offer from a computer player when there is to be no trading', async () => {
+    const saved = readReplay(savedPositions().botOffer);
+    if (!saved.ok) throw new Error(saved.message);
+    const { config: played, seed, opponents } = saved.game.saved;
+    const controller = new GameController(
+      { config: played, seed, opponents },
+      quickClient(),
+      saved.game,
+    );
+    controller.setSpeed('instant');
+    expect(controller.getSnapshot().view.phase.kind).toBe('tradePending');
+    controller.setNoTrades(true);
+    const mine = JSON.parse(controller.exportReplay()).actions.findLast(
+      (action: Action) => action.player === HUMAN,
+    );
+    expect(mine).toMatchObject({ type: 'respondTrade', response: { kind: 'decline' } });
+  });
+
+  it('declines a new offer before the screen can show it', async () => {
+    const saved = JSON.parse(savedPositions().botOffer);
+    const offer: Action = saved.actions.findLast((action: Action) => action.type === 'offerTrade');
+    saved.actions = saved.actions.slice(0, saved.actions.lastIndexOf(offer));
+    const before = readReplay(JSON.stringify(saved));
+    if (!before.ok) throw new Error(before.message);
+    const { config: played, seed, opponents } = before.game.saved;
+    let asked = 0;
+    const offers: BotClient = {
+      ...quickClient(),
+      decide: async (_level, input) => ({
+        action: asked++ === 0 ? offer : fallbackAction(input)!,
+      }),
+    };
+    const controller = new GameController({ config: played, seed, opponents }, offers, before.game);
+    controller.setSpeed('instant');
+    controller.setNoTrades(true);
+    controller.begin();
+    await vi.waitFor(() => {
+      const { actions } = JSON.parse(controller.exportReplay());
+      const at = actions.length > saved.actions.length ? saved.actions.length : -1;
+      expect(actions[at]).toMatchObject({ type: 'offerTrade' });
+      expect(actions[at + 1]).toMatchObject({ player: HUMAN, response: { kind: 'decline' } });
+    });
   });
 
   it('holds the computer players still while paused', async () => {

@@ -1,8 +1,15 @@
 import { useRef, useState } from 'react';
 import type { KeyboardEvent } from 'react';
-import type { Point } from '../../engine/geometry.ts';
+import { EDGES, type Point } from '../../engine/geometry.ts';
 import type { Board, Building } from '../../engine/types.ts';
-import { CityPiece, RoadPiece, RobberPiece, SettlementPiece } from '../art/pieces.tsx';
+import {
+  CityPiece,
+  RoadPiece,
+  RobberPiece,
+  RobberShadow,
+  SettlementPiece,
+} from '../art/pieces.tsx';
+import { ROBBER_SHIFT } from './Pieces.tsx';
 import {
   edgeLabel,
   harborSpotLabel,
@@ -28,7 +35,8 @@ const Ghost = ({ targets, id }: { targets: BoardTargets; id: number }) => {
       return <RoadPiece player={targets.player} angle={edgePlace(id).angle} />;
     case 'robber':
       return (
-        <g transform="translate(-42 3)">
+        <g transform={at(ROBBER_SHIFT)}>
+          <RobberShadow />
           <RobberPiece />
         </g>
       );
@@ -48,10 +56,30 @@ const HarborMarker = ({ id }: { id: number }) => {
   );
 };
 
-const PLUS = 'M-8 0H8M0-8V8';
+/** A thin ring around a spot, bright between two dark edges. */
+const Ring = ({ className, r, y = 0 }: { className: string; r: number; y?: number }) => (
+  <g className={className}>
+    <circle className="target-edge" cy={y} r={r} />
+    <circle className="target-ring" cy={y} r={r} />
+  </g>
+);
 
-/** The mark that says "you can place here": bright, with a dark edge, so it shows on any terrain. */
-const Marker = ({ targets, id, pips }: { targets: BoardTargets; id: number; pips?: number }) => {
+/**
+ * The mark that says "you can place here": small and bright, with a dark edge, so it shows on any
+ * terrain. What can be clicked is much larger than what is drawn.
+ */
+const Marker = ({
+  targets,
+  id,
+  pips,
+  shift,
+}: {
+  targets: BoardTargets;
+  id: number;
+  pips?: number;
+  /** How far along its edge a road's mark moves, to stay clear of a city. */
+  shift: number;
+}) => {
   const { kind, ghost } = targets;
   if (ghost === 'none')
     return kind === 'hex' ? (
@@ -70,34 +98,48 @@ const Marker = ({ targets, id, pips }: { targets: BoardTargets; id: number; pips
     return (
       <g transform={`rotate(${edgePlace(id).angle})`}>
         <rect className="target-hit" x="-44" y="-26" width="88" height="52" />
-        <rect className="target-glow" x="-44" y="-25" width="88" height="50" rx="25" />
-        <rect className="target-mark" x="-32" y="-13" width="64" height="26" rx="13" />
-        <path className="target-plus" d={PLUS} />
+        <g transform={`translate(${shift} 0)`}>
+          <rect className="target-glow" x="-23" y="-12" width="46" height="24" rx="12" />
+          <rect className="target-mark" x="-18" y="-5" width="36" height="10" rx="5" />
+        </g>
+        <g className="target-chosen">
+          <rect className="target-edge" x="-25.5" y="-12.5" width="51" height="29" rx="8" />
+          <rect className="target-ring" x="-25.5" y="-12.5" width="51" height="29" rx="8" />
+        </g>
       </g>
     );
   if (ghost === 'city')
     return (
       <>
         <circle className="target-hit" r="48" />
-        <circle className="target-glow target-halo" r="57" />
-        <circle className="target-edge" r="44" />
-        <circle className="target-mark target-ring" r="44" />
+        <circle className="target-glow target-halo" r="38" />
+        <Ring className="target-around" r={31} />
+        <Ring className="target-chosen" r={37} y={-4} />
       </>
     );
   return (
     <>
       <circle className="target-hit" r="40" />
-      <circle className="target-glow" r="36" />
-      <circle className="target-mark" r="22" />
-      {pips === undefined ? (
-        <path className="target-plus" d={PLUS} />
-      ) : (
+      <circle className="target-glow" r={pips === undefined ? 23 : 28} />
+      <circle className="target-mark" r={pips === undefined ? 12.5 : 18} />
+      {pips !== undefined && (
         <text className="target-pips" y="8">
           {pips}
         </text>
       )}
+      <Ring className="target-chosen" r={30} y={-3} />
     </>
   );
+};
+
+/** A city is wide enough to touch the mark on an edge beside it. */
+const shiftFromCity = (buildings: readonly (Building | null)[], id: number): number => {
+  const city = EDGES[id]!.vertices.find((vertex) => buildings[vertex]?.kind === 'city');
+  if (city === undefined) return 0;
+  const [spot, middle] = [vertexPoint(city), edgePlace(id)];
+  const turn = (middle.angle * Math.PI) / 180;
+  const along = (spot.x - middle.x) * Math.cos(turn) + (spot.y - middle.y) * Math.sin(turn);
+  return along > 0 ? -11 : 11;
 };
 
 interface TargetsProps {
@@ -155,6 +197,7 @@ export const Targets = ({
     event.stopPropagation();
   };
 
+  const chosen = selected !== null || picked.length > 0;
   const groupLabel = editing
     ? { hex: 'Tiles', edge: 'Harbor spots', vertex: 'Corners' }[kind]
     : `Legal spots for a ${ghost}`;
@@ -162,7 +205,7 @@ export const Targets = ({
   return (
     <g
       ref={group}
-      className={editing ? 'targets-editing' : undefined}
+      className={editing ? 'targets-editing' : chosen ? 'targets-decided' : undefined}
       role="group"
       aria-label={groupLabel}
     >
@@ -183,7 +226,12 @@ export const Targets = ({
             onKeyDown={(event) => onKeyDown(event, id)}
             onClick={() => onSelect?.(id)}
           >
-            <Marker targets={targets} id={id} pips={pips} />
+            <Marker
+              targets={targets}
+              id={id}
+              pips={pips}
+              shift={kind === 'edge' ? shiftFromCity(buildings, id) : 0}
+            />
             <g className="target-ghost">
               <Ghost targets={targets} id={id} />
             </g>

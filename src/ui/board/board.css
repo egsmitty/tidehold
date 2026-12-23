@@ -66,6 +66,14 @@
   }
 }
 
+/* Darkens the water, but not the island, when something else matters more. */
+.sea-shade {
+  position: absolute;
+  inset: 0;
+  background: var(--sea-abyss);
+  opacity: 0;
+}
+
 /* Lettering */
 .chip-number,
 .harbor-rate,
@@ -98,10 +106,17 @@
   stroke-dasharray: 9 8;
 }
 
+/* Numbers and their dots stay readable when the whole board is small. */
+@container (max-width: 800px) {
+  .chip-spot {
+    transform: translate(0, 22px) scale(1.18);
+  }
+}
+
 /* Small previews: trade some scenery for larger lettering. */
 @container (max-width: 520px) {
-  .chip {
-    transform: scale(1.32);
+  .chip-spot {
+    transform: translate(0, 22px) scale(1.32);
   }
 
   .harbor-rate {
@@ -117,6 +132,15 @@
   stroke-linejoin: round;
   pointer-events: none;
   animation: glow calc(460ms * var(--tempo, 1)) ease-in-out 3 alternate;
+}
+
+/* The hexes a chosen settlement would earn from. */
+.hex-paying {
+  fill: rgb(255 224 138 / 0.16);
+  stroke: var(--focus);
+  stroke-width: 6;
+  stroke-linejoin: round;
+  pointer-events: none;
 }
 
 .chip-lit {
@@ -267,6 +291,23 @@
   transition: transform calc(700ms * var(--tempo, 1)) cubic-bezier(0.45, 0.05, 0.4, 1);
 }
 
+/* The robber stands on the number it blocks. Pointing at it shows what is underneath. */
+.robber.is-idle {
+  pointer-events: auto;
+}
+
+.robber-body {
+  transition: opacity var(--speed-fast);
+}
+
+.robber.is-leaving .robber-body {
+  opacity: 0.35;
+}
+
+.robber.is-idle:hover .robber-body {
+  opacity: 0.2;
+}
+
 .landing-robber {
   --wait: calc(410ms * var(--tempo, 1));
 }
@@ -322,16 +363,6 @@
   }
 }
 
-.piece-cheer {
-  animation: piece-cheer calc(460ms * var(--tempo, 1)) ease-out 4 alternate;
-}
-
-@keyframes piece-cheer {
-  to {
-    transform: translateY(-30px) scale(1.12);
-  }
-}
-
 /* Legal spots */
 .target {
   cursor: pointer;
@@ -342,129 +373,126 @@
   fill: transparent;
 }
 
+/* Pegs and bars: small, but the brightest things on the board, with a dark edge. */
 .target-mark {
   fill: #ffd62e;
   stroke: #170e08;
   stroke-width: 9;
   paint-order: stroke;
-  transition: fill var(--speed-fast);
+  transition: transform var(--speed-fast);
 }
 
-.target-plus {
-  fill: none;
-  stroke: #170e08;
-  stroke-linecap: round;
-  stroke-width: 6;
-  pointer-events: none;
-}
-
-/* A few beats to catch the eye, then it stays lit: a board that never rests is tiring. */
+/* One beat to catch the eye, then still. */
 .target-glow {
   fill: #fff6c2;
-  opacity: 0.6;
+  opacity: 0;
   pointer-events: none;
-  animation: target-glow 620ms ease-in-out 6 alternate;
+  animation: target-glow 600ms ease-out;
+}
+
+.target .target-halo {
+  fill: none;
+  stroke: #fff6c2;
+  stroke-width: 12;
 }
 
 @keyframes target-glow {
-  from {
-    opacity: 0.15;
+  0% {
+    opacity: 0;
+    transform: scale(0.6);
   }
-  to {
+  40% {
     opacity: 0.95;
+    transform: scale(1.25);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(1.4);
   }
 }
 
-.target-edge {
+.target-edge,
+.target-ring {
   fill: none;
   stroke: #170e08;
-  stroke-linejoin: round;
-  stroke-width: 19;
-}
-
-.target-hex {
-  fill: rgb(255 214 46 / 0.2);
-  stroke: #ffd62e;
   stroke-linejoin: round;
   stroke-width: 9;
 }
 
 .target-ring {
+  stroke: #ffd62e;
+  stroke-width: 4.5;
+}
+
+path.target-edge {
+  stroke-width: 12;
+}
+
+/* The whole hex takes clicks, but only its edge is drawn. */
+.target-hex {
   fill: transparent;
   stroke: #ffd62e;
-  stroke-width: 10;
+  stroke-linejoin: round;
+  stroke-width: 6.5;
+  transition: fill var(--speed-fast);
+}
+
+.target-ghost,
+.target-chosen {
+  opacity: 0;
+  pointer-events: none;
 }
 
 .target-ghost {
-  opacity: 0;
-  pointer-events: none;
   transition: opacity var(--speed-fast);
 }
 
 .target:hover .target-ghost,
 .target:focus-visible .target-ghost {
-  opacity: 0.8;
+  opacity: 0.85;
 }
 
-.target:hover .target-mark:not(.target-hex, .target-ring) {
-  fill: #fff3a6;
+.target:is(:hover, :focus-visible) circle.target-mark:not(.target-mooring) {
+  transform: scale(1.6);
 }
 
 .target:hover .target-hex {
-  fill: rgb(255 214 46 / 0.42);
+  stroke-width: 11;
 }
 
 .target:focus-visible .target-mark {
   stroke: var(--text-strong);
-  stroke-width: 14;
+}
+
+.target:focus-visible .target-around .target-ring {
+  stroke: var(--text-strong);
 }
 
 .target:focus-visible .target-hex {
-  fill: rgb(255 224 138 / 0.42);
+  stroke-width: 12;
 }
 
-/* A bright halo sets a chosen piece apart from those already built. */
-.target-selected .target-glow {
-  fill: #ffd62e;
-  stroke: #170e08;
-  stroke-width: 4;
-  opacity: 1;
-  transform: scale(1.7);
-}
-
-.target-selected rect.target-glow {
-  transform: scale(1.32, 1.45);
-}
-
-/* Around a settlement that can grow, never over it. */
-.target .target-halo {
-  fill: none;
-  stroke: #fff6c2;
-  stroke-width: 14;
-  transform: none;
-}
-
-.target-selected .target-ring {
-  stroke-width: 16;
-}
-
-.target.target-selected .target-ghost {
+/* A chosen spot shows the piece itself, in a thin ring that sets it apart from those built. */
+.target-selected :is(.target-ghost, .target-chosen) {
   opacity: 1;
 }
 
-/* The light around a chosen spot pulses, not the piece: a moving one is hard to click again. */
-.target-selected :is(.target-glow, .target-hex) {
-  animation: chosen-pulse 760ms ease-in-out infinite alternate;
+.target.target-selected
+  :is(.target-mark:not(.target-hex, .target-mooring), .target-pips, .target-around) {
+  opacity: 0;
+}
+
+/* Once a hex is chosen, the others step back. */
+.targets-decided .target:not(.target-selected) .target-hex {
+  fill: rgb(10 7 4 / 0.25);
+}
+
+.target-selected path.target-edge {
+  stroke-width: 21;
 }
 
 .target-selected .target-hex {
-  fill: rgb(255 224 138 / 0.42);
-}
-
-@keyframes chosen-pulse {
-  to {
-    opacity: 0.5;
-  }
+  stroke-width: 14;
 }
 
 /* The board editor: every tile is a target, so marks stay quiet until pointed at. */

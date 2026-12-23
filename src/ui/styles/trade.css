@@ -1,8 +1,10 @@
 /* The trading table: a plank laid over the near half of the sea, with two felt mats on it. */
 .trade-window {
   --give: #6e2f1d;
+  --give-edge: #d2603a;
   --give-light: #ffb08a;
   --get: #1d5140;
+  --get-edge: #3fa57d;
   --get-light: #9fe0bd;
 
   position: relative;
@@ -13,8 +15,8 @@
   gap: 10px;
   align-self: end;
   justify-self: center;
-  width: calc(100% - 20px);
-  max-width: 900px;
+  /* Both mats: a pile for each slot, and what stands around them. */
+  width: clamp(380px, var(--slots) * 108px + 98px, 100% - 20px);
   max-height: calc(100% - 20px);
   padding: 10px 14px 14px;
   border: 2px solid #120b07;
@@ -46,7 +48,7 @@
 }
 
 /* The tray's glow would wash over the lower edge of the table. */
-.game:has(.trade-window) .tray::after {
+.game:has(.trade-window, .discard-bar) .tray::after {
   animation: none;
   opacity: 0;
 }
@@ -63,16 +65,29 @@
   white-space: nowrap;
 }
 
-.trade-head q {
+.trade-window > q {
+  margin-top: -6px;
   color: var(--text-body);
 }
 
 .trade-close {
+  flex: none;
+  width: 44px;
   min-height: 44px;
+  padding: 0;
   margin-left: auto;
 }
 
+.trade-close svg {
+  width: 20px;
+  stroke: currentcolor;
+  stroke-linecap: round;
+  stroke-width: 2.6;
+}
+
 .trade-ways .choice-bar span {
+  padding-inline: 10px;
+  white-space: nowrap;
   display: grid;
   height: 44px;
   padding-block: 0;
@@ -91,16 +106,16 @@
 .mats {
   position: relative;
   display: grid;
-  flex: none;
-  grid-template-columns: 1fr 1fr;
-  gap: 14px;
+  flex: 1 0 auto;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px;
 }
 
 .mats-swap {
   position: absolute;
   top: 50%;
   left: 50%;
-  width: 44px;
+  width: 36px;
   fill: var(--wood-900);
   transform: translate(-50%, -50%);
 }
@@ -112,23 +127,28 @@
 }
 
 .mat {
-  min-width: 0;
-  padding: 6px var(--space-3) 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 6px 10px 10px;
   border: 1px solid #120b07;
+  border-top-width: 4px;
   border-radius: var(--radius-md);
+  background: var(--wood-900);
   box-shadow:
     inset 0 3px 10px rgb(0 0 0 / 0.55),
     0 1px 0 rgb(255 226 176 / 0.25);
 }
 
+/* Clear of the disc between the mats. */
 .mat-iGive {
-  background: var(--give);
+  padding-right: 18px;
+  border-top-color: var(--give-edge);
 }
 
-/* Clear of the disc between the mats. */
 .mat-iGet {
-  padding-left: 32px;
-  background: var(--get);
+  padding-left: 18px;
+  border-top-color: var(--get-edge);
 }
 
 .mat h3 {
@@ -155,19 +175,21 @@
 
 .piles {
   display: flex;
-  gap: 4px;
+  flex: 1;
   align-items: center;
-  height: 98px;
+  justify-content: center;
+  min-height: 96px;
 }
 
 .mat-empty {
   max-width: 230px;
+  text-align: center;
   color: var(--text-strong);
 }
 
 .pile {
   display: flex;
-  flex: 0 1 84px;
+  flex: 0 1 54px;
   flex-direction: column;
   gap: 3px;
   align-items: center;
@@ -204,27 +226,27 @@ button.pile:hover .pile-cards {
 
 .pile-cards {
   position: relative;
-  width: calc(50px + (var(--drawn) - 1) * 5px);
-  height: 70px;
+  width: calc(43px + (var(--drawn) - 1) * 2px);
+  height: 72px;
   transition: transform 90ms var(--ease-out);
 }
 
 .pile-card {
   position: absolute;
-  left: calc(var(--place) * 5px);
+  left: calc(var(--place) * 2px);
 }
 
 .pile-card .resource-card {
-  width: 50px;
-  height: 70px;
+  width: 43px;
+  height: 72px;
 }
 
 .pile-count {
   position: absolute;
-  right: -8px;
+  right: -4px;
   bottom: -4px;
-  min-width: 28px;
-  padding: 1px 6px;
+  min-width: 26px;
+  padding: 0 4px;
   border: 2px solid var(--wood-100);
   border-radius: 14px;
   background: var(--wood-900);
@@ -244,9 +266,57 @@ button.pile:hover .pile-cards {
   color: var(--text-warn);
 }
 
+/*
+ * While you lay out a trade, the note and the button stand below what you give. What you get
+ * needs the whole height beside them, for everything that can be asked for.
+ */
+.trade-table {
+  position: relative;
+  display: grid;
+  grid-template: auto 1fr / repeat(2, minmax(0, 1fr));
+  gap: 6px;
+  min-height: 346px;
+}
+
+.trade-table .mats {
+  display: contents;
+}
+
+.trade-table .mat-iGet {
+  grid-area: 1 / 2 / 3 / 3;
+}
+
+.trade-table .mats-swap {
+  top: 74px;
+}
+
+.trade-table .trade-foot {
+  flex-flow: row wrap;
+  align-content: space-between;
+  padding: 2px 6px 0;
+}
+
+.trade-table .trade-note {
+  flex: 1 0 100%;
+}
+
+.trade-table .trade-foot > :is(.button, .tip-anchor) {
+  flex: 1;
+}
+
+.trade-table .trade-foot .button {
+  width: 100%;
+  padding-inline: var(--space-2);
+  font-size: var(--size-md);
+}
+
 /* Low mats: the title and the cards share one line. */
+.mats.is-low {
+  flex: none;
+}
+
 .mats.is-low .mat {
-  display: flex;
+  flex-direction: row;
   gap: var(--space-4);
   align-items: center;
 }
@@ -257,10 +327,12 @@ button.pile:hover .pile-cards {
 
 .mats.is-low .piles {
   gap: var(--space-3);
-  height: 48px;
+  justify-content: flex-start;
+  min-height: 48px;
 }
 
 .mats.is-low .mat-empty {
+  text-align: left;
   line-height: 1.2;
 }
 
@@ -274,7 +346,7 @@ button.pile:hover .pile-cards {
 }
 
 .mats.is-low .pile-cards {
-  width: calc(36px + (var(--drawn) - 1) * 5px);
+  width: calc(36px + (var(--drawn) - 1) * 2px);
   height: 46px;
 }
 
@@ -288,13 +360,6 @@ button.pile:hover .pile-cards {
 }
 
 /* What can be laid on the mats */
-.trade-choices {
-  display: grid;
-  flex: none;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 14px;
-}
-
 .choices > p {
   margin-bottom: 4px;
   color: var(--text-strong);
@@ -304,7 +369,7 @@ button.pile:hover .pile-cards {
 .choices-row {
   position: relative;
   display: flex;
-  gap: 6px;
+  gap: 5px;
 }
 
 .choices-row > * {
@@ -330,11 +395,11 @@ button.pile:hover .pile-cards {
   align-items: center;
   justify-content: space-between;
   width: 100%;
-  height: 64px;
+  height: 62px;
   padding: 5px 2px 4px;
   border: 1px solid var(--line-strong);
   border-radius: var(--radius-md);
-  background: var(--wood-800);
+  background: var(--wood-600);
   box-shadow: 0 3px 0 #120b07;
   color: var(--text-strong);
   cursor: pointer;
@@ -343,8 +408,14 @@ button.pile:hover .pile-cards {
   line-height: 1.1;
 }
 
+.goal {
+  height: 50px;
+  padding: 3px 0;
+  font-size: 0.75rem;
+}
+
 .goal svg {
-  height: 34px;
+  height: 26px;
 }
 
 :is(.card-choice, .goal):hover:not([aria-disabled]) {
@@ -358,15 +429,7 @@ button.pile:hover .pile-cards {
 }
 
 .has-rate {
-  display: grid;
-  grid-template: 1fr auto / auto auto;
-  gap: 2px 4px;
-  place-content: center;
-  place-items: center;
-}
-
-.has-rate > :last-child {
-  grid-column: 1 / -1;
+  height: 80px;
 }
 
 .rate {
@@ -375,7 +438,6 @@ button.pile:hover .pile-cards {
 
 .card-choice.can-pay {
   border: 2px solid var(--accent);
-  background: var(--wood-900);
 }
 
 .card-choice[aria-disabled] {
@@ -390,8 +452,31 @@ button.pile:hover .pile-cards {
 }
 
 .original {
-  align-self: center;
   color: var(--text-strong);
+}
+
+/* The buttons stay in reach when a window is too high for the sea and has to scroll. */
+.trade-window > .trade-foot {
+  position: sticky;
+  z-index: 1;
+  bottom: -14px;
+  padding: 4px 0 14px;
+  margin: -4px 0 -14px;
+  background: var(--wood-600) var(--grain);
+}
+
+/* A narrow window has the note above its buttons. */
+.trade-window.is-narrow .trade-foot {
+  flex-wrap: wrap;
+  justify-content: flex-end;
+}
+
+.trade-window.is-narrow .trade-note {
+  flex: 1 0 100%;
+}
+
+.trade-window.is-narrow .answer-buttons {
+  flex: 1;
 }
 
 /* Foot */
@@ -452,6 +537,7 @@ button.pile:hover .pile-cards {
 /* Answers: one place at the table for each opponent */
 .answers {
   display: grid;
+  flex: 1 0 auto;
   grid-auto-columns: minmax(0, 1fr);
   grid-auto-flow: column;
   gap: 10px;
@@ -462,7 +548,8 @@ button.pile:hover .pile-cards {
   flex-direction: column;
   gap: 5px;
   min-height: 116px;
-  padding: 8px 10px 10px;
+  min-width: 0;
+  padding: 8px;
   border: 1px solid var(--line-strong);
   border-radius: var(--radius-md);
   background: var(--wood-800);
@@ -522,7 +609,7 @@ button.pile:hover .pile-cards {
   }
 }
 
-.answer > .tip-anchor {
+.answer > :last-child:is(.tip-anchor, .button) {
   margin-top: auto;
 }
 
@@ -570,60 +657,39 @@ button.pile:hover .pile-cards {
   background: var(--get);
 }
 
-/* Hand cards in the tray that can be laid on the table */
-.slots > .tip-anchor:has(> .slot-pick) {
-  flex: none;
-}
-
-.slot-pick {
-  height: 100%;
-  border: 0;
-  background: rgb(255 226 176 / 0.2);
-  color: inherit;
-  cursor: pointer;
-}
-
-.slot-pick:not([aria-disabled]) {
-  box-shadow: inset 0 0 0 2px var(--accent);
-}
-
-.slot-pick:hover:not([aria-disabled]) {
-  background: rgb(255 226 176 / 0.36);
-}
-
-.slot-pick:hover:not([aria-disabled]) .fan {
-  transform: translateY(-4px);
-}
-
-@media (width < 1000px) {
-  .slots > .tip-anchor:has(> .slot-pick) {
-    flex: 1;
-  }
-}
-
 /* Little height: smaller cards, so that more of the board stays in view. */
 @media (height < 800px) or (width < 1000px) {
   .trade-window {
-    gap: 8px;
+    gap: 6px;
     padding: 6px 12px 10px;
   }
 
-  .mat {
-    padding-block: 3px 5px;
+  .trade-window > .trade-foot {
+    bottom: -10px;
+    padding-bottom: 10px;
+    margin-bottom: -10px;
+  }
+
+  .trade-head {
+    min-height: 38px;
   }
 
   .mats:not(.is-low) .piles {
-    height: 78px;
+    min-height: 92px;
   }
 
-  .mats:not(.is-low) .pile-cards {
-    width: calc(40px + (var(--drawn) - 1) * 5px);
-    height: 52px;
+  .mats.is-low .mat {
+    padding-block: 2px 4px;
   }
 
-  .mats:not(.is-low) .pile-card .resource-card {
-    width: 40px;
-    height: 52px;
+  .answer {
+    gap: 4px;
+    padding: 6px 8px 8px;
+  }
+
+  .mat {
+    gap: 4px;
+    padding-block: 2px 7px;
   }
 
   .mat-empty {
@@ -634,14 +700,26 @@ button.pile:hover .pile-cards {
     margin-bottom: 2px;
   }
 
-  .card-choice,
-  .goal {
-    height: 56px;
+  .card-choice {
+    height: 54px;
     padding-block: 3px;
   }
 
+  .has-rate {
+    height: 78px;
+  }
+
+  .trade-table {
+    min-height: 338px;
+  }
+
+  .goal {
+    height: 44px;
+    padding-block: 2px;
+  }
+
   .goal svg {
-    height: 30px;
+    height: 23px;
   }
 
   .card-choice .resource-card {

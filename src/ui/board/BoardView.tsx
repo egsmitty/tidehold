@@ -1,4 +1,5 @@
 import { useEffect, useId, useState } from 'react';
+import { VERTICES } from '../../engine/geometry.ts';
 import './board.css';
 import { Island } from './Island.tsx';
 import { MissingNumber, NumberChip } from './NumberChip.tsx';
@@ -43,6 +44,19 @@ export const BoardView = ({
     .flatMap((building, vertex) => (building ? [{ ...building, vertex }] : []))
     .sort((a, b) => vertexPoint(a.vertex).y - vertexPoint(b.vertex).y);
 
+  const editing = targets?.ghost === 'none';
+  /** What a settlement on the chosen spot would earn from. */
+  const paying =
+    targets?.ghost === 'settlement' && picked.length > 0
+      ? VERTICES[picked[0]!]!.hexes.filter((hex) => board.hexes[hex]!.number !== null)
+      : NONE;
+
+  /** The winner's buildings celebrate one after another, from left to right. */
+  const cheerOrder = houses
+    .filter(({ player }) => player === cheering)
+    .map(({ vertex }) => vertex)
+    .sort((a, b) => vertexPoint(a).x - vertexPoint(b).x);
+
   const spots = targets && (
     <Targets
       board={board}
@@ -62,6 +76,7 @@ export const BoardView = ({
       aria-label="Island board"
     >
       <Sea id={id} />
+      <div className="sea-shade" />
       <svg className="board-art board-land" viewBox={VIEW_BOX}>
         <Island board={board} id={id} />
       </svg>
@@ -80,7 +95,11 @@ export const BoardView = ({
           (lit, hex) =>
             lit && <path key={hex} className="hex-lit" d={LIT_HEX} transform={at(hexPoint(hex))} />,
         )}
-        {targets?.kind === 'hex' && spots}
+        {/* In the editor a tile is lit under its number. */}
+        {editing && targets.kind === 'hex' && spots}
+        {paying.map((hex) => (
+          <path key={hex} className="hex-paying" d={LIT_HEX} transform={at(hexPoint(hex))} />
+        ))}
         {board.hexes.map(
           ({ terrain, number }, hex) =>
             terrain !== 'desert' && (
@@ -93,6 +112,7 @@ export const BoardView = ({
               </g>
             ),
         )}
+        {!editing && targets?.kind === 'hex' && spots}
         {roads.map(
           (player, edge) =>
             player !== null && (
@@ -105,6 +125,8 @@ export const BoardView = ({
               />
             ),
         )}
+        {/* Under the buildings, so that no mark for a road ever hides one. */}
+        {targets?.kind === 'edge' && spots}
         {houses.map(({ vertex, player, kind }) => (
           <House
             key={`${vertex}-${kind}`}
@@ -112,15 +134,22 @@ export const BoardView = ({
             player={player}
             kind={kind}
             fresh={opened}
-            cheer={player === cheering}
+            cheer={player === cheering ? cheerOrder.indexOf(vertex) : null}
             label={houseLabel(board, { player, kind }, vertex)}
           />
         ))}
         {litRoad.map((edge, i) => (
           <LitRoad key={edge} edge={edge} order={i} />
         ))}
-        {robber !== null && <Robber hex={robber} label={`Robber, ${hexLabel(board, robber)}`} />}
-        {targets?.kind !== 'hex' && spots}
+        {robber !== null && (
+          <Robber
+            hex={robber}
+            label={`Robber, ${hexLabel(board, robber)}`}
+            idle={!targets || targets.kind === 'hex'}
+            leaving={targets?.ghost === 'robber'}
+          />
+        )}
+        {targets?.kind === 'vertex' && spots}
       </svg>
     </div>
   );

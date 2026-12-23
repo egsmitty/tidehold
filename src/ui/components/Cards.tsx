@@ -22,13 +22,24 @@ export const CardCounts = ({ cards, size = 20 }: { cards: ResourceCounts; size?:
   </span>
 );
 
+interface CostIconsProps {
+  cost: ResourceCounts;
+  size?: number;
+  /** Marks which of the cards this hand already has. */
+  hand?: ResourceCounts;
+}
+
 /** One card per piece, the way costs are printed on a reference card. */
-export const CostIcons = ({ cost, size = 18 }: { cost: ResourceCounts; size?: number }) => (
+export const CostIcons = ({ cost, size = 18, hand }: CostIconsProps) => (
   <span className="cost">
     <span className="sr-only">Costs {cardsText(cost)}</span>
     {RESOURCES.flatMap((resource) =>
       Array.from({ length: cost[resource] }, (_, i) => (
-        <span key={`${resource}${i}`} aria-hidden="true">
+        <span
+          key={`${resource}${i}`}
+          className={hand && (i < hand[resource] ? 'cost-held' : 'cost-missing')}
+          aria-hidden="true"
+        >
           <ResourceIcon resource={resource} size={size} />
         </span>
       )),

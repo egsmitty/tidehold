@@ -9,7 +9,7 @@ import { cardsText, nameOf } from '../../text/describe.ts';
 import { changesText, respond, type MyTerms } from '../terms.ts';
 import type { PanelProps } from '../types.ts';
 import { GetChoices, Goals, RateChoices } from './Choices.tsx';
-import type { Way } from './draft.ts';
+import { pilesPerSide, type Way } from './draft.ts';
 import { Mats } from './Mats.tsx';
 import { Outcome } from './Outcome.tsx';
 import { TradeWindow } from './TradeWindow.tsx';
@@ -30,6 +30,7 @@ const summary = ({ iGive, iGet }: MyTerms): string =>
 const Foot = ({
   desk,
   hand,
+  changes,
   reason,
   submitLabel,
   onSubmit,
@@ -37,6 +38,8 @@ const Foot = ({
 }: {
   desk: TradeDesk;
   hand: TradeDesk['draft']['iGive'];
+  /** How a counter differs from the offer it answers. */
+  changes?: string;
   reason: string | null;
   submitLabel: string;
   onSubmit: () => void;
@@ -48,7 +51,11 @@ const Foot = ({
         <p>{reason}</p>
       ) : (
         <>
-          {desk.draft.way !== 'supply' && <p>{summary(desk.draft)}</p>}
+          {changes ? (
+            <p className="changes">{changes}</p>
+          ) : (
+            desk.draft.way !== 'supply' && <p>{summary(desk.draft)}</p>
+          )}
           {desk.draft.way !== 'request' && <Outcome hand={hand} terms={desk.draft} />}
         </>
       )}
@@ -134,43 +141,44 @@ export const Compose = ({
         />
       }
     >
-      <Mats
-        terms={draft}
-        emptyGive={
-          way === 'request'
-            ? 'They name the price.'
-            : way === 'supply'
-              ? 'Click a rate, or a card in your hand.'
-              : HAND_HINT
-        }
-        emptyGet="Click a card below to ask for it."
-        onTakeBack={desk.takeBack}
-      />
-      <div className="trade-choices">
-        {way === 'supply' ? (
-          <RateChoices desk={desk} hand={hand} />
-        ) : (
-          <Goals desk={desk} hand={hand} />
-        )}
-        <GetChoices desk={desk} supply={view.supply} />
+      <div className="trade-table">
+        <Mats
+          terms={draft}
+          emptyGive={
+            way === 'request'
+              ? 'They name the price.'
+              : way === 'supply'
+                ? 'Click a rate, or a card in your hand.'
+                : HAND_HINT
+          }
+          emptyGet="Click a card below to ask for it."
+          onTakeBack={desk.takeBack}
+          underGive={way === 'supply' && <RateChoices desk={desk} hand={hand} />}
+          underGet={
+            <>
+              <GetChoices desk={desk} supply={view.supply} />
+              {way !== 'supply' && <Goals desk={desk} hand={hand} />}
+            </>
+          }
+        />
+        <Foot
+          desk={desk}
+          hand={hand}
+          reason={action ? controller.whyNot(action) : hint}
+          submitLabel={submitLabel}
+          onSubmit={() => act(action!)}
+        >
+          {market && (
+            <button
+              type="button"
+              className="button button-big"
+              onClick={() => act({ player: HUMAN, type: 'passMarket' })}
+            >
+              Make no offer
+            </button>
+          )}
+        </Foot>
       </div>
-      <Foot
-        desk={desk}
-        hand={hand}
-        reason={action ? controller.whyNot(action) : hint}
-        submitLabel={submitLabel}
-        onSubmit={() => act(action!)}
-      >
-        {market && (
-          <button
-            type="button"
-            className="button button-big"
-            onClick={() => act({ player: HUMAN, type: 'passMarket' })}
-          >
-            Make no offer
-          </button>
-        )}
-      </Foot>
     </TradeWindow>
   );
 };
@@ -189,30 +197,27 @@ export const Counter = ({
   const changes = changesText(original, draft);
   const action = respond({ kind: 'counter', terms: { give: draft.iGet, want: draft.iGive } });
   const hint = changes ? null : 'Change the cards to make your own terms.';
+  // Two places more than the offer needs, so that adding a card does not move the buttons.
+  const slots = Math.max(
+    Math.min(RESOURCES.length, pilesPerSide(original) + 2),
+    pilesPerSide(draft),
+  );
   return (
-    <TradeWindow title={`Counter ${nameOf(offerer)}`}>
+    <TradeWindow title={`Counter ${nameOf(offerer)}`} slots={slots}>
+      <p className="original">
+        {nameOf(offerer)} offered {cardsText(original.iGet)} for {cardsText(original.iGive)}.
+      </p>
       <Mats
         terms={draft}
         emptyGive={HAND_HINT}
         emptyGet="Click a card below to ask for it."
         onTakeBack={desk.takeBack}
       />
-      <div className="trade-choices">
-        <div className="original">
-          <p>
-            {nameOf(offerer)} offered {cardsText(original.iGet)} for {cardsText(original.iGive)}.
-          </p>
-          {changes && (
-            <p className="changes">
-              <b>Your changes:</b> {changes}
-            </p>
-          )}
-        </div>
-        <GetChoices desk={desk} supply={snapshot.view.supply} />
-      </div>
+      <GetChoices desk={desk} supply={snapshot.view.supply} />
       <Foot
         desk={desk}
         hand={hand}
+        changes={changes}
         reason={hint ?? controller.whyNot(action)}
         submitLabel="Send counter"
         onSubmit={() => act(action)}

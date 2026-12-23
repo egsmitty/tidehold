@@ -1,22 +1,15 @@
 import { useRef, useState } from 'react';
-import { countCards, emptyCounts } from '../../engine/index.ts';
-import {
-  RESOURCES,
-  type Action,
-  type PlayerId,
-  type Resource,
-  type ResourceCounts,
-} from '../../engine/types.ts';
+import { RESOURCES, type Action, type PlayerId, type Resource } from '../../engine/types.ts';
 import { RESOURCE_NAMES } from '../../shared/strings.ts';
 import { CardBack, Emblem } from '../art/index.ts';
 import { ActionButton } from '../components/ActionButton.tsx';
 import { ResourceCard } from '../components/Cards.tsx';
 import { Panel } from '../components/Panel.tsx';
 import { HUMAN } from '../game/controller.ts';
-import { cardsText, nameOf } from '../text/describe.ts';
+import { nameOf } from '../text/describe.ts';
 import type { PanelProps } from './types.ts';
 
-/** Two ways to choose cards share this: a row of places to fill, and how many are still empty. */
+/** A row of places to fill, and how many are still empty. */
 const ChosenCards = ({
   cards,
   places,
@@ -66,75 +59,6 @@ const usePileFocus = () => {
   const focusPile = (resource: Resource) =>
     piles.current?.querySelector<HTMLElement>(`[data-pile="${resource}"] button`)?.focus();
   return { piles, focusPile };
-};
-
-export const DiscardPanel = ({
-  snapshot,
-  controller,
-  act,
-  owed,
-}: PanelProps & { owed: number }) => {
-  const { hand } = snapshot.view.own;
-  const [cards, setCards] = useState<ResourceCounts>(emptyCounts);
-  const { piles, focusPile } = usePileFocus();
-  const chosen = RESOURCES.flatMap((r) => Array<Resource>(cards[r]).fill(r));
-  const kept = Object.fromEntries(RESOURCES.map((r) => [r, hand[r] - cards[r]])) as ResourceCounts;
-  const discard: Action = { player: HUMAN, type: 'discard', cards };
-  const move = (resource: Resource, change: 1 | -1) =>
-    setCards({ ...cards, [resource]: cards[resource] + change });
-
-  return (
-    <Panel title={`Discard ${owed} ${owed === 1 ? 'card' : 'cards'}`}>
-      <p>A 7 was rolled and you hold {countCards(hand)}. Click the cards to give up.</p>
-      <div className="pick-and-place">
-        <div ref={piles} className="big-cards">
-          {RESOURCES.filter((r) => hand[r] > 0).map((resource) => (
-            <div key={resource} data-pile={resource}>
-              <ActionButton
-                className={kept[resource] === 0 ? 'big-card is-used' : 'big-card'}
-                label={`More ${RESOURCE_NAMES[resource]} to discard, ${kept[resource]} kept`}
-                reason={
-                  chosen.length === owed
-                    ? 'You have chosen enough. Click a chosen card to take it back.'
-                    : kept[resource] === 0
-                      ? `You are giving up all your ${RESOURCE_NAMES[resource]}.`
-                      : null
-                }
-                onClick={() => move(resource, 1)}
-              >
-                <ResourceCard resource={resource} size={48} />
-                <span>
-                  <b>{kept[resource]}</b> {RESOURCE_NAMES[resource]}
-                </span>
-              </ActionButton>
-            </div>
-          ))}
-        </div>
-        <ChosenCards
-          cards={chosen}
-          places={owed}
-          labelOf={(resource) => `Keep 1 ${RESOURCE_NAMES[resource]} after all`}
-          onTakeBack={(index) => {
-            const resource = chosen[index]!;
-            move(resource, -1);
-            focusPile(resource);
-          }}
-        />
-      </div>
-      <p className="sr-only" aria-live="polite">
-        You keep {cardsText(kept)}.
-      </p>
-      <div className="choice-foot">
-        <ActionButton
-          className="button button-primary button-big button-wide"
-          reason={controller.whyNot(discard)}
-          onClick={() => act(discard)}
-        >
-          Discard
-        </ActionButton>
-      </div>
-    </Panel>
-  );
 };
 
 /** More card backs than this would not fit, and the number is written beside them anyway. */

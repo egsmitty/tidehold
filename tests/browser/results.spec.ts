@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { expect, test, type Page } from '@playwright/test';
-import { finishedGame } from './finished.ts';
+import { almostWon, finishedGame } from './finished.ts';
 import { rollForFirst, watchForErrors } from './player.ts';
 import { savedPositions } from './positions.ts';
 import { openWith, resume, SAVE_KEY, savedMoves } from './saves.ts';
@@ -19,6 +19,16 @@ const openLastResult = async (page: Page) => {
   await openWith(page, finishedGame());
   await button(page, 'See the last result').click();
   await expect(won(page)).toBeVisible();
+};
+
+/** Makes the winning move by keyboard and mouse, and says how many points it takes. */
+const winWith = async (page: Page, save: string, kind: 'settlement' | 'city', spot: number) => {
+  await openWith(page, save);
+  await resume(page);
+  await page.keyboard.press(kind === 'city' ? '3' : '2');
+  await page.locator(`[data-target="${spot}"]`).click();
+  await button(page, /^Confirm/).click();
+  return { points: String(JSON.parse(save).config.targetPoints) };
 };
 
 test('a finished game offers its result, not a way to resume it', async ({ page }) => {
@@ -179,6 +189,7 @@ test('a bug report holds the whole game, also when the clipboard is blocked', as
   await openWith(page, savedPositions().richTurn);
   await resume(page);
   await button(page, 'Menu').click();
+  await page.getByRole('tab', { name: 'This game' }).click();
   await button(page, /^Copy bug report/).click();
   await expect(page.locator('.menu-message')).toContainText('Bug report copied');
   const copied = await page.evaluate(() => navigator.clipboard.readText());
@@ -215,7 +226,7 @@ test('the menu says when another tab has taken over the save', async ({ page, co
   await openWith(page, savedPositions().richTurn);
   await resume(page);
   await button(page, 'Menu').click();
-  await expect(page.getByText('Your game is saved after every move.')).toBeVisible();
+  await expect(button(page, /^Quit to home/)).toContainText('You can resume it later');
   await button(page, 'Back to the game').click();
 
   const other = await context.newPage();
@@ -227,5 +238,40 @@ test('the menu says when another tab has taken over the save', async ({ page, co
   await expect(page.getByRole('dialog', { name: 'Menu' })).toContainText(
     'A game was opened in another tab, so this one is no longer saved.',
   );
-  await expect(button(page, /^Leave this game/)).toContainText('This game will be lost');
+  await expect(button(page, /^Quit to home/)).toContainText('This game will be lost');
+});
+
+for (const motion of ['no-preference', 'reduce'] as const)
+  test(`winning puts up a plank, then the results (motion: ${motion})`, async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: motion });
+    const { save, kind, spot } = almostWon();
+    const { points } = await winWith(page, save, kind, spot);
+    const plank = page.locator('.win-plank');
+    await expect(plank).toContainText('You won');
+    await expect(won(page)).toHaveCount(0);
+    await expect(plank.locator('.win-plank-score b')).toHaveText(points);
+    await expect(won(page)).toBeFocused({ timeout: 4000 });
+    await expect(plank).toHaveCount(0);
+  });
+
+test('any key skips the plank, and a finished game opens without one', async ({ page }) => {
+  const { save, kind, spot } = almostWon();
+  await winWith(page, save, kind, spot);
+  await expect(page.locator('.win-plank')).toBeVisible();
+  await page.keyboard.press('Enter');
+  await expect(won(page)).toBeFocused({ timeout: 500 });
+  await page.reload();
+  await button(page, 'See the last result').click();
+  await expect(won(page)).toBeVisible();
+  await expect(page.locator('.win-plank')).toHaveCount(0);
+});
+
+test('a lost game has no confetti, but remembers a good moment', async ({ page }) => {
+  await openWith(
+    page,
+    finishedGame('classic', (winner) => winner !== 0),
+  );
+  await button(page, 'See the last result').click();
+  await expect(page.locator('.victory-head')).toContainText(/Your best moment: .+\./);
+  await expect(page.locator('.confetti')).toHaveCount(0);
 });

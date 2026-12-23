@@ -10,17 +10,22 @@ type Pair = readonly [number, number];
 export const DicePair = ({
   dice,
   hidden = false,
+  seven = false,
   anchor,
 }: {
   dice: Pair;
   /** Keeps the room, for dice that are still on their way. */
   hidden?: boolean;
+  /** Draws a 7 in red, for a roll that wakes the robber. */
+  seven?: boolean;
   anchor?: string;
 }) => (
   <div className="dice-pair" data-anchor={anchor} data-hidden={hidden}>
     <Die value={dice[0]} />
     <Die value={dice[1]} />
-    <b aria-label={`Total ${dice[0] + dice[1]}`}>{dice[0] + dice[1]}</b>
+    <b data-seven={seven && dice[0] + dice[1] === 7} aria-label={`Total ${dice[0] + dice[1]}`}>
+      {dice[0] + dice[1]}
+    </b>
   </div>
 );
 
@@ -67,11 +72,14 @@ export const ThrownDice = ({
   target,
   pace,
   still,
+  seven = false,
 }: {
   toss: Toss;
   target: string;
   pace: number;
   still: boolean;
+  /** Turns a total of 7 red, for a roll that wakes the robber. */
+  seven?: boolean;
 }) => {
   const group = useRef<HTMLDivElement>(null);
   // A throw keeps the speed it set off with, because the stage has already set its timers.
@@ -113,7 +121,10 @@ export const ThrownDice = ({
       <div ref={group} className="dice-pair">
         <ThrownDie value={dice[0]} index={0} mine={player === HUMAN} />
         <ThrownDie value={dice[1]} index={1} mine={player === HUMAN} />
-        <b className="throw-total">{dice[0] + dice[1]}</b>
+        <b className="throw-total">
+          {dice[0] + dice[1]}
+          {seven && dice[0] + dice[1] === 7 && <span className="throw-seven">7</span>}
+        </b>
       </div>
     </div>
   );
