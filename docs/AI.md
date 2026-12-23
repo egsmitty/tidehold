@@ -81,7 +81,7 @@ stops after about 1.2 seconds on a slow computer.
 | ----------------------------------- | -------- | ------------- | ------------ |
 | Medium against three Random         | 100.0%   | 99.6 to 100.0 | at least 95% |
 | Medium against three WeightedRandom | 99.8%    | 99.3 to 99.9  | at least 85% |
-| Hard against three Medium           | 56.1%    | 53.0 to 59.1  | at least 35% |
+| Hard against three Medium           | 38.7%    | 35.7 to 41.8  | at least 35% |
 | Easy against three Medium           | 10.9%    | 9.1 to 13.0   | at most 20%  |
 
 **Both opponents are softened**, so that a person can compete. Medium was softened after the targets
