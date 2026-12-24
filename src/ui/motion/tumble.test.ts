@@ -24,11 +24,9 @@ describe('dice thrown by hand', () => {
       const at = { x: ((i * 97) % 700) - 350, y: ((i * 53) % 440) - 220 };
       const velocity = { x: Math.cos(angle) * speed, y: Math.sin(angle) * speed };
       const { frames } = throwAt(at, velocity, (i % 10) / 10);
-      for (const path of frames)
-        for (const { x, y } of path) {
-          expect(Math.abs(x)).toBeLessThanOrEqual(reach.x + 0.01);
-          expect(Math.abs(y)).toBeLessThanOrEqual(reach.y + 0.01);
-        }
+      const all = frames.flat();
+      expect(Math.max(...all.map(({ x }) => Math.abs(x)))).toBeLessThanOrEqual(reach.x + 0.01);
+      expect(Math.max(...all.map(({ y }) => Math.abs(y)))).toBeLessThanOrEqual(reach.y + 0.01);
       const [a, b] = frames.map((path) => path.at(-1)!) as unknown as [Point, Point];
       expect(Math.hypot(a.x - b.x, a.y - b.y)).toBeGreaterThan(die * 1.05);
     }
