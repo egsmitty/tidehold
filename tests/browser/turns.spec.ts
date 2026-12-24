@@ -95,6 +95,9 @@ test('the roll-off can be skipped, and comes back after a reload until it is ove
   await page.getByRole('button', { name: 'Skip' }).click();
   await expect(dialog(page).getByRole('heading')).toHaveText('You go first');
   await page.getByRole('button', { name: 'Start placing' }).click();
+  // The deck is shuffled and the game declared open. A click moves on.
+  await page.locator('.game-start').click();
+  await expect(page.locator('.game-start')).toHaveCount(0);
   await expect(page.locator('.banner-mine')).toBeVisible();
   await page.reload();
   await resume(page);
@@ -184,3 +187,20 @@ test('the player whose turn it is stands out among the players, me included', as
   await expect(panels.first()).toContainText('Your turn');
   await expect(page.locator('.player-panel.is-active')).toHaveCount(1);
 });
+
+for (const [width, height] of [
+  [1280, 600],
+  [1024, 640],
+  [800, 572],
+] as const)
+  test(`the roll-off fits a window of ${width} by ${height}`, async ({ page }) => {
+    await page.setViewportSize({ width, height });
+    await page.goto('/');
+    await page.getByRole('button', { name: 'Start game' }).click();
+    await expect(page.getByRole('button', { name: 'Roll for first' })).toBeInViewport({ ratio: 1 });
+    await page.getByRole('button', { name: 'Skip' }).click();
+    const start = page.getByRole('button', { name: 'Start placing' });
+    await expect(start).toBeInViewport({ ratio: 1 });
+    await page.getByRole('button', { name: 'Start placing' }).click();
+    await expect(page.locator('.game-start')).toBeVisible();
+  });
