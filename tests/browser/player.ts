@@ -159,7 +159,9 @@ export const playUntil = async (page: Page, done: () => Promise<boolean>): Promi
       if (acted) continue;
       if (tradedOnTurn !== turns) {
         tradedOnTurn = turns;
-        await page.locator('.action-trade:not([aria-disabled])').click();
+        // A house rule can close trading once something was built.
+        const trade = page.locator('.action-trade:not([aria-disabled])');
+        if (await trade.isVisible()) await trade.click();
       } else await usable(page, 'End turn').click();
     } else {
       await page.waitForTimeout(25); // The opponents are playing.

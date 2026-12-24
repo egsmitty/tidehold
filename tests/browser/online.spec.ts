@@ -190,6 +190,7 @@ test('a wrong code is explained, and the host can remove a player', async ({ bro
   await expect(guest.page.getByText('The host removed you from the room.')).toBeVisible();
   await guest.page.getByRole('button', { name: 'Back' }).click();
   await join(guest, code);
+  await expect(host.page.locator('.room-seats')).toContainText('Kim');
   await host.page.getByRole('button', { name: 'Start game' }).click();
   await rollOff([host.page, guest.page]);
   await expect(guest.page.locator('.tray')).toBeVisible();
