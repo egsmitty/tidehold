@@ -9,7 +9,7 @@ import { HUMAN, type GameSnapshot } from '../game/controller.ts';
 import { Count, Tally } from '../motion/Tally.tsx';
 import { nameOf } from '../text/describe.ts';
 
-interface OpponentsProps {
+interface PlayersProps {
   snapshot: GameSnapshot;
   /** The view as it should look at this moment of an animation. */
   view: PlayerView;
@@ -35,7 +35,7 @@ const Fan = ({ count, of }: { count: number; of: 'resource' | 'devCard' }) => (
 const plural = (count: number, one: string, many = `${one}s`) =>
   `${count} ${count === 1 ? one : many}`;
 
-/** What an opponent holds, in short words. The full names appear on hover and on focus. */
+/** What a player holds, in short words. The full names appear on hover and on focus. */
 const Holdings = ({
   id,
   player,
@@ -105,38 +105,45 @@ const Holdings = ({
   );
 };
 
-/** What everyone at the table can see about each opponent. */
-export const Opponents = memo(({ snapshot, view, turnOf, turnMoving, tempo }: OpponentsProps) => {
+/** Everyone at the table, you first, with what the others can see too. Whose turn it is stands out. */
+export const Players = memo(({ snapshot, view, turnOf, turnMoving, tempo }: PlayersProps) => {
   const { opponents } = snapshot;
-  // The table's seating, starting from the player on your left.
+  // The table's seating: after you comes the player on your left.
   return (
-    <section className="opponents" aria-label="Opponents">
+    <section className="players" aria-label="Players">
+      <h2 className="players-title">Players</h2>
       {view.players.map((player, id) => {
         const info = opponents[id];
-        if (id === HUMAN || !info) return null;
+        const you = id === HUMAN;
         const active = turnOf === id;
+        // Your own points include the cards that only you know of.
+        const points = you ? view.own.totalPoints : player.visiblePoints;
         return (
           <article
             key={id}
-            className={active ? 'opponent is-active' : 'opponent'}
+            className={`player-panel${you ? ' is-you' : ''}${active ? ' is-active' : ''}`}
             data-anchor={`player-${id}`}
           >
             <header>
               <Emblem player={id} size={44} />
-              <div className="opponent-name">
-                <h2>{nameOf(id)}</h2>
-                <p title={PERSONALITIES[info.personality].blurb}>
-                  {LEVEL_NAMES[info.level]}, {PERSONALITIES[info.personality].name.toLowerCase()}
-                </p>
+              <div className="player-name">
+                <h3>{nameOf(id)}</h3>
+                {info ? (
+                  <p title={PERSONALITIES[info.personality].blurb}>
+                    {LEVEL_NAMES[info.level]}, {PERSONALITIES[info.personality].name.toLowerCase()}
+                  </p>
+                ) : (
+                  <p>First to {view.config.targetPoints} wins</p>
+                )}
               </div>
               <p className="points">
-                <Tally value={player.visiblePoints} tempo={tempo} />
-                <span>{player.visiblePoints === 1 ? 'point' : 'points'}</span>
+                <Tally value={points} tempo={tempo} />
+                <span>{points === 1 ? 'point' : 'points'}</span>
               </p>
             </header>
             <Holdings id={id} player={player} view={view} />
             <p className="turn-flag" data-anchor={`turn-${id}`} data-on={active && !turnMoving}>
-              {active && 'Playing now'}
+              {active && (you ? 'Your turn' : 'Playing now')}
             </p>
           </article>
         );
@@ -162,4 +169,4 @@ export const Opponents = memo(({ snapshot, view, turnOf, turnMoving, tempo }: Op
     </section>
   );
 });
-Opponents.displayName = 'Opponents';
+Players.displayName = 'Players';

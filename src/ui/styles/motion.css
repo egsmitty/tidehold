@@ -524,8 +524,7 @@
   animation: flash calc(700ms * var(--tempo, 1)) ease-out;
 }
 
-.points,
-.standing-points {
+.points {
   isolation: isolate;
 }
 

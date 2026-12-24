@@ -23,7 +23,7 @@ import { nameOf } from '../text/describe.ts';
 import { AwayNews } from './AwayNews.tsx';
 import { PlayedCards, RoadBuilderSign } from './BoardSigns.tsx';
 import { CardView, whenPlayable } from './CardView.tsx';
-import { Opponents } from './Opponents.tsx';
+import { Players } from './Players.tsx';
 import { PromptLine } from './PromptLine.tsx';
 import type { MenuTab } from './Sheets.tsx';
 import { MenuButton, Notices } from './SideMenu.tsx';
@@ -275,7 +275,7 @@ export const Game = ({
       data-seven={scene.seven}
       data-won={victory !== null && victory.act !== 'coming'}
     >
-      <Opponents
+      <Players
         snapshot={snapshot}
         view={shownView}
         turnOf={turnOf}
@@ -418,8 +418,6 @@ export const Game = ({
         won={victory?.winner === HUMAN}
         view={shownView}
         turnOf={turnOf}
-        turnMoving={turnMoving}
-        tempo={tempo}
         reasons={reasons}
         tool={tool}
         onRoll={roll}

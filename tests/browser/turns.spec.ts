@@ -42,7 +42,7 @@ test('rolling for first throws everyone’s dice together and gives nothing away
       return [
         /(You go|Maren goes|Tobias goes|Ines goes) first/.test(text),
         /won the roll-off|Playing now|Your turn|Tobias plays|is choosing/.test(text),
-        document.querySelector('.opponent.is-active, .tray.is-mine, .is-winner') !== null,
+        document.querySelector('.player-panel.is-active, .tray.is-mine, .is-winner') !== null,
         document.querySelector('[data-target]') !== null,
       ];
     });
@@ -62,7 +62,7 @@ test('rolling for first throws everyone’s dice together and gives nothing away
   await expect(page.getByRole('button', { name: 'Start placing' })).toBeFocused();
   await page.keyboard.press('Enter');
   await expect(dialog(page)).toHaveCount(0);
-  await expect(page.locator('.opponent.is-active')).toContainText('Tobias');
+  await expect(page.locator('.player-panel.is-active')).toContainText('Tobias');
   expect(errors).toEqual([]);
 });
 
@@ -116,7 +116,7 @@ test('nothing on the table changes until the dice can be read', async ({ page })
   await resume(page);
   const table = () =>
     page.evaluate(() =>
-      ['.opponents', '.hand', '.standing', '#log', '.side'].map(
+      ['.players', '.hand', '#log', '.side'].map(
         (part) => document.querySelector(part)!.textContent,
       ),
     );
@@ -172,4 +172,15 @@ test('with reduced motion the roll lies there large, and nothing moves', async (
   expect(await page.evaluate(() => document.getAnimations().length)).toBe(0);
   await expect(page.locator('.throws')).toHaveCount(0);
   await expect(page.locator('.dice .dice-pair')).toBeVisible();
+});
+
+test('the player whose turn it is stands out among the players, me included', async ({ page }) => {
+  await openWith(page, savedPositions().roll, 'instant');
+  await resume(page);
+  const panels = page.locator('.player-panel');
+  await expect(panels).toHaveCount(4);
+  await expect(panels.first()).toContainText('You');
+  await expect(panels.first()).toHaveClass(/is-active/);
+  await expect(panels.first()).toContainText('Your turn');
+  await expect(page.locator('.player-panel.is-active')).toHaveCount(1);
 });

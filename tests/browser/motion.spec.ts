@@ -17,7 +17,7 @@ const record = (page: Page) =>
       frames.push({
         at: performance.now(),
         cards: number('.hand .pile-label'),
-        theirs: [...document.querySelectorAll('.opponent')].map((opponent) =>
+        theirs: [...document.querySelectorAll('.player-panel:not(.is-you)')].map((opponent) =>
           Number(opponent.querySelector('.holdings .count')?.textContent),
         ),
         log: document.querySelector('#log')?.textContent ?? '',

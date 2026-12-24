@@ -199,19 +199,19 @@ test('the menu holds everything, by mouse and by keyboard', async ({ page }) => 
 });
 
 for (const { width, height } of SIZES)
-  test(`the opponents fit, and the keyboard reads them out in full, at ${width}x${height}`, async ({
+  test(`the players fit, and the keyboard reads them out in full, at ${width}x${height}`, async ({
     page,
   }) => {
     await page.setViewportSize({ width, height });
     await openWith(page, savedPositions().roll);
     await resume(page);
-    const column = page.locator('.opponents');
+    const column = page.locator('.players');
     const spare = await column.evaluate((e) => [
       e.scrollHeight - e.clientHeight,
       e.scrollWidth - e.clientWidth,
     ]);
     expect(Math.max(...spare)).toBeLessThanOrEqual(0);
-    const cutOff = await column.locator('.opponent').evaluateAll(
+    const cutOff = await column.locator('.player-panel').evaluateAll(
       (panels) =>
         panels.filter((panel) => {
           const edge = panel.getBoundingClientRect().right;

@@ -28,7 +28,7 @@ test('a reloaded game resumes where it stopped', async ({ page }) => {
 
   const summary = async () => ({
     hand: await page.getByRole('region', { name: /^Your hand/ }).innerText(),
-    opponents: await page.getByRole('region', { name: 'Opponents' }).innerText(),
+    players: await page.getByRole('region', { name: 'Players' }).innerText(),
     log: await page.getByRole('log').innerText(),
   });
   const before = await summary();

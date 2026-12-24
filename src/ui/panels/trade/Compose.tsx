@@ -141,44 +141,43 @@ export const Compose = ({
         />
       }
     >
-      <div className="trade-table">
-        <Mats
-          terms={draft}
-          emptyGive={
-            way === 'request'
-              ? 'They name the price.'
-              : way === 'supply'
-                ? 'Click a rate, or a card in your hand.'
-                : HAND_HINT
-          }
-          emptyGet="Click a card below to ask for it."
-          onTakeBack={desk.takeBack}
-          underGive={way === 'supply' && <RateChoices desk={desk} hand={hand} />}
-          underGet={
-            <>
-              <GetChoices desk={desk} supply={view.supply} />
-              {way !== 'supply' && <Goals desk={desk} hand={hand} />}
-            </>
-          }
-        />
-        <Foot
-          desk={desk}
-          hand={hand}
-          reason={action ? controller.whyNot(action) : hint}
-          submitLabel={submitLabel}
-          onSubmit={() => act(action!)}
-        >
-          {market && (
-            <button
-              type="button"
-              className="button button-big"
-              onClick={() => act({ player: HUMAN, type: 'passMarket' })}
-            >
-              Make no offer
-            </button>
-          )}
-        </Foot>
+      <Mats
+        terms={draft}
+        emptyGive={
+          way === 'request'
+            ? 'They name the price.'
+            : way === 'supply'
+              ? 'Click a rate, or a card in your hand.'
+              : HAND_HINT
+        }
+        emptyGet="Click a card below to ask for it."
+        onTakeBack={desk.takeBack}
+      />
+      <div className="under-mats">
+        {way === 'supply' ? (
+          <RateChoices desk={desk} hand={hand} />
+        ) : (
+          <Goals desk={desk} hand={hand} />
+        )}
+        <GetChoices desk={desk} supply={view.supply} />
       </div>
+      <Foot
+        desk={desk}
+        hand={hand}
+        reason={action ? controller.whyNot(action) : hint}
+        submitLabel={submitLabel}
+        onSubmit={() => act(action!)}
+      >
+        {market && (
+          <button
+            type="button"
+            className="button button-big"
+            onClick={() => act({ player: HUMAN, type: 'passMarket' })}
+          >
+            Make no offer
+          </button>
+        )}
+      </Foot>
     </TradeWindow>
   );
 };

@@ -51,7 +51,7 @@ test('after Roll the focus is in the tray, and not on End turn', async ({ page }
   await tray(page, 'Roll dice').focus();
   await page.keyboard.press('Enter');
   await expect(page.locator('.throws')).toBeVisible();
-  await expect(page.locator('.standing')).toBeFocused({ timeout: 1000 });
+  await expect(page.locator('.hand')).toBeFocused({ timeout: 1000 });
 });
 
 test('holding Enter chooses a spot without confirming it', async ({ page }) => {
@@ -78,7 +78,7 @@ for (const speed of ['instant', 'medium'])
 
 test('a drawn point is not counted before the card has been seen', async ({ page }) => {
   await load(page, 'buyPoint', 'slow');
-  const points = page.locator('.standing-points');
+  const points = page.locator('.player-panel.is-you .points b');
   const before = await points.textContent();
   await page.keyboard.press('4');
   await expect(page.locator('.flying-devCard')).toHaveCount(1);

@@ -1,22 +1,28 @@
-/* The table: opponents, the sea, the log, and your tray along the near edge. */
+/* The table: the players, the sea, the log, and your tray along the near edge. */
 .game {
   display: grid;
   grid-template:
-    'opponents sea side' minmax(0, 1fr)
+    'players sea side' minmax(0, 1fr)
     'tray tray tray' auto / 268px minmax(0, 1fr) 316px;
   height: 100%;
 }
 
-.opponents {
+.players {
   display: flex;
-  grid-area: opponents;
+  grid-area: players;
   flex-direction: column;
   gap: var(--space-3);
   overflow-y: auto;
   padding: var(--space-3);
 }
 
-.opponent {
+.players-title {
+  margin-bottom: -4px;
+  font-size: var(--size-lg);
+  line-height: 1.2;
+}
+
+.player-panel {
   position: relative;
   padding: 10px var(--space-3);
   border: 1px solid var(--line);
@@ -25,39 +31,44 @@
 }
 
 /* Lies on top and fades, so that the turn passes from one place to the next. */
-.opponent::after {
+.player-panel::after {
   position: absolute;
-  inset: -1px;
-  border: 2px solid var(--accent);
+  inset: -2px;
+  border: 4px solid var(--accent);
   border-radius: inherit;
-  background: rgb(230 174 66 / 0.08);
+  background: rgb(230 174 66 / 0.1);
+  box-shadow: 0 0 14px 2px rgb(230 174 66 / 0.55);
   content: '';
   opacity: 0;
   pointer-events: none;
   transition: opacity calc(320ms * var(--tempo, 1));
 }
 
-.opponent.is-active::after {
+.player-panel.is-active::after {
   opacity: 1;
 }
 
-.opponent header {
+.player-panel.is-you {
+  background: linear-gradient(90deg, #6e2015, #3d1610);
+}
+
+.player-panel header {
   display: grid;
   grid-template-columns: auto 1fr auto;
   gap: var(--space-2);
   align-items: center;
 }
 
-.opponent-name {
+.player-name {
   min-width: 0;
 }
 
-.opponent-name h2 {
+.player-name h3 {
   font-size: var(--size-lg);
   line-height: 1.2;
 }
 
-.opponent-name p {
+.player-name p {
   color: var(--text-muted);
   font-size: var(--size-xs);
   line-height: 1.25;
@@ -179,8 +190,8 @@
 .turn-flag {
   position: absolute;
   z-index: 1;
-  top: -9px;
-  right: 10px;
+  top: -11px;
+  right: 56px;
   padding: 0 7px;
   border-radius: var(--radius-sm);
   background: var(--accent);
@@ -255,7 +266,7 @@
 }
 
 /* Where height is short, each count goes beside its picture instead of below it. */
-@media (height < 800px), (width < 1000px) {
+@media (height < 1080px), (width < 1000px) {
   .supply {
     padding: 7px 9px 11px;
   }
@@ -365,7 +376,7 @@
   gap: 14px;
   align-items: center;
   justify-content: center;
-  min-height: 60px;
+  min-height: 120px;
   border: 3px solid var(--outline);
   border-radius: 10px;
   background: linear-gradient(var(--wood-400), var(--wood-500));
@@ -374,7 +385,7 @@
     0 5px 0 var(--outline);
   color: var(--text-strong);
   cursor: pointer;
-  font-size: var(--size-xl);
+  font-size: 2.1rem;
   font-weight: var(--weight-bold);
 }
 
@@ -388,7 +399,7 @@
 }
 
 .menu-button svg {
-  width: 28px;
+  width: 40px;
   fill: none;
   stroke: currentcolor;
   stroke-linecap: round;

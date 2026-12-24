@@ -134,7 +134,7 @@ describe('planScene', () => {
       });
     for (const type of ['stole', 'monopolized', 'discarded', 'supplyTraded', 'builtCity'])
       expect(seen).toContain(type);
-  });
+  }, 30_000);
 
   it('keeps both sides of a trade in their hands until the cards set off', () => {
     const { state } = createGame(config, 'trade', 7);

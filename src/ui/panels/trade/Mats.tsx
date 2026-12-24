@@ -53,11 +53,9 @@ interface MatProps {
   onTakeBack?: (side: Side, resource: Resource) => void;
   /** The hand that has to pay, to mark the piles it is too small for. */
   payer?: ResourceCounts;
-  /** What can be laid on this mat. */
-  children?: ReactNode;
 }
 
-const Mat = ({ side, cards, empty, onTakeBack, payer, children }: MatProps) => (
+const Mat = ({ side, cards, empty, onTakeBack, payer }: MatProps) => (
   <section className={`mat mat-${side}`} aria-label={`${SIDE_NAMES[side]}: ${cardsText(cards)}`}>
     <h3>
       <SideArrow side={side} />
@@ -98,7 +96,6 @@ const Mat = ({ side, cards, empty, onTakeBack, payer, children }: MatProps) => (
         );
       })}
     </div>
-    {children}
   </section>
 );
 
@@ -108,31 +105,15 @@ interface MatsProps {
   emptyGet?: ReactNode;
   onTakeBack?: MatProps['onTakeBack'];
   payer?: ResourceCounts;
-  /** What stands below the cards on either side. */
-  underGive?: ReactNode;
-  underGet?: ReactNode;
   /** Leaves more room for the answers below. */
   low?: boolean;
 }
 
 /** Both halves of the table. What you give is always on the left, what you get on the right. */
-export const Mats = ({
-  terms,
-  emptyGive,
-  emptyGet,
-  onTakeBack,
-  payer,
-  underGive,
-  underGet,
-  low,
-}: MatsProps) => (
+export const Mats = ({ terms, emptyGive, emptyGet, onTakeBack, payer, low }: MatsProps) => (
   <div className={low ? 'mats is-low' : 'mats'}>
-    <Mat side="iGive" cards={terms.iGive} empty={emptyGive} {...{ onTakeBack, payer }}>
-      {underGive}
-    </Mat>
-    <Mat side="iGet" cards={terms.iGet} empty={emptyGet} {...{ onTakeBack }}>
-      {underGet}
-    </Mat>
+    <Mat side="iGive" cards={terms.iGive} empty={emptyGive} {...{ onTakeBack, payer }} />
+    <Mat side="iGet" cards={terms.iGet} empty={emptyGet} {...{ onTakeBack }} />
     <svg className="mats-swap" viewBox="0 0 40 40" aria-hidden="true">
       <circle cx="20" cy="20" r="18" />
       <path d="M9 16h15v-5l8 7.5H9ZM31 24H16v5l-8-7.5h23Z" />

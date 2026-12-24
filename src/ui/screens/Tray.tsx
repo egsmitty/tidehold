@@ -8,15 +8,14 @@ import {
   type PlayerView,
 } from '../../engine/types.ts';
 import { DEV_CARD_EFFECTS, DEV_CARD_NAMES, RESOURCE_NAMES } from '../../shared/strings.ts';
-import { AwardIcon, CardBack, DevCardIcon, Die, Emblem, PieceIcon } from '../art/index.ts';
+import { CardBack, DevCardIcon, Die, PieceIcon } from '../art/index.ts';
 import { ActionButton } from '../components/ActionButton.tsx';
 import { CostIcons, ResourceCard } from '../components/Cards.tsx';
 import { missingCards, type Buildable } from '../game/availability.ts';
 import { HUMAN, type GameSnapshot } from '../game/controller.ts';
 import type { Reasons } from '../game/reasons.ts';
-import { Count, Tally } from '../motion/Tally.tsx';
+import { Count } from '../motion/Tally.tsx';
 import type { HandPick } from '../panels/trade/useTradeDesk.ts';
-import { nameOf } from '../text/describe.ts';
 import { whenPlayable } from './CardView.tsx';
 
 export type Tool = 'road' | 'settlement' | 'city' | 'trade' | 'harvest' | 'monopoly';
@@ -42,9 +41,6 @@ interface TrayProps {
   turnOf: PlayerId | null;
   /** You have won: the tray stays lit, though it is nobody's turn. */
   won?: boolean;
-  /** The turn marker is on its way to whoever is active. */
-  turnMoving: boolean;
-  tempo: number;
   reasons: Reasons;
   tool: Tool | null;
   onRoll: () => void;
@@ -69,7 +65,13 @@ const Hand = ({ view, pick }: Pick<TrayProps, 'view' | 'pick'>) => {
   const risky = total > HAND_LIMIT;
   const tipId = useId();
   return (
-    <section className="hand" aria-label={`Your hand, ${plural(total, 'card')}`}>
+    <section
+      className="hand"
+      aria-label={`Your hand, ${plural(total, 'card')}`}
+      // Where the focus goes when its button is gone: pressing Enter here does nothing.
+      tabIndex={-1}
+      data-home
+    >
       <div className="tip-anchor">
         <p
           className={risky ? 'pile-label is-risky' : 'pile-label'}
@@ -179,57 +181,6 @@ const DevCards = ({ view, reasons, onInspect }: TrayProps) => {
   );
 };
 
-const Standing = ({
-  view,
-  turnOf,
-  turnMoving,
-  tempo,
-}: Pick<TrayProps, 'view' | 'turnOf' | 'turnMoving' | 'tempo'>) => {
-  const me = view.players[HUMAN]!;
-  const active = turnOf === HUMAN;
-  return (
-    <section
-      className="standing"
-      aria-label="Your standing"
-      data-anchor={`player-${HUMAN}`}
-      // Where the focus goes when its button is gone: pressing Enter here does nothing.
-      tabIndex={-1}
-      data-home
-    >
-      <Emblem player={HUMAN} size={52} />
-      <p className="standing-points">
-        <Tally value={view.own.totalPoints} tempo={tempo} />
-        <span>of {view.config.targetPoints} points</span>
-      </p>
-      <p className="standing-line">
-        <span title="Longest road length">
-          <PieceIcon kind="road" player={HUMAN} size={28} />
-          <span className="sr-only">Longest road length</span> <b>{me.roadLength}</b>
-          {view.longestRoad === HUMAN && (
-            <>
-              <AwardIcon award="longestRoad" size={24} />
-              <span className="sr-only">You hold Longest Road</span>
-            </>
-          )}
-        </span>
-        <span title="Knights played">
-          <DevCardIcon card="knight" size={26} />
-          <span className="sr-only">Knights played</span> <b>{me.playedDevCards.knight}</b>
-          {view.largestArmy === HUMAN && (
-            <>
-              <AwardIcon award="largestArmy" size={24} />
-              <span className="sr-only">You hold Largest Army</span>
-            </>
-          )}
-        </span>
-      </p>
-      <p className="turn-plate" data-anchor={`turn-${HUMAN}`} data-on={active && !turnMoving}>
-        {active ? 'Your turn' : turnOf !== null && `${nameOf(turnOf)} plays`}
-      </p>
-    </section>
-  );
-};
-
 /** What a thing costs, and which of those cards are still missing. */
 const Price = ({ kind, view, left }: { kind: Buildable; view: PlayerView; left: number }) => {
   const { hand } = view.own;
@@ -275,12 +226,6 @@ export const Tray = (props: TrayProps) => {
 
   return (
     <footer className={turnOf === HUMAN || props.won ? 'tray is-mine' : 'tray'}>
-      <Standing
-        view={props.view}
-        turnOf={turnOf}
-        turnMoving={props.turnMoving}
-        tempo={props.tempo}
-      />
       <Hand view={props.view} pick={props.pick} />
       <DevCards {...props} />
       <section className="actions" aria-label="Actions">
