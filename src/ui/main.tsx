@@ -16,6 +16,7 @@ import './styles/game-start.css';
 import './styles/cuts.css';
 import './styles/emotes.css';
 import './styles/online.css';
+import './styles/splash.css';
 import { GAME_TITLE } from '../shared/strings.ts';
 import { App } from './App.tsx';
 import { ErrorBoundary } from './ErrorBoundary.tsx';

@@ -16,6 +16,16 @@ export default defineConfig({
     // Without this a missing button would only show up as the whole game timing out.
     actionTimeout: 10_000,
     screenshot: 'only-on-failure',
+    // Without the opening animation, which has a test of its own.
+    storageState: {
+      cookies: [],
+      origins: [
+        {
+          origin: `http://localhost:${PORT}`,
+          localStorage: [{ name: 'tidehold.splash', value: 'off' }],
+        },
+      ],
+    },
   },
   webServer: {
     command: `npx vite --config tests/browser/vite.config.ts --port ${PORT} --strictPort`,

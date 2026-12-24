@@ -4,6 +4,9 @@ import { createSound } from './index.ts';
 import { Tape } from './tape.ts';
 import type { SoundName } from './index.ts';
 
+// Drawing every effect is heavy work, slower still while the other checks run beside it.
+vi.setConfig({ testTimeout: 30_000 });
+
 /** Stands in for every audio node: any method call returns another node, and starts are counted. */
 let started = 0;
 let contexts = 0;

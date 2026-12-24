@@ -95,6 +95,24 @@ const ResumeCard = ({
   );
 };
 
+const LINK_ICONS = {
+  online:
+    'M8 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8Zm8.5 0a3.4 3.4 0 1 0 0-6.8 3.4 3.4 0 0 0 0 6.8ZM1 20c0-4.4 3-7 7-7s7 2.600 7 7v1H1Zm15.800 1H23v-1c0-3.800-2.500-6.400-6.400-6.400-.8 0-1.500.1-2.100.3 1.500 1.500 2.300 3.500 2.300 6.100Z',
+  learn:
+    'M12 3 .8 8.600 12 14.200 20.400 10v6.600h2.200V8.900ZM5 12.900v4.200c1.700 1.900 4.100 2.900 7 2.900s5.300-1 7-2.900v-4.200l-7 3.500Z',
+  rules:
+    'M11 5.600C8.800 4.200 5.600 3.600 2 3.700v14.800c3.600-.1 6.800.5 9 1.900Zm2 0c2.200-1.400 5.400-2 9-1.900v14.800c-3.600-.1-6.800.5-9 1.900Z',
+  settings:
+    'M10.200 1.500h3.600l.6 2.900 1.900.8 2.500-1.600 2.500 2.500-1.600 2.500.8 1.900 2.900.6v3.600l-2.900.6-.8 1.900 1.600 2.500-2.500 2.500-2.500-1.600-1.900.8-.6 2.900h-3.600l-.6-2.900-1.900-.8-2.500 1.600-2.500-2.500 1.600-2.500-.8-1.900-2.900-.6v-3.600l2.900-.6.8-1.900-1.600-2.500 2.500-2.500 2.500 1.600 1.900-.8ZM12 8.200a3.800 3.800 0 1 0 0 7.600 3.800 3.800 0 0 0 0-7.600Z',
+  replay: 'M10 2h4v8h4.500L12 16.500 5.500 10H10ZM2.500 14.500h3V19h13v-4.500h3V22h-19Z',
+} as const;
+
+const LinkIcon = ({ name }: { name: keyof typeof LINK_ICONS }) => (
+  <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+    <path d={LINK_ICONS[name]} fill="currentColor" fillRule="evenodd" />
+  </svg>
+);
+
 export const NewGame = ({
   saved,
   previous,
@@ -214,19 +232,30 @@ export const NewGame = ({
         )}
 
         <nav className="start-links" aria-label="More">
-          <button type="button" className="block is-large" onClick={onOnline}>
-            Play online
+          <button type="button" className="block way-online" onClick={onOnline}>
+            <LinkIcon name="online" />
+            <span>
+              Play online
+              <small>Friends, by room code</small>
+            </span>
           </button>
-          <button type="button" className="block is-large" onClick={() => replaceWith(onLearn)}>
-            Learn to play
+          <button type="button" className="block way-learn" onClick={() => replaceWith(onLearn)}>
+            <LinkIcon name="learn" />
+            <span>
+              Learn to play
+              <small>A guided first game</small>
+            </span>
           </button>
           <button type="button" className="block" onClick={onRules}>
+            <LinkIcon name="rules" />
             How to play
           </button>
           <button type="button" className="block" onClick={onSettings}>
+            <LinkIcon name="settings" />
             Settings
           </button>
           <button type="button" className="block" onClick={() => file.current!.click()}>
+            <LinkIcon name="replay" />
             Import a replay
           </button>
           <input

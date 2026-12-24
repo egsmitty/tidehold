@@ -8,9 +8,9 @@
   margin: 14px 14px 0 0;
 }
 
-/* On a small screen the trade window needs the whole width. */
+/* On a small screen the panel would cover the trade window and the button for discarding. */
 @media (width < 1000px) {
-  .game:has(.trade-window) .emotes {
+  .game:has(.trade-window, .discard-bar) .emotes {
     display: none;
   }
 }

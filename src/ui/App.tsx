@@ -13,6 +13,7 @@ import { useOnline, useRoomState } from './online/useOnline.ts';
 import { seatComputers } from '../shared/seating.ts';
 import { Game } from './screens/Game.tsx';
 import { GameStart } from './screens/GameStart.tsx';
+import { Splash, wantsSplash } from './screens/Splash.tsx';
 import { HowToPlay } from './screens/HowToPlay.tsx';
 import { NewGame } from './screens/NewGame.tsx';
 import { RollOff } from './screens/RollOff.tsx';
@@ -132,6 +133,8 @@ const Table = ({ controller, onMenu, onPlay, onLeave, onRoom, ...rest }: TablePr
 };
 
 export const App = () => {
+  const [opening, setOpening] = useState(wantsSplash);
+  const opened = useCallback(() => setOpening(false), []);
   /** A game against the computer. */
   const [solo, setSolo] = useState<GameTable | null>(null);
   const [saved, setSaved] = useState(loadSavedGame);
@@ -275,6 +278,7 @@ export const App = () => {
           onClose={close}
         />
       )}
+      {opening && !reducedMotion && <Splash onDone={opened} />}
       {room?.game && ended && !gameOver && <RoomEnded message={room.message!} onLeave={leave} />}
     </>
   );

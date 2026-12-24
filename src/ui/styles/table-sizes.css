@@ -146,6 +146,41 @@
   }
 }
 
+/* A small window: the buttons give way, so that your development cards keep their place. */
+@media (width >= 1000px) and (width < 1280px) {
+  .builds {
+    grid-template-columns: 152px 152px;
+  }
+
+  /* The price of a city needs the whole width. The keys stay in the list of shortcuts. */
+  .build kbd {
+    display: none;
+  }
+
+  .build {
+    font-size: 1rem;
+  }
+
+  .mains {
+    grid-template-columns: 1fr 76px;
+    width: 212px;
+  }
+}
+
+@media (width >= 1000px) and (width < 1100px) {
+  .slot {
+    width: 52px;
+  }
+
+  .slot-count {
+    font-size: 0.75rem;
+  }
+
+  .slot-count b {
+    font-size: 1.4rem;
+  }
+}
+
 @media (width < 1400px) {
   .game {
     grid-template-columns: 228px minmax(0, 1fr) 300px;

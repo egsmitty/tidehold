@@ -495,6 +495,10 @@ input:focus-visible + .block {
 }
 
 /* The ways to somewhere else, large enough to hit without aiming. */
+/*
+ * Two other ways to play, each in a color of its own, and below them three quiet tools. Gold is
+ * kept for Start game.
+ */
 .start-links {
   display: grid;
   grid-template-columns: repeat(6, 1fr);
@@ -502,16 +506,97 @@ input:focus-visible + .block {
 }
 
 .start-links .block {
+  display: flex;
   grid-column: span 2;
-  min-height: 60px;
+  gap: 10px;
+  align-items: center;
+  justify-content: center;
+  min-height: 56px;
   padding: 0 var(--space-2);
-  font-size: 1.125rem;
+  background: var(--wood-700);
+  font-size: 1.0625rem;
 }
 
-.start-links .block.is-large {
+.start-links .block:hover {
+  background: var(--wood-500);
+}
+
+.start-links svg {
+  flex: none;
+  width: 24px;
+  height: 24px;
+  color: var(--accent);
+}
+
+.start-links :is(.way-online, .way-learn) {
   grid-column: span 3;
-  min-height: 72px;
-  font-size: 1.375rem;
+  gap: 16px;
+  justify-content: start;
+  min-height: 92px;
+  padding: 0 var(--space-4);
+  color: #fff;
+  font-size: 1.5rem;
+  line-height: 1.15;
+  text-align: left;
+}
+
+.start-links :is(.way-online, .way-learn) svg {
+  width: 44px;
+  height: 44px;
+  color: #fff;
+}
+
+.start-links :is(.way-online, .way-learn) small {
+  display: block;
+  margin-top: 4px;
+  color: #fff;
+  font-size: 1rem;
+  font-weight: var(--weight-medium);
+}
+
+.start-links .way-online {
+  background: #1b6c86;
+}
+
+.start-links .way-online:hover {
+  background: #237f9c;
+}
+
+.start-links .way-learn {
+  background: #3b6f2a;
+}
+
+.start-links .way-learn:hover {
+  background: #478434;
+}
+
+@media (width < 1500px) {
+  .start-links .block {
+    gap: 6px;
+    padding: 0 4px;
+    font-size: 0.9375rem;
+  }
+
+  .start-links svg {
+    width: 20px;
+    height: 20px;
+  }
+
+  .start-links :is(.way-online, .way-learn) {
+    gap: 12px;
+    min-height: 80px;
+    padding: 0 12px;
+    font-size: 1.25rem;
+  }
+
+  .start-links :is(.way-online, .way-learn) svg {
+    width: 36px;
+    height: 36px;
+  }
+
+  .start-links :is(.way-online, .way-learn) small {
+    font-size: 0.875rem;
+  }
 }
 
 /* Editor */
