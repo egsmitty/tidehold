@@ -102,11 +102,17 @@ const Table = ({ controller, onMenu, onPlay, onLeave, onRoom, ...rest }: TablePr
       <Game
         controller={controller}
         onMenu={(tab = 'settings') => onMenu(tab)}
-        onWinShown={() => setEnding(pace === 0 ? 'results' : 'plank')}
+        onWinShown={() => setEnding('plank')}
         {...rest}
       />
       {won && ending === 'plank' && (
-        <WinPlank won={won} events={snapshot.events} still={reducedMotion} onDone={showResults} />
+        <WinPlank
+          won={won}
+          events={snapshot.events}
+          still={reducedMotion}
+          sound={rest.sound}
+          onDone={showResults}
+        />
       )}
       {snapshot.introOpen && !starting && snapshot.online && (
         <SharedRollOff

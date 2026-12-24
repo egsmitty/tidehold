@@ -22,8 +22,14 @@ const openLastResult = async (page: Page) => {
 };
 
 /** Makes the winning move by keyboard and mouse, and says how many points it takes. */
-const winWith = async (page: Page, save: string, kind: 'settlement' | 'city', spot: number) => {
-  await openWith(page, save);
+const winWith = async (
+  page: Page,
+  save: string,
+  kind: 'settlement' | 'city',
+  spot: number,
+  speed: 'medium' | 'instant' = 'medium',
+) => {
+  await openWith(page, save, speed);
   await resume(page);
   await page.keyboard.press(kind === 'city' ? '3' : '2');
   await page.locator(`[data-target="${spot}"]`).click();
@@ -248,23 +254,35 @@ test('the menu says when another tab has taken over the save', async ({ page, co
   await expect(button(page, 'Resume')).toBeVisible();
 });
 
-for (const motion of ['no-preference', 'reduce'] as const)
-  test(`winning puts up a plank, then the results (motion: ${motion})`, async ({ page }) => {
+for (const [motion, speed] of [
+  ['no-preference', 'medium'],
+  ['no-preference', 'instant'],
+  ['reduce', 'medium'],
+] as const)
+  test(`winning gets a show, then the results (motion: ${motion}, ${speed})`, async ({ page }) => {
     await page.emulateMedia({ reducedMotion: motion });
     const { save, kind, spot } = almostWon();
-    const { points } = await winWith(page, save, kind, spot);
-    const plank = page.locator('.win-plank');
-    await expect(plank).toContainText('You won');
+    const { points } = await winWith(page, save, kind, spot, speed);
+    const show = page.locator('.win-plank');
+    await expect(show).toContainText('Victory!');
+    const since = Date.now();
     await expect(won(page)).toHaveCount(0);
-    await expect(plank.locator('.win-plank-score b')).toHaveText(points);
-    await expect(won(page)).toBeFocused({ timeout: 4000 });
-    await expect(plank).toHaveCount(0);
+    await expect(show.locator('.win-plank-score b')).toHaveText(points);
+    await expect(page.locator('.win-fireworks')).toHaveCount(motion === 'reduce' ? 0 : 1);
+    await expect(won(page)).toBeFocused({ timeout: 12_000 });
+    // Long enough to enjoy it.
+    expect(Date.now() - since).toBeGreaterThan(motion === 'reduce' ? 3000 : 7500);
+    await expect(show).toHaveCount(0);
   });
 
-test('any key skips the plank, and a finished game opens without one', async ({ page }) => {
+test('a key skips the show, but not in its first second', async ({ page }) => {
   const { save, kind, spot } = almostWon();
   await winWith(page, save, kind, spot);
-  await expect(page.locator('.win-plank')).toBeVisible();
+  const show = page.locator('.win-plank');
+  await expect(show).toBeVisible();
+  await page.keyboard.press('Enter');
+  await expect(show).toBeVisible();
+  await page.waitForTimeout(1100);
   await page.keyboard.press('Enter');
   await expect(won(page)).toBeFocused({ timeout: 500 });
   await page.reload();

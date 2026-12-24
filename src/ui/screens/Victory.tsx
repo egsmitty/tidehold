@@ -10,6 +10,7 @@ import { standings, type Standing } from '../game/standings.ts';
 import { collectStats, expectedRolls } from '../game/stats.ts';
 import { Confetti } from '../motion/Confetti.tsx';
 import { joinWords, nameOf } from '../text/describe.ts';
+import { CloseApp } from './ReplaceGame.tsx';
 
 /** Bars for the rolls that happened, a line for the rolls that chance predicts. */
 const DiceHistogram = ({ rolls, rollCount }: { rolls: number[]; rollCount: number }) => {
@@ -280,6 +281,7 @@ export const Victory = ({
   const title = useRef<HTMLHeadingElement>(null);
   useEffect(() => title.current?.focus(), []);
   const [message, setMessage] = useState('');
+  const [closing, setClosing] = useState(false);
   const won = events.findLast((event) => event.type === 'gameWon');
   if (!won) return null;
   const { winner, points } = won;
@@ -387,7 +389,7 @@ export const Victory = ({
           onClick={onNewGame}
         />
         {IN_APP && (
-          <Way quit title="Quit" detail={`Closes ${GAME_TITLE}`} onClick={() => window.close()} />
+          <Way quit title="Quit" detail={`Closes ${GAME_TITLE}`} onClick={() => setClosing(true)} />
         )}
         <h2>More</h2>
         {seeded && !online && (
@@ -405,6 +407,13 @@ export const Victory = ({
           {message}
         </p>
       </nav>
+      {closing && (
+        <CloseApp
+          online={online ? (onRoom ? 'host' : 'guest') : null}
+          onClose={() => window.close()}
+          onStay={() => setClosing(false)}
+        />
+      )}
     </main>
   );
 };

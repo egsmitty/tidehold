@@ -1,4 +1,5 @@
 import type { PlayerView } from '../../engine/types.ts';
+import { GAME_TITLE } from '../../shared/strings.ts';
 import { Modal } from '../components/Modal.tsx';
 
 /** "Turn 41", or that the game has not got that far. */
@@ -78,6 +79,34 @@ export const LeaveRoom = ({ onLeave, onKeep }: { onLeave: () => void; onKeep: ()
       </button>
       <button type="button" className="block" onClick={onLeave}>
         Leave
+      </button>
+    </div>
+  </Modal>
+);
+
+/** Asked before the desktop app closes. */
+export const CloseApp = ({
+  online,
+  onClose,
+  onStay,
+}: {
+  /** What closing means for the room, if this copy is in one. */
+  online: 'host' | 'guest' | null;
+  onClose: () => void;
+  onStay: () => void;
+}) => (
+  <Modal title={`Quit ${GAME_TITLE}?`} className="ask" closeLabel={null} onClose={onStay}>
+    <p>
+      Are you sure? The game closes.
+      {online === 'host' && ' The room closes for everyone.'}
+      {online === 'guest' && ' You leave the room.'}
+    </p>
+    <div className="ask-answers">
+      <button type="button" className="block block-primary" data-first onClick={onStay}>
+        Stay
+      </button>
+      <button type="button" className="block" onClick={onClose}>
+        Quit
       </button>
     </div>
   </Modal>

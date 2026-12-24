@@ -7,6 +7,7 @@ export type SoundName =
   | 'trade'
   | 'robber'
   | 'victory'
+  | 'firework'
   | 'card'
   | 'shuffle'
   | 'start'
@@ -145,7 +146,7 @@ export const EFFECTS: Record<SoundName, Effect> = {
   },
   /** Horns, drums and a cheering harbor. */
   victory: {
-    length: () => 3.4,
+    length: () => 9,
     level: 0.75,
     draw: (tape) => {
       const notes: [number, number, number][] = [
@@ -155,6 +156,17 @@ export const EFFECTS: Record<SoundName, Effect> = {
         [0.45, 523.25, 0.42],
         [0.92, 659.25, 0.2],
         [1.16, 783.99, 1.3],
+        // The answer, a step higher, and then once more to the top.
+        [2.8, 440, 0.12],
+        [2.95, 440, 0.12],
+        [3.1, 440, 0.12],
+        [3.25, 587.33, 0.42],
+        [3.72, 698.46, 0.2],
+        [3.96, 880, 1.1],
+        [5.3, 783.99, 0.16],
+        [5.5, 880, 0.16],
+        [5.7, 987.77, 0.16],
+        [5.9, 1046.5, 2.6],
       ];
       for (const [at, pitch, length] of notes) {
         tape.horn(at, pitch, length, 0.6);
@@ -162,6 +174,13 @@ export const EFFECTS: Record<SoundName, Effect> = {
         tape.thump(at, 95, 0.3, 0.9);
       }
       [523.25, 659.25].forEach((pitch) => tape.horn(1.16, pitch, 1.3, 0.4));
+      [587.33, 698.46].forEach((pitch) => tape.horn(3.96, pitch, 1.1, 0.4));
+      [523.25, 659.25, 783.99].forEach((pitch) => tape.horn(5.9, pitch, 2.6, 0.4));
+      // A roll on the drums into the last chord.
+      for (let i = 0; i < 12; i++) tape.thump(5.25 + i * 0.054, 80, 0.16, 0.35 + i * 0.04);
+      bell(tape, 5.9, 1046.5, 0.6, 1.8);
+      bell(tape, 6.2, 1318.5, 0.4, 1.6);
+      bell(tape, 6.5, 1567.98, 0.4, 1.6);
       bell(tape, 1.16, 1046.5, 0.5, 1.1);
       for (let i = 0; i < 4; i++)
         tape.hiss(1 + i * 0.14, 2.2 - i * 0.1, {
@@ -176,6 +195,20 @@ export const EFFECTS: Record<SoundName, Effect> = {
           loud: (t) => Math.sin(Math.PI * t),
           formants: [720, 1250, 2700],
           volume: 0.13,
+        });
+    },
+  },
+  /** A dull boom far up, and the crackle of the sparks. */
+  firework: {
+    length: () => 1.5,
+    level: 0.4,
+    draw: (tape) => {
+      tape.thump(0, 70, 0.5, 1);
+      tape.hiss(0, 0.25, { band: 500, width: 1, volume: 0.5 });
+      for (let i = 0; i < 16; i++)
+        tape.hiss(0.2 + i * 0.06 + Math.random() * 0.05, 0.03, {
+          band: 3000 + Math.random() * 2500,
+          volume: 0.35 * (1 - i / 18),
         });
     },
   },
