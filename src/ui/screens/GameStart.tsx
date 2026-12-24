@@ -1,8 +1,7 @@
 import { useEffect, useRef, useState, type CSSProperties } from 'react';
-import { CASCADE_AT, RIFFLE_AT, SHUFFLE_MS, drawShuffle } from '../motion/shuffle.ts';
+import { CASCADE_AT, RIFFLE_AT, SHUFFLE_MS, TITLE_MS, drawShuffle } from '../motion/shuffle.ts';
 import type { Sound } from '../sound/index.ts';
 
-const TITLE_MS = 2200;
 /** The canvas in its own units; the styles decide how large it is drawn. */
 const [WIDTH, HEIGHT] = [760, 420];
 const SPARKS = Array.from({ length: 22 }, (_, i) => i);

@@ -35,6 +35,7 @@ import {
   type ToHost,
   type ToPlayer,
 } from './protocol.ts';
+import { openingMs, throwsOf, type Throw } from './rollOff.ts';
 import { turnTable } from './seats.ts';
 
 export type HostLink = Link<ToPlayer, ToHost>;
@@ -75,6 +76,10 @@ const isLook = (look: unknown): look is Look => {
   const { color, emblem } = (look ?? {}) as Partial<Look>;
   return [color, emblem].every((n) => Number.isInteger(n) && n! >= 0 && n! < LOOKS);
 };
+/** In the roll-off: a moment before a bot throws, and how long to wait for people. */
+const BOT_THROWS_MS = 700;
+const AWAY_MS = 4000;
+const IDLE_MS = 25_000;
 /** Bots that stand in for someone who left play at this level. */
 const STAND_IN: OpponentLevel = 'medium';
 
@@ -84,6 +89,8 @@ interface Game {
   events: GameEvent[];
   actions: Action[];
   replay: Omit<Replay, 'actions'>;
+  /** The roll-off, until everyone has seen who goes first. */
+  opening: { throws: Throw[]; thrown: number; ready: Set<Member> } | null;
 }
 
 /**
@@ -101,6 +108,7 @@ export class RoomHost {
   private running = false;
   private closed = false;
   private endPause: (() => void) | null = null;
+  private openingTimer: ReturnType<typeof setTimeout> | undefined;
   private readonly bots: BotClient;
   private readonly onSave: (saved: SavedRoom | null) => void;
 
@@ -121,7 +129,7 @@ export class RoomHost {
     this.options = { ...options, speed: options.speed ?? 'medium' };
     const { actions, ...replay } = saved.replay;
     this.members = saved.members.map((m) => ({ ...m, link: null, emoted: 0, replaced: false }));
-    this.game = { id: ++this.games, state, events, actions: [...actions], replay };
+    this.game = { id: ++this.games, state, events, actions: [...actions], replay, opening: null };
   }
 
   /** Unlike the other options, the speed can change during a game. */
@@ -140,6 +148,8 @@ export class RoomHost {
         if (this.closed) return;
         if (message.type === 'hello') member ??= this.welcome(link, message);
         else if (member?.link !== link) return;
+        else if (message.type === 'throw') this.throwFor(member);
+        else if (message.type === 'ready') this.ready(member);
         else if (message.type === 'act') this.actFor(member, message.action);
         else if (message.type === 'look') this.dress(member, message.look);
         else if (message.type === 'emote') this.emote(member, message.emote);
@@ -149,8 +159,10 @@ export class RoomHost {
         if (this.closed || member?.link !== link) return;
         member.link = null;
         // In the lobby there is nothing to come back to.
-        if (this.game) this.tellRoom();
-        else this.remove(member);
+        if (this.game) {
+          this.tellRoom();
+          this.awaitThrow();
+        } else this.remove(member);
       },
     );
   }
@@ -188,7 +200,8 @@ export class RoomHost {
         this.options = { ...this.options, config: { ...config, playerCount: MOST_PLAYERS } };
     }
     this.tellRoom();
-    if (this.game) this.sendGame(member, false);
+    if (this.game) this.sendGame(member);
+    this.awaitThrow();
     void this.runBots();
     return member;
   }
@@ -244,6 +257,7 @@ export class RoomHost {
       // Their seat stays theirs, but the game should not have to wait for them.
       member.replaced = true;
       member.link = null;
+      this.awaitThrow();
       void this.runBots();
     } else this.members.splice(this.members.indexOf(member), 1);
     this.tellRoom();
@@ -279,10 +293,57 @@ export class RoomHost {
     const [seed, entropy] = [randomSeed(), freshEntropy()];
     const { state, events } = createGame(config, seed, entropy);
     const replay = { version: 1 as const, config, seed, entropy };
-    this.game = { id: ++this.games, state, events: [...events], actions: [], replay };
+    const rollOff = events.find((event) => event.type === 'rollOff')!;
+    const opening = { throws: throwsOf(rollOff, 0), thrown: 0, ready: new Set<Member>() };
+    this.game = { id: ++this.games, state, events: [...events], actions: [], replay, opening };
     this.save();
     this.tellRoom();
-    this.members.forEach((member) => this.sendGame(member, true));
+    this.members.forEach((member) => this.sendGame(member));
+    this.awaitThrow();
+  }
+
+  /** Everyone rolls in turn. Waits for whoever is next, but not forever. */
+  private awaitThrow(): void {
+    clearTimeout(this.openingTimer);
+    const opening = this.game?.opening;
+    if (!opening || this.closed) return;
+    const { speed } = this.options;
+    const next = opening.throws[opening.thrown];
+    const landing = opening.thrown > 0 ? ROLL_MS[speed] : 0;
+    if (!next) {
+      // Whoever has not clicked by now has watched it to the end.
+      const everyone = this.members.filter(({ link }) => link !== null);
+      if (everyone.every((member) => opening.ready.has(member))) return this.endOpening();
+      this.openingTimer = setTimeout(() => this.endOpening(), landing + openingMs(speed));
+      return;
+    }
+    const seat = this.seats()[next.player]!;
+    const wait = seat.kind === 'bot' ? BOT_THROWS_MS : seat.here ? IDLE_MS : AWAY_MS;
+    this.openingTimer = setTimeout(() => this.throwNext(), landing + wait);
+  }
+
+  private throwNext(): void {
+    const opening = this.game?.opening;
+    if (!opening) return;
+    opening.thrown++;
+    for (const { link } of this.members) link?.send({ type: 'thrown', count: opening.thrown });
+    this.awaitThrow();
+  }
+
+  private throwFor(member: Member): void {
+    const opening = this.game?.opening;
+    if (opening?.throws[opening.thrown]?.player === this.members.indexOf(member)) this.throwNext();
+  }
+
+  private ready(member: Member): void {
+    const opening = this.game?.opening;
+    if (!opening || opening.thrown < opening.throws.length) return;
+    opening.ready.add(member);
+    this.awaitThrow();
+  }
+
+  private endOpening(): void {
+    if (this.game) this.game.opening = null;
     void this.runBots();
   }
 
@@ -290,6 +351,7 @@ export class RoomHost {
   backToRoom(): void {
     if (!this.game) return;
     this.game = null;
+    clearTimeout(this.openingTimer);
     this.onSave(null);
     for (const member of [...this.members])
       if (!member.link) this.members.splice(this.members.indexOf(member), 1);
@@ -301,6 +363,7 @@ export class RoomHost {
   close(forget = false): void {
     if (this.closed) return;
     this.closed = true;
+    clearTimeout(this.openingTimer);
     if (forget) this.onSave(null);
     for (const { link } of this.members) link?.send({ type: 'closed' });
     this.endPause?.();
@@ -363,13 +426,14 @@ export class RoomHost {
     return getVisibleEvents(events, seat).map(turnTable(seat, this.playerCount).event);
   }
 
-  private sendGame(member: Member, fresh: boolean): void {
+  private sendGame(member: Member): void {
     const seat = this.members.indexOf(member);
-    const { id, events } = this.game!;
+    const { id, events, opening } = this.game!;
     member.link?.send({
       type: 'game',
       game: id,
-      fresh,
+      fresh: opening !== null,
+      thrown: opening?.thrown ?? 0,
       events: this.eventsFor(seat, events),
       ...this.positionFor(seat),
     });
@@ -396,6 +460,9 @@ export class RoomHost {
 
   private apply(chosen: Action): string | null {
     const game = this.game!;
+    const { opening } = game;
+    if (opening && opening.thrown < opening.throws.length)
+      return 'First, everyone rolls to see who starts.';
     // The dice are the host's, whatever a player sends along.
     const action = chosen.type === 'roll' ? { ...chosen, entropy: freshEntropy() } : chosen;
     const result = applyAction(game.state, action);
@@ -428,7 +495,7 @@ export class RoomHost {
 
   /** Plays for the bots until the game waits for people only, or is over. */
   private async runBots(): Promise<void> {
-    if (this.running) return;
+    if (this.running || this.game?.opening) return;
     this.running = true;
     try {
       while (!this.closed && this.game) {

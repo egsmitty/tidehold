@@ -63,6 +63,8 @@ const STEPS: readonly Step[] = [
 export const RIFFLE_AT = 1000;
 export const CASCADE_AT = 2200;
 export const SHUFFLE_MS = 3000;
+/** The words Game Start, after the shuffle. */
+export const TITLE_MS = 2200;
 
 const ease = (t: number) => (t < 0.5 ? 2 * t * t : 1 - (2 - 2 * t) ** 2 / 2);
 

@@ -1,13 +1,13 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { GameEvent, PlayerId } from '../../engine/types.ts';
-import { Emblem } from '../art/index.ts';
 import { ActionButton } from '../components/ActionButton.tsx';
 import { Modal } from '../components/Modal.tsx';
+import { Roller } from '../components/Roller.tsx';
 import { HUMAN } from '../game/controller.ts';
-import { DicePair, ThrownDice } from '../motion/Dice.tsx';
+import { ThrownDice } from '../motion/Dice.tsx';
 import { DICE_MS, STILL_DICE_MS } from '../motion/scene.ts';
 import type { Sound } from '../sound/index.ts';
-import { joinWords, nameInside, nameOf } from '../text/describe.ts';
+import { firstText, tieText } from '../text/describe.ts';
 
 type RollOffEvent = Extract<GameEvent, { type: 'rollOff' }>;
 
@@ -22,12 +22,6 @@ type Throw = { player: PlayerId; dice: [number, number] };
 const throwsIn = (dice: RollOffEvent['rolls'][number]): Throw[] =>
   dice.flatMap((pair, player) => (pair ? [{ player, dice: pair }] : []));
 const totalOf = ([a, b]: readonly [number, number]) => a + b;
-
-/** Who has to roll again after this round, and why. */
-const tieText = (tied: readonly PlayerId[], total: number) => {
-  const names = tied.map((player, i) => (i === 0 ? nameOf(player) : nameInside(player)));
-  return `${joinWords(names)} tied on ${total}. ${tied.includes(HUMAN) ? 'Roll again.' : 'They roll again.'}`;
-};
 
 /**
  * Everyone rolls for who goes first. The engine decided the result when the game was made; this
@@ -108,7 +102,7 @@ export const RollOff = ({
       foot.current?.querySelector('button')?.focus();
   }, [waiting]);
 
-  const winner = startingPlayer === HUMAN ? 'You go first' : `${nameOf(startingPlayer)} goes first`;
+  const winner = firstText(startingPlayer);
   const status = (() => {
     if (over) return `${winner}. Everyone places a settlement and a road, then again in reverse.`;
     if (rolling) return round === 0 ? 'Everyone rolls.' : 'Rolling again.';
@@ -129,18 +123,23 @@ export const RollOff = ({
     const totals = pairs.flatMap((value, i) => (i % 2 ? [pairs[i - 1]! + value] : []));
     // In a new round the earlier total makes way for the dice to come.
     const hidden = pairs.length === 0 || (rolling && place >= landed);
-    const dice = hidden ? [1, 1] : pairs.slice(-2);
     const state = over ? player === startingPlayer && 'is-winner' : place < 0 && 'is-out';
     return (
-      <li key={player} className={state || undefined}>
-        <Emblem player={player} size={44} />
-        <b className="roller-name">{nameOf(player)}</b>
-        <DicePair dice={[dice[0]!, dice[1]!]} hidden={hidden} anchor={`roll-off-${player}`} />
-        <p className="roller-earlier">
-          {hidden && totals.length > 0 && `Tied on ${totals.at(-1)}`}
-          {!hidden && totals.length > 1 && totals.join(', then ')}
-        </p>
-      </li>
+      <Roller
+        key={player}
+        player={player}
+        dice={hidden ? null : [pairs.at(-2)!, pairs.at(-1)!]}
+        state={state || undefined}
+        note={
+          hidden
+            ? totals.length > 0
+              ? `Tied on ${totals.at(-1)}`
+              : ''
+            : totals.length > 1
+              ? totals.join(', then ')
+              : ''
+        }
+      />
     );
   };
 

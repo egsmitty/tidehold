@@ -49,10 +49,19 @@ const join = async ({ page, name }: Person, code: string) => {
   await page.getByLabel('Room code').fill(code.toLowerCase());
   await page.getByRole('button', { name: 'Join', exact: true }).click();
 };
-const start = async (page: Page) => {
-  await page.getByRole('button', { name: /Skip|Start placing/ }).click();
-  const placing = page.getByRole('button', { name: 'Start placing' });
-  if (await placing.count()) await placing.click();
+/** Everyone rolls when it is their turn, and closes the roll-off after that. */
+const rollOff = async (pages: Page[]) => {
+  await Promise.all(
+    pages.map(async (page) => {
+      const dialog = page.locator('.roll-off');
+      const button = dialog.locator('.button-primary');
+      await expect(dialog).toBeVisible();
+      await expect(async () => {
+        if (await button.isVisible()) await button.click({ timeout: 1000 });
+        await expect(dialog).toHaveCount(0, { timeout: 100 });
+      }).toPass({ timeout: 90_000 });
+    }),
+  );
 };
 
 /** Plays every window at once until `done` holds. */
@@ -87,7 +96,7 @@ test('friends join by code, play, drop out and come back', async ({ browser }) =
 
   await host.page.getByRole('button', { name: 'Start game' }).click();
   const pages = [host.page, sam.page, ana.page];
-  for (const page of pages) await start(page);
+  await rollOff(pages);
   // Everyone sits first at their own table, and has their own color on every screen.
   await expect(sam.page.locator('.player-panel h3')).toHaveText(['You', 'Ana', /./, 'Robin']);
   await expect(ana.page.locator('.game')).toHaveAttribute('data-color', '2');
@@ -171,7 +180,7 @@ test('a wrong code is explained, and the host can remove a player', async ({ bro
   await guest.page.getByRole('button', { name: 'Back' }).click();
   await join(guest, code);
   await host.page.getByRole('button', { name: 'Start game' }).click();
-  await start(guest.page);
+  await rollOff([host.page, guest.page]);
   await expect(guest.page.locator('.tray')).toBeVisible();
   for (const { errors } of [guest, host]) expect(errors).toEqual([]);
 });
@@ -189,7 +198,7 @@ test('nobody gets help online, even with every learning aid switched on', async 
   await join(guest, await codeOf(host.page));
   await expect(guest.page.locator('.room-seats')).toBeVisible();
   await host.page.getByRole('button', { name: 'Start game' }).click();
-  for (const { page } of [host, guest]) await start(page);
+  await rollOff([host.page, guest.page]);
 
   let placed = 0;
   const lookedAt = async () => {
@@ -277,8 +286,8 @@ test('the host alone sets the speed, and dice, pieces and signs move on every sc
   await expect(guest.page.getByRole('radio', { name: 'Slow' })).toHaveCount(0);
   await host.page.getByRole('button', { name: 'Start game' }).click();
   const pages = [host.page, guest.page];
+  await rollOff(pages);
   for (const page of pages) {
-    await start(page);
     await page.evaluate(() => {
       const seen = new Set<string>();
       (window as unknown as { seen: Set<string> }).seen = seen;
@@ -303,5 +312,47 @@ test('the host alone sets the speed, and dice, pieces and signs move on every sc
   await host.page.locator('.menu-button').click();
   await host.page.getByRole('radio', { name: 'Slow' }).check({ force: true });
   await expect(guest.page.getByText('The host sets it for everyone.')).toContainText('Slow');
+  for (const { errors } of [host, guest]) expect(errors).toEqual([]);
+});
+
+test('in the roll-off everyone rolls their own dice, and the others watch', async ({ browser }) => {
+  const host = await person(browser, 'Robin');
+  const guest = await person(browser, 'Kim');
+  await create(host, 'Fast');
+  await join(guest, await codeOf(host.page));
+  await expect(guest.page.locator('.room-seats')).toBeVisible();
+  await host.page.getByRole('button', { name: 'Start game' }).click();
+  const roll = (page: Page) => page.getByRole('button', { name: 'Roll your dice' });
+  const says = (page: Page) => page.locator('.roll-off').getByRole('status');
+
+  // The host is first. The guest can only watch.
+  await expect(roll(host.page)).toBeVisible();
+  await expect(says(guest.page)).toContainText('Waiting for Robin to roll.');
+  await expect(roll(guest.page)).toHaveCount(0);
+  await expect(guest.page.locator('.is-next .roller-name')).toHaveText('Robin');
+  await guest.page.keyboard.press('Escape');
+  await expect(guest.page.locator('.roll-off')).toBeVisible();
+
+  await roll(host.page).click();
+  for (const { page } of [host, guest]) await expect(page.locator('.throws')).toBeVisible();
+  await expect(says(guest.page)).toContainText('Robin rolls…');
+  await expect(roll(guest.page)).toBeVisible();
+  await expect(says(host.page)).toContainText('Waiting for Kim to roll.');
+  await roll(guest.page).click();
+  await expect(host.page.locator('.throws')).toBeVisible();
+  await expect(says(host.page)).toContainText('Kim rolls…');
+
+  // Both read the same totals for the two of them.
+  const totalOn = (page: Page, name: string) =>
+    page.locator('.rollers li', { hasText: name }).locator('.roller-earlier');
+  await expect(totalOn(host.page, 'Kim')).toContainText(/Rolled \d+/);
+  const kims = await totalOn(host.page, 'Kim').innerText();
+  await expect(totalOn(guest.page, 'You')).toHaveText(kims);
+
+  // The bots roll by themselves, and after that the game starts without another click.
+  await rollOff([host.page]);
+  await expect(guest.page.locator('.roll-off')).toHaveCount(0, { timeout: 60_000 });
+  await expect(guest.page.locator('.game-start')).toHaveCount(0, { timeout: 15_000 });
+  await expect(guest.page.locator('.tray')).toBeVisible();
   for (const { errors } of [host, guest]) expect(errors).toEqual([]);
 });

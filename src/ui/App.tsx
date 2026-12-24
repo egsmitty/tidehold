@@ -9,6 +9,7 @@ import { loadSettings, saveSettings, type Guide, type Settings } from './game/se
 import { saveSeen } from './guide/seen.ts';
 import { OnlineScreen } from './online/OnlineScreen.tsx';
 import { RoomEnded, RoomNotice } from './online/RoomNotice.tsx';
+import { SharedRollOff } from './online/SharedRollOff.tsx';
 import { useOnline, useRoomState } from './online/useOnline.ts';
 import { seatComputers } from '../shared/seating.ts';
 import { Game } from './screens/Game.tsx';
@@ -76,6 +77,10 @@ const Table = ({ controller, onMenu, onPlay, onLeave, onRoom, ...rest }: TablePr
   const showResults = useCallback(() => setEnding('results'), []);
   const won = snapshot.events.findLast((event) => event.type === 'gameWon');
   const { pace, reducedMotion } = rest;
+  const shuffle = useCallback(() => {
+    if (pace === 0) controller.begin();
+    else setStarting(true);
+  }, [pace, controller]);
 
   if (over && ending === 'results' && !viewingBoard)
     return (
@@ -103,13 +108,25 @@ const Table = ({ controller, onMenu, onPlay, onLeave, onRoom, ...rest }: TablePr
       {won && ending === 'plank' && (
         <WinPlank won={won} events={snapshot.events} still={reducedMotion} onDone={showResults} />
       )}
-      {snapshot.introOpen && !starting && (
+      {snapshot.introOpen && !starting && snapshot.online && (
+        <SharedRollOff
+          events={snapshot.events}
+          room={snapshot.online}
+          thrown={snapshot.thrown}
+          pace={pace}
+          still={reducedMotion}
+          sound={rest.sound}
+          onThrow={() => controller.throwDice()}
+          onBegin={shuffle}
+        />
+      )}
+      {snapshot.introOpen && !starting && !snapshot.online && (
         <RollOff
           events={snapshot.events}
           pace={rest.pace}
           still={rest.reducedMotion}
           sound={rest.sound}
-          onBegin={() => (pace === 0 ? controller.begin() : setStarting(true))}
+          onBegin={shuffle}
         />
       )}
       {starting && (

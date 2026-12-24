@@ -13,10 +13,12 @@ import { fallbackAction, someStateFor } from '../../worker/legality.ts';
 import type { DecideInput } from '../../worker/protocol.ts';
 import { HUMAN, type BotClient } from '../game/controller.ts';
 import { RoomClient } from './client.ts';
+import type { OnlineGame } from './game.ts';
 import { RoomHost, type RoomOptions, type SavedRoom } from './host.ts';
 import { localLink } from './localLink.ts';
 import { nameProblem } from './names.ts';
 import { PROTOCOL, cleanCode, cleanName, newCode, type ToHost, type ToPlayer } from './protocol.ts';
+import { throwsOf } from './rollOff.ts';
 import { turnTable } from './seats.ts';
 
 const options: RoomOptions = {
@@ -100,6 +102,18 @@ const gameOf = ({ client }: Player) => client.getSnapshot().game;
 const joined = (player: Player) =>
   vi.waitFor(() => expect(player.client.getSnapshot().status).toBe('joined'));
 
+/** Throws when it is this player's turn in the roll-off, and begins once everyone has. */
+const rollFor = (player: Player) => {
+  const game = gameOf(player)!;
+  const { events, thrown, online } = game.getSnapshot();
+  const throws = throwsOf(
+    events.find((event) => event.type === 'rollOff')!,
+    online!.host,
+  );
+  if (thrown === throws.length) game.begin();
+  else if (throws[thrown]!.player === HUMAN) game.throwDice();
+};
+
 /** Makes a simple move for everyone who has one, until `until` holds. */
 const playOn = async (players: Player[], until: () => boolean) => {
   for (let i = 0; i < 40_000 && !until(); i++) {
@@ -107,13 +121,18 @@ const playOn = async (players: Player[], until: () => boolean) => {
       const game = gameOf(player);
       if (!game) continue;
       game.setSpeed('instant');
-      if (game.getSnapshot().introOpen) game.begin();
+      if (game.getSnapshot().introOpen) {
+        rollFor(player);
+        continue;
+      }
       const { view, legal } = game.getSnapshot();
       if (!playersToAct(view.phase, view.activePlayer).includes(HUMAN)) continue;
       const action = simpleMove({ view, legal: [...legal], history: [] });
       if (action) game.act(action);
     }
-    await new Promise((resolve) => setImmediate(resolve));
+    // Bots take a moment to throw in the roll-off; after that everything goes at full speed.
+    const rolling = players.some((player) => gameOf(player)?.getSnapshot().introOpen);
+    await new Promise((resolve) => (rolling ? setTimeout(resolve, 5) : setImmediate(resolve)));
   }
   expect(until()).toBe(true);
 };
@@ -236,6 +255,38 @@ describe('an online room', () => {
     const stranger = join('Mallory');
     await vi.waitFor(() => expect(stranger.client.getSnapshot().status).toBe('refused'));
   }, 30_000);
+
+  it('lets everyone roll their own dice in turn, in the same order on every screen', async () => {
+    const { host, join } = openRoom();
+    const players = [join('Robin'), join('Sam')];
+    await Promise.all(players.map(joined));
+    host.start();
+    await vi.waitFor(() => expect(players.every((player) => gameOf(player))).toBe(true));
+    const thrown = () => players.map((player) => gameOf(player)!.getSnapshot().thrown);
+    const [robin, sam] = players.map((player) => gameOf(player)!) as [OnlineGame, OnlineGame];
+    // Sam comes second, so throwing now does nothing, and nobody can play yet.
+    sam.throwDice();
+    host.setSpeed('fast');
+    await vi.waitFor(() => expect(players[1]!.client.getSnapshot().room!.speed).toBe('fast'));
+    host.setSpeed('instant');
+    expect(thrown()).toEqual([0, 0]);
+    robin.throwDice();
+    await vi.waitFor(() => expect(thrown()).toEqual([1, 1]));
+    sam.throwDice();
+    await vi.waitFor(() => expect(thrown()).toEqual([2, 2]));
+    // The two bots follow by themselves.
+    await vi.waitFor(() => expect(thrown()[1]).toBeGreaterThanOrEqual(4), 4000);
+    // The same dice from every chair.
+    const orders = [robin, sam].map((game) => {
+      const { events, online } = game.getSnapshot();
+      return throwsOf(
+        events.find((event) => event.type === 'rollOff')!,
+        online!.host,
+      ).map(({ dice, round }) => [dice, round]);
+    });
+    expect(orders[0]).toEqual(orders[1]);
+    host.close();
+  });
 
   it('gives everyone the speed the host chose, before and during a game', async () => {
     const { host, join, saves } = openRoom();

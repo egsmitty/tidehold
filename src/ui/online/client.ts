@@ -134,17 +134,27 @@ export class RoomClient {
         return;
       }
       case 'game': {
-        if (game && this.gameId === message.game) return game.catchUp(message);
+        if (game && this.gameId === message.game) {
+          game.setThrown(message.thrown);
+          return game.catchUp(message);
+        }
         game?.dispose();
         this.gameId = message.game;
         const send = (action: Parameters<OnlineGame['act']>[0]) =>
           this.link?.send({ type: 'act', action });
         const emote = (id: EmoteId) => this.link?.send({ type: 'emote', emote: id });
         this.update({
-          game: new OnlineGame(message, room!, message.fresh, { send, emote }),
+          game: new OnlineGame(message, room!, message, {
+            send,
+            emote,
+            throwDice: () => this.link?.send({ type: 'throw' }),
+            ready: () => this.link?.send({ type: 'ready' }),
+          }),
         });
         return;
       }
+      case 'thrown':
+        return game?.setThrown(message.count);
       case 'moved':
         return game?.receive(message);
       case 'emote':

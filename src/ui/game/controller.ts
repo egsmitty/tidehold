@@ -75,6 +75,8 @@ export interface GameSnapshot {
   waitingFor: PlayerId | null;
   /** True until the roll-off has been seen. */
   introOpen: boolean;
+  /** Online, how many dice of the roll-off have been thrown. */
+  thrown: number;
   lastMoves: readonly (BotMove | null)[];
   /** The coach's advice for this position, once asked for. */
   suggestion: Suggestion | 'thinking' | 'failed' | null;
@@ -131,6 +133,8 @@ export interface GameTable {
   /** Reports new visible events once each, for sound and animation. */
   onEvents(watcher: EventWatcher): () => void;
   setSpeed(speed: Speed): void;
+  /** Online: this player's throw in the roll-off. */
+  throwDice(): void;
   /** Closes the roll-off and lets play begin. Also starts a resumed game. */
   begin(): void;
   /** While on, offers from others are turned down at once, also one already open. */
@@ -227,6 +231,7 @@ export class GameController implements GameTable {
       ...this.visiblePart(),
       waitingFor: null,
       introOpen: !restored?.saved.begun,
+      thrown: 0,
       lastMoves: opponents.map(() => null),
       suggestion: null,
       tradeReasons: opponents.map(() => null),
@@ -286,6 +291,9 @@ export class GameController implements GameTable {
     this.speed = speed;
     if (faster) this.skip();
   }
+
+  /** Alone, the roll-off throws for everyone. */
+  throwDice(): void {}
 
   /** Closes the roll-off and lets play begin. Also starts a resumed game. */
   begin(): void {

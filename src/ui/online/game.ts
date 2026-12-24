@@ -28,6 +28,8 @@ import type { Position, RoomInfo } from './protocol.ts';
 interface Outbox {
   send: (action: Action) => void;
   emote: (emote: EmoteId) => void;
+  throwDice: () => void;
+  ready: () => void;
 }
 
 type Step = Position & { events: GameEvent[] };
@@ -69,7 +71,12 @@ export class OnlineGame implements GameTable {
   private readonly emoteWatchers = new Set<EmoteWatcher>();
   private readonly out: Outbox;
 
-  constructor(first: Step, room: RoomInfo, fresh: boolean, out: Outbox) {
+  constructor(
+    first: Step,
+    room: RoomInfo,
+    { fresh, thrown }: { fresh: boolean; thrown: number },
+    out: Outbox,
+  ) {
     this.out = out;
     this.setup = setupOf(room);
     this.snapshot = {
@@ -78,6 +85,7 @@ export class OnlineGame implements GameTable {
       ...this.positionOf(first),
       events: first.events,
       introOpen: fresh,
+      thrown,
       lastMoves: room.seats.map(() => null),
       suggestion: null,
       tradeReasons: room.seats.map(() => null),
@@ -135,8 +143,18 @@ export class OnlineGame implements GameTable {
     this.update({ problems: [...this.snapshot.problems, message] });
   }
 
+  throwDice(): void {
+    this.out.throwDice();
+  }
+
+  setThrown(thrown: number): void {
+    this.update({ thrown });
+  }
+
   begin(): void {
+    if (!this.snapshot.introOpen) return;
     this.update({ introOpen: false });
+    this.out.ready();
     void this.pump();
   }
 

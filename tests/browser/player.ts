@@ -60,6 +60,8 @@ const confirmBestSpot = async (page: Page): Promise<void> => {
   const labels = await spots.evaluateAll((all) =>
     all.map((spot) => spot.getAttribute('aria-label') ?? ''),
   );
+  // Online, the host's answer to the last move can arrive between two looks.
+  if (labels.length === 0) return;
   const pips = labels.map((label) => Number(/(\d+) pips/.exec(label)?.[1] ?? 0));
   await spots.nth(pips.indexOf(Math.max(...pips))).click();
   await page.getByRole('button', { name: /^Confirm/ }).click();

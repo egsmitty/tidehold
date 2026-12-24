@@ -35,6 +35,10 @@ export type ToHost =
   | { type: 'hello'; protocol: number; name: string; key: string; look?: Look }
   | { type: 'look'; look: Look }
   | { type: 'emote'; emote: EmoteId }
+  /** In the roll-off, when it is their turn. */
+  | { type: 'throw' }
+  /** They have seen who goes first. */
+  | { type: 'ready' }
   | { type: 'act'; action: Action }
   | { type: 'leave' }
   | { type: 'ping' };
@@ -52,7 +56,9 @@ export type ToPlayer =
   | { type: 'room'; room: RoomInfo }
   | { type: 'refused'; reason: Refusal }
   /** The whole game so far: at the start, and for whoever comes back. */
-  | ({ type: 'game'; game: number; events: GameEvent[]; fresh: boolean } & Position)
+  | ({ type: 'game'; game: number; events: GameEvent[]; fresh: boolean; thrown: number } & Position)
+  /** How many dice of the roll-off have been thrown so far. */
+  | { type: 'thrown'; count: number }
   | ({ type: 'moved'; events: GameEvent[] } & Position)
   | { type: 'emote'; player: PlayerId; emote: EmoteId }
   /** A move the rules don't allow. */

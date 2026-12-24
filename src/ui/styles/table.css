@@ -212,6 +212,11 @@
   background: #7a5414;
 }
 
+.rollers .is-next {
+  border-color: var(--accent);
+  background: rgb(122 84 20 / 0.45);
+}
+
 .rollers .is-out {
   opacity: 0.55;
 }
@@ -251,6 +256,11 @@
 
 .roll-lane[data-lane='3'] {
   grid-area: 2 / 2;
+}
+
+/* One throw at a time has the whole tray. */
+.roll-table[data-count='1'] .roll-lane {
+  grid-area: 1 / 1 / -1 / -1;
 }
 
 .roll-table[data-count='3'] .roll-lane[data-lane='2'] {

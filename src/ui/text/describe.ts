@@ -336,3 +336,13 @@ export const describeAction = (action: Action, board: Board): string => {
       return 'Make no offer';
   }
 };
+
+/** After a roll-off. */
+export const firstText = (player: PlayerId): string =>
+  player === 0 ? 'You go first' : `${nameOf(player)} goes first`;
+
+/** Who has to roll again after this round, and why. */
+export const tieText = (tied: readonly PlayerId[], total: number): string => {
+  const names = tied.map((player, i) => (i === 0 ? nameOf(player) : nameInside(player)));
+  return `${joinWords(names)} tied on ${total}. ${tied.includes(0) ? 'Roll again.' : 'They roll again.'}`;
+};
