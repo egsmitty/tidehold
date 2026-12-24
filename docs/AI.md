@@ -77,22 +77,22 @@ stops after about 1.2 seconds on a slow computer.
 ## Results
 
 `npm run bench -- --full`: 1,000 games per row, one bot against three, taking every seat on each of
-250 random boards.
+250 random boards. Measured after computer players were limited to one offer a turn.
 
 | Matchup                             | Win rate | 95% interval  | Target       |
 | ----------------------------------- | -------- | ------------- | ------------ |
 | Medium against three Random         | 100.0%   | 99.6 to 100.0 | at least 95% |
-| Medium against three WeightedRandom | 99.8%    | 99.3 to 99.9  | at least 85% |
-| Hard against three Medium           | 40.1%    | 37.1 to 43.2  | at least 35% |
-| Easy against three Medium           | 10.7%    | 8.9 to 12.8   | at most 20%  |
+| Medium against three WeightedRandom | 99.9%    | 99.4 to 100.0 | at least 85% |
+| Hard against three Medium           | 43.3%    | 40.3 to 46.4  | at least 35% |
+| Easy against three Medium           | 10.3%    | 8.6 to 12.3   | at most 20%  |
 
 **Both opponents are softened**, so that a person can compete. Medium was softened after the targets
 were set, which makes Hard's target easier to reach. The search itself was therefore also tested at
-full strength: the advisor won **34.7%** (31.0 to 38.6, 600 games) against three full-strength bots
+full strength: the advisor won **34.8%** (31.1 to 38.7, 600 games) against three full-strength bots
 that don't search, where 25% is even (`npm run bench -- --full --only advisor-heuristic --games 600`).
 
-From the other side of the table, a Medium bot beat three Hard opponents in 13.8% of games
-(10.7 to 17.5, `--only medium-hard --games 400`). `HARD_LAPSES` in `src/bots/index.ts` is the dial: 0 never lapses, 1 is Medium.
+From the other side of the table, a Medium bot beat three Hard opponents in 12.3% of games
+(9.4 to 15.8, `--only medium-hard --games 400`). `HARD_LAPSES` in `src/bots/index.ts` is the dial: 0 never lapses, 1 is Medium.
 
 ## Limits
 
