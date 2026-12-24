@@ -40,6 +40,14 @@ export const DEV_CARD_EFFECTS: Record<DevCard, string> = {
 };
 
 export const LEVEL_NAMES = { easy: 'Easy', medium: 'Medium', hard: 'Hard' } as const;
+/** In seconds; 0 is off. */
+export const TURN_LIMIT_NAMES = {
+  0: 'Off',
+  60: '60 s',
+  90: '90 s',
+  120: '120 s',
+} as const;
+
 export const SPEED_NAMES = {
   slow: 'Slow',
   medium: 'Medium',

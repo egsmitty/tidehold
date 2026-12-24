@@ -19,10 +19,12 @@ import type {
 import { LOOKS, type Look } from '../../shared/seating.ts';
 import { PLAYER_NAMES } from '../../shared/strings.ts';
 import { EMOTE_GAP_MS, isEmote, type EmoteId } from '../emotes/emotes.ts';
+import { fallbackAction } from '../../worker/legality.ts';
 import { PAUSE, PAUSE_SCALE, type BotClient } from '../game/controller.ts';
 import { PERSONALITY_ORDER, type OpponentLevel } from '../game/saves.ts';
 import { freshEntropy, randomSeed } from '../game/seeds.ts';
 import type { Speed } from '../game/settings.ts';
+import { TurnClock, isTurnLimit, type TurnLimit, type Wait } from './clock.ts';
 import { nameProblem } from './names.ts';
 import { offerProblem } from './offers.ts';
 import {
@@ -51,12 +53,15 @@ interface Member {
   emoted: number;
   /** A bot plays for them until they are back. */
   replaced: boolean;
+  /** Runs while they are away, until a bot takes over. */
+  patience?: ReturnType<typeof setTimeout> | undefined;
 }
 
 export interface RoomOptions {
   config: GameConfig;
   botLevel: OpponentLevel;
   speed: Speed;
+  turnLimit: TurnLimit;
 }
 
 /** Enough to open the room again after the host's copy was closed. */
@@ -80,6 +85,17 @@ const isLook = (look: unknown): look is Look => {
 const BOT_THROWS_MS = 700;
 const AWAY_MS = 4000;
 const IDLE_MS = 25_000;
+/** How long everyone waits for a lost connection in a game before a bot plays on. */
+export const PATIENCE_MS = 45_000;
+/** In a room that was just opened again, friends need longer to find their way back. */
+export const REOPEN_PATIENCE_MS = 180_000;
+/** What to do for someone whose time is up, without spending anything of theirs. */
+const QUIET_PHASES: GameState['phase']['kind'][] = [
+  'beforeRoll',
+  'actions',
+  'tradePending',
+  'marketDay',
+];
 /** Bots that stand in for someone who left play at this level. */
 const STAND_IN: OpponentLevel = 'medium';
 
@@ -109,6 +125,10 @@ export class RoomHost {
   private closed = false;
   private endPause: (() => void) | null = null;
   private openingTimer: ReturnType<typeof setTimeout> | undefined;
+  private readonly clock = new TurnClock(() => {
+    this.tellClock();
+    void this.runBots();
+  });
   private readonly bots: BotClient;
   private readonly onSave: (saved: SavedRoom | null) => void;
 
@@ -125,11 +145,31 @@ export class RoomHost {
     this.onSave = onSave;
     if (!restored) return;
     const { saved, state, events } = restored;
-    // Rooms saved by an older copy have no speed.
-    this.options = { ...options, speed: options.speed ?? 'medium' };
+    // Rooms saved by an older copy have no speed and no limit.
+    this.options = {
+      ...options,
+      speed: options.speed ?? 'medium',
+      turnLimit: options.turnLimit ?? 0,
+    };
     const { actions, ...replay } = saved.replay;
     this.members = saved.members.map((m) => ({ ...m, link: null, emoted: 0, replaced: false }));
     this.game = { id: ++this.games, state, events, actions: [...actions], replay, opening: null };
+    this.members.forEach((member) => this.beginPatience(member, REOPEN_PATIENCE_MS));
+  }
+
+  /** Can change during a game too, for when someone turns out to be slow. */
+  setTurnLimit(turnLimit: TurnLimit): void {
+    if (!isTurnLimit(turnLimit) || turnLimit === this.options.turnLimit) return;
+    this.options = { ...this.options, turnLimit };
+    if (this.game) this.save();
+    this.tellRoom();
+    this.tick();
+  }
+
+  /** A bot plays for someone who stays away, so that the others don't have to wait. */
+  private beginPatience(member: Member, wait: number): void {
+    clearTimeout(member.patience);
+    member.patience = setTimeout(() => this.replace(this.members.indexOf(member)), wait);
   }
 
   /** Unlike the other options, the speed can change during a game. */
@@ -160,8 +200,10 @@ export class RoomHost {
         member.link = null;
         // In the lobby there is nothing to come back to.
         if (this.game) {
+          this.beginPatience(member, PATIENCE_MS);
           this.tellRoom();
           this.awaitThrow();
+          this.tick();
         } else this.remove(member);
       },
     );
@@ -179,6 +221,7 @@ export class RoomHost {
       const old = member.link;
       member.link = link;
       member.replaced = false;
+      clearTimeout(member.patience);
       if (old !== link) old?.close();
     } else {
       if (this.game) return refuse('playing');
@@ -202,6 +245,7 @@ export class RoomHost {
     this.tellRoom();
     if (this.game) this.sendGame(member);
     this.awaitThrow();
+    this.tick();
     void this.runBots();
     return member;
   }
@@ -257,7 +301,9 @@ export class RoomHost {
       // Their seat stays theirs, but the game should not have to wait for them.
       member.replaced = true;
       member.link = null;
+      clearTimeout(member.patience);
       this.awaitThrow();
+      this.tick();
       void this.runBots();
     } else this.members.splice(this.members.indexOf(member), 1);
     this.tellRoom();
@@ -275,7 +321,8 @@ export class RoomHost {
   /** Lets a bot play for someone who is away, until they are back. */
   replace(seat: PlayerId): void {
     const member = this.members[seat];
-    if (member && member.link === null && this.game) this.remove(member);
+    const over = this.game?.state.phase.kind === 'gameOver';
+    if (member && member.link === null && this.game && !over) this.remove(member);
   }
 
   change(options: Partial<RoomOptions>): void {
@@ -344,6 +391,7 @@ export class RoomHost {
 
   private endOpening(): void {
     if (this.game) this.game.opening = null;
+    this.tick();
     void this.runBots();
   }
 
@@ -352,6 +400,8 @@ export class RoomHost {
     if (!this.game) return;
     this.game = null;
     clearTimeout(this.openingTimer);
+    this.clock.reset();
+    for (const { patience } of this.members) clearTimeout(patience);
     this.onSave(null);
     for (const member of [...this.members])
       if (!member.link) this.members.splice(this.members.indexOf(member), 1);
@@ -364,6 +414,8 @@ export class RoomHost {
     if (this.closed) return;
     this.closed = true;
     clearTimeout(this.openingTimer);
+    this.clock.reset();
+    for (const { patience } of this.members) clearTimeout(patience);
     if (forget) this.onSave(null);
     for (const { link } of this.members) link?.send({ type: 'closed' });
     this.endPause?.();
@@ -393,6 +445,50 @@ export class RoomHost {
         level: member ? STAND_IN : this.options.botLevel,
         personality: this.personalityOf(seat),
       };
+    });
+  }
+
+  /** Looks again at whom the game waits for, and tells everyone how long that may take. */
+  private tick(extra = 0): void {
+    this.clock.wait(this.waitNow(), extra);
+    this.tellClock();
+  }
+
+  private waitNow(): Wait | null {
+    if (!this.game || this.game.opening || this.closed) return null;
+    const { phase, activePlayer, turn, setupPlaced } = this.game.state;
+    const waiting = playersToAct(phase, activePlayer);
+    if (waiting.length === 0) return null;
+    // Whatever the table is asked runs on a clock of its own, so nobody loses time to the others.
+    const asked =
+      phase.kind === 'discarding'
+        ? 'discard'
+        : phase.kind === 'marketDay'
+          ? `market/${phase.queue[0]}`
+          : phase.kind === 'tradePending' && (phase.marketQueue || !waiting.includes(phase.offerer))
+            ? `trade/${phase.offerer}/${waiting.includes(phase.offerer)}`
+            : null;
+    const seats = this.seats();
+    return {
+      limit: this.options.turnLimit,
+      turn: `${turn}/${activePlayer}/${setupPlaced}`,
+      active: activePlayer,
+      question: asked,
+      people: waiting.filter((id) => {
+        const seat = seats[id]!;
+        return seat.kind === 'person' && seat.here;
+      }),
+    };
+  }
+
+  private tellClock(): void {
+    const running = this.game ? this.clock.running() : null;
+    this.members.forEach(({ link }, seat) => {
+      const turned = turnTable(seat, this.playerCount);
+      link?.send({
+        type: 'clock',
+        clock: running && { ...running, players: running.players.map(turned.id) },
+      });
     });
   }
 
@@ -442,6 +538,11 @@ export class RoomHost {
   private actFor(member: Member, sent: Action): void {
     if (!this.game) return;
     const seat = this.members.indexOf(member);
+    this.clock.awake(seat);
+    if (this.clock.isLate(seat)) {
+      member.link?.send({ type: 'turnedDown', message: 'Your time is up, so the game goes on.' });
+      return;
+    }
     let problem: string | null;
     try {
       // Turned back to the host's seating. What a player sends could be anything at all.
@@ -478,6 +579,8 @@ export class RoomHost {
         ...this.positionFor(seat),
       }),
     );
+    // Nobody's time runs while the dice do.
+    this.tick(action.type === 'roll' ? ROLL_MS[this.options.speed] : 0);
     return null;
   }
 
@@ -502,24 +605,25 @@ export class RoomHost {
         const { game } = this;
         const seats = this.seats();
         const seat = playersToAct(game.state.phase, game.state.activePlayer).find(
-          (id) => seats[id]!.kind === 'bot',
+          (id) => seats[id]!.kind === 'bot' || this.clock.isLate(id),
         );
-        const bot = seat === undefined ? null : seats[seat]!;
-        if (seat === undefined || bot?.kind !== 'bot') break;
+        if (seat === undefined) break;
+        const bot = seats[seat]!;
+        const late = bot.kind === 'person';
         const askedAt = game.actions.length;
         const input: Omit<BotInput, 'rng' | 'budget'> = {
           view: getPlayerView(game.state, seat),
           history: getVisibleEvents(game.events, seat),
           legal: getLegalActions(game.state, seat),
-          personality: bot.personality,
+          personality: this.personalityOf(seat),
         };
         const seed = `${game.replay.seed}/move/${seat}/${askedAt}`;
         const [{ action }] = await Promise.all([
-          this.bots.decide(bot.level, input, seed),
+          this.decide(late, late ? STAND_IN : bot.level, input, seed),
           this.pause(this.pauseAfter(game.actions.at(-1))),
         ]);
         // Someone may have moved, come back or closed the room meanwhile.
-        const stillBot = this.seats()[seat]?.kind === 'bot';
+        const stillBot = late ? this.clock.isLate(seat) : this.seats()[seat]?.kind === 'bot';
         if (this.game !== game || game.actions.length !== askedAt || !stillBot) continue;
         const problem = this.apply(action);
         if (problem !== null) throw new Error(problem);
@@ -527,6 +631,18 @@ export class RoomHost {
     } finally {
       this.running = false;
     }
+  }
+
+  /** A bot's move, or the least that has to be done for someone whose time is up. */
+  private async decide(
+    late: boolean,
+    level: OpponentLevel,
+    input: Omit<BotInput, 'rng' | 'budget'>,
+    seed: string,
+  ): Promise<{ action: Action }> {
+    const quiet =
+      late && QUIET_PHASES.includes(input.view.phase.kind) ? fallbackAction(input) : null;
+    return quiet ? { action: quiet } : this.bots.decide(level, input, seed);
   }
 
   private pauseAfter(last: Action | undefined): number {

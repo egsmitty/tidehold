@@ -38,6 +38,7 @@ import type { MenuTab } from './Sheets.tsx';
 import { CoachButton, MenuButton, Notices } from './SideMenu.tsx';
 import { Tray, type Tool } from './Tray.tsx';
 import { useInspected } from './useInspected.ts';
+import { ClockSign } from '../online/ClockSign.tsx';
 import { usePlacement } from './usePlacement.ts';
 import { useShortcuts } from './useShortcuts.ts';
 import { useTableFocus } from './useTableFocus.ts';
@@ -433,6 +434,9 @@ export const Game = ({
           <MenuButton onClick={() => onMenu()} />
           {coachAllowed && settings.guide === 'off' && (
             <CoachButton onClick={() => onGuide('coach')} />
+          )}
+          {snapshot.clock && !introOpen && phase.kind !== 'gameOver' && (
+            <ClockSign clock={snapshot.clock} sound={sound} />
           )}
         </div>
         <Notices snapshot={snapshot} controller={controller} />

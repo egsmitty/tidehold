@@ -4,9 +4,10 @@ import type { Look } from '../../shared/seating.ts';
 import type { EmoteId } from '../emotes/emotes.ts';
 import type { OpponentLevel } from '../game/saves.ts';
 import type { Speed } from '../game/settings.ts';
+import type { Running, TurnLimit } from './clock.ts';
 
 /** Goes up whenever copies of the game stop understanding each other. */
-export const PROTOCOL = 2;
+export const PROTOCOL = 3;
 
 export type Seat =
   /** `here` is false while their connection is down. */
@@ -21,6 +22,8 @@ export interface RoomInfo {
   botLevel: OpponentLevel;
   /** How fast the game goes on every screen. Only the host sets it. */
   speed: Speed;
+  /** Seconds for a turn, or 0. Only the host sets it. */
+  turnLimit: TurnLimit;
   playing: boolean;
   /** In seat order, starting with the reader. */
   seats: Seat[];
@@ -61,6 +64,8 @@ export type ToPlayer =
   | { type: 'thrown'; count: number }
   | ({ type: 'moved'; events: GameEvent[] } & Position)
   | { type: 'emote'; player: PlayerId; emote: EmoteId }
+  /** Whose time is running and how much is left, or null while nobody's is. */
+  | { type: 'clock'; clock: Running | null }
   /** A move the rules don't allow. */
   | { type: 'turnedDown'; message: string }
   /** The host closed the room. */

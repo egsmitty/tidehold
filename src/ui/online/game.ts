@@ -21,6 +21,7 @@ import {
 import type { EmoteId } from '../emotes/emotes.ts';
 import type { GameSetup } from '../game/saves.ts';
 import type { Speed } from '../game/settings.ts';
+import type { Running } from './clock.ts';
 import { offerProblem } from './offers.ts';
 import type { Position, RoomInfo } from './protocol.ts';
 
@@ -92,6 +93,7 @@ export class OnlineGame implements GameTable {
       problems: [],
       saveStatus: 'saved',
       online: room,
+      clock: null,
     };
   }
 
@@ -141,6 +143,12 @@ export class OnlineGame implements GameTable {
   /** The host turned a move down. */
   refused(message: string): void {
     this.update({ problems: [...this.snapshot.problems, message] });
+  }
+
+  setClock(clock: Running | null): void {
+    this.update({
+      clock: clock && { players: clock.players, endsAt: performance.now() + clock.left },
+    });
   }
 
   throwDice(): void {

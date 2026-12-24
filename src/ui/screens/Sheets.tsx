@@ -1,6 +1,6 @@
 import { useId, useRef, useState, type KeyboardEvent } from 'react';
 import type { GameConfig } from '../../engine/types.ts';
-import { SHORTCUTS, SPEED_NAMES } from '../../shared/strings.ts';
+import { SHORTCUTS, SPEED_NAMES, TURN_LIMIT_NAMES } from '../../shared/strings.ts';
 import { Choice, Toggle } from '../components/controls.tsx';
 import { Modal } from '../components/Modal.tsx';
 import type { GameTable } from '../game/controller.ts';
@@ -8,6 +8,8 @@ import { downloadJson } from '../game/download.ts';
 import { readReplay, type RestoredGame } from '../game/saves.ts';
 import { SPEEDS, type Guide, type Settings } from '../game/settings.ts';
 import { Rules } from './HowToPlay.tsx';
+import type { TurnLimit } from '../online/clock.ts';
+import { TurnLimitChoice } from '../online/TurnLimitChoice.tsx';
 import { LeaveRoom, QuitGame, ReplaceGame } from './ReplaceGame.tsx';
 
 const GUIDES: { value: Guide; label: string }[] = [
@@ -26,9 +28,16 @@ interface SettingsProps {
   onChange: (settings: Settings) => void;
   /** Among people there are no learning aids, and the speed is the host's. */
   online?: 'host' | 'guest' | null;
+  timer?: Timer | null;
 }
 
-const SettingsForm = ({ settings, onChange, online = null }: SettingsProps) => {
+/** The room's turn limit. Only the host can change it. */
+interface Timer {
+  limit: TurnLimit;
+  onChange: (limit: TurnLimit) => void;
+}
+
+const SettingsForm = ({ settings, onChange, online = null, timer = null }: SettingsProps) => {
   const set = (change: Partial<Settings>) => onChange({ ...settings, ...change });
   return (
     <div className="settings">
@@ -44,6 +53,14 @@ const SettingsForm = ({ settings, onChange, online = null }: SettingsProps) => {
           options={SPEEDS}
           onChange={(speed) => set({ speed })}
         />
+      )}
+      {timer && online === 'host' && (
+        <TurnLimitChoice value={timer.limit} onChange={timer.onChange} />
+      )}
+      {timer && online === 'guest' && (
+        <p className="note">
+          Turn timer: <b>{TURN_LIMIT_NAMES[timer.limit]}</b>
+        </p>
       )}
       <div className="toggles">
         <Toggle
@@ -194,6 +211,7 @@ export const GameMenu = ({
   onLeave,
   onQuit,
   online = null,
+  timer = null,
   onClose,
 }: {
   controller: GameTable;
@@ -208,6 +226,7 @@ export const GameMenu = ({
   onQuit: () => void;
   /** In an online room: whether this copy runs it. */
   online?: 'host' | 'guest' | null;
+  timer?: Timer | null;
   onClose: () => void;
 }) => {
   const [message, setMessage] = useState('');
@@ -311,7 +330,12 @@ export const GameMenu = ({
               <p className="notice">{SAVE_TROUBLE[saveStatus]} Export the replay to keep it.</p>
             )}
             {tab === 'settings' && (
-              <SettingsForm settings={settings} onChange={onSettings} online={online} />
+              <SettingsForm
+                settings={settings}
+                onChange={onSettings}
+                online={online}
+                timer={timer}
+              />
             )}
             {tab === 'rules' && <Rules />}
             {tab === 'keys' && <Shortcuts online={online !== null} />}

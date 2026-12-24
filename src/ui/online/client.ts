@@ -159,6 +159,8 @@ export class RoomClient {
         return game?.receive(message);
       case 'emote':
         return game?.emoted(message.player, message.emote);
+      case 'clock':
+        return game?.setClock(message.clock);
       case 'turnedDown':
         return game?.refused(message.message);
       case 'refused':

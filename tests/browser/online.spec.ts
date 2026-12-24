@@ -124,7 +124,7 @@ test('friends join by code, play, drop out and come back', async ({ browser }) =
   // Sam's computer goes down. The seat waits, and a bot can play on.
   const samsState = await sam.context.storageState();
   await sam.page.close();
-  const letBot = host.page.getByRole('button', { name: 'Let a bot play for them' });
+  const letBot = host.page.getByRole('button', { name: 'Let a bot play now' });
   await expect(letBot).toBeVisible({ timeout: 40_000 });
   await letBot.click();
   await expect(host.page.locator('.player-panel h3').nth(1)).toHaveText('Sam (bot)');
@@ -295,10 +295,16 @@ test('the host alone sets the speed, and dice, pieces and signs move on every sc
   await create(host, 'Fast');
   await join(guest, await codeOf(host.page));
   await expect(guest.page.getByText(/Speed: fast/)).toBeVisible();
+  await host.page.getByRole('radio', { name: '90 s' }).check({ force: true });
+  await expect(guest.page.getByText(/Turn timer: 90 s/)).toBeVisible();
   await expect(guest.page.getByRole('radio', { name: 'Slow' })).toHaveCount(0);
   await host.page.getByRole('button', { name: 'Start game' }).click();
   const pages = [host.page, guest.page];
   await rollOff(pages);
+  // Everyone sees the same clock.
+  for (const page of pages)
+    await expect(page.getByRole('timer')).toContainText(/[01]:\d\d/, { timeout: 30_000 });
+  await host.page.screenshot({ path: test.info().outputPath('clock.png') });
   for (const page of pages) {
     await page.evaluate(() => {
       const seen = new Set<string>();

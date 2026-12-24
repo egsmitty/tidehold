@@ -103,6 +103,52 @@
   min-height: 72px;
 }
 
+.clock-sign {
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  width: 112px;
+  padding: 0 var(--space-2);
+  border: 3px solid var(--outline);
+  border-radius: 10px;
+  background: var(--wood-700);
+  box-shadow: 0 5px 0 var(--outline);
+  color: var(--text-strong);
+}
+
+.clock-sign > span:first-child {
+  overflow: hidden;
+  max-width: 100%;
+  font-size: var(--size-sm);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.clock-sign b {
+  font: 700 1.9rem / 1 var(--font-display);
+  font-variant-numeric: tabular-nums;
+}
+
+.clock-sign[data-mine='true'] {
+  background: #7a4a10;
+}
+
+.clock-sign[data-hurry='true'] {
+  background: #a3231b;
+  color: #fff;
+  animation: clock-hurry 500ms ease-in-out infinite alternate;
+}
+
+@keyframes clock-hurry {
+  to {
+    transform: scale(1.05);
+  }
+}
+
+[data-motion='reduced'] .clock-sign {
+  animation: none;
+}
+
 .coach-button {
   padding: 0 var(--space-3);
   border: 3px solid var(--outline);

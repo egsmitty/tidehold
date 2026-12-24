@@ -91,6 +91,8 @@ export interface GameSnapshot {
   saveStatus: SaveStatus;
   /** The room this game is played in, or null against the computer. */
   online: RoomInfo | null;
+  /** Online with a limit: whose time is running, and when it ends by `performance.now()`. */
+  clock: { players: readonly PlayerId[]; endsAt: number } | null;
 }
 
 /** How long each computer move stays on screen at least before the next, in milliseconds. */
@@ -238,6 +240,7 @@ export class GameController implements GameTable {
       problems: [],
       saveStatus: 'saved',
       online: null,
+      clock: null,
     };
     // Saved before the first move too, so that a reload keeps the roll-off or an imported game.
     claimSave(this.owner);

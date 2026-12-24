@@ -17,8 +17,9 @@ Everyone picks a color and a logo; what someone has taken is locked for the othe
 
 - The game runs on the host's computer, so the host keeps it open. _Save For Later_ keeps the room:
   the host reopens it and the others join with the same code.
-- Whoever loses the connection keeps their seat and gets back in by themselves. Meanwhile the host can
-  let a bot play for them.
+- Whoever loses the connection keeps their seat and gets back in by themselves. After 45 seconds a bot
+  plays for them until they are back.
+- The host can set a turn timer of 60, 90 or 120 seconds, also during a game.
 - Two computers find each other through the free public service of [PeerJS](https://peerjs.com). It
   sees the room code and network addresses. Names and moves go straight between the players, encrypted.
   Some strict office or school networks block that.

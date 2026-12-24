@@ -19,7 +19,10 @@ export const RoomNotice = ({
   return room?.seats.map((seat, id) =>
     seat.kind === 'person' && !seat.here ? (
       <div key={id} className="notice" role="alert">
-        <p>{seat.name} lost the connection. Their seat is kept for them.</p>
+        <p>
+          {seat.name} lost the connection. If they stay away, a bot plays for them until they are
+          back.
+        </p>
         {host && (
           <button
             type="button"
@@ -27,7 +30,7 @@ export const RoomNotice = ({
             // The host sits in seat 0 of the room, so its own turned seats are the room's.
             onClick={() => host.replace(id)}
           >
-            Let a bot play for them
+            Let a bot play now
           </button>
         )}
       </div>

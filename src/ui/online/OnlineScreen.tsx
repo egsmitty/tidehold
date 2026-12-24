@@ -7,6 +7,7 @@ import {
   HOUSE_RULE_TEXT,
   LEVEL_NAMES,
   SPEED_NAMES,
+  TURN_LIMIT_NAMES,
 } from '../../shared/strings.ts';
 import { COLORS, EMBLEMS } from '../../shared/playerStyle.ts';
 import type { Look } from '../../shared/seating.ts';
@@ -19,6 +20,7 @@ import { SPEEDS } from '../game/settings.ts';
 import { BoardArt } from '../screens/BoardArt.tsx';
 import type { RoomClient } from './client.ts';
 import type { RoomHost } from './host.ts';
+import { TurnLimitChoice } from './TurnLimitChoice.tsx';
 import { Connecting } from './Connecting.tsx';
 import { Entrance } from './Entrance.tsx';
 import type { RoomInfo } from './protocol.ts';
@@ -203,6 +205,7 @@ const HostOptions = ({ room, host }: { room: RoomInfo; host: RoomHost }) => {
           options={SPEEDS}
           onChange={(speed) => host.setSpeed(speed)}
         />
+        <TurnLimitChoice value={room.turnLimit} onChange={(limit) => host.setTurnLimit(limit)} />
       </div>
       <div className="setup-group">
         <fieldset className="board-types">
@@ -251,7 +254,7 @@ const HostOptions = ({ room, host }: { room: RoomInfo; host: RoomHost }) => {
   );
 };
 
-const optionsText = ({ config, speed }: RoomInfo): string => {
+const optionsText = ({ config, speed, turnLimit }: RoomInfo): string => {
   const rules = (Object.keys(HOUSE_RULE_TEXT) as (keyof HouseRules)[])
     .filter((rule) => config.houseRules[rule])
     .map((rule) => HOUSE_RULE_TEXT[rule].name.toLowerCase());
@@ -259,7 +262,7 @@ const optionsText = ({ config, speed }: RoomInfo): string => {
     config.boardType === 'custom' ? "The host's own board" : BOARD_TYPE_TEXT[config.boardType].name;
   return `${board}, first to ${config.targetPoints} points. ${
     rules.length > 0 ? `House rules: ${rules.join(', ')}.` : 'No house rules.'
-  } Speed: ${SPEED_NAMES[speed].toLowerCase()}.`;
+  } Speed: ${SPEED_NAMES[speed].toLowerCase()}. Turn timer: ${TURN_LIMIT_NAMES[turnLimit].toLowerCase()}.`;
 };
 
 const Lobby = ({

@@ -320,6 +320,14 @@ export const App = () => {
           onLeave={leave}
           onQuit={quit}
           online={room && (isHost ? 'host' : 'guest')}
+          timer={
+            room?.room
+              ? {
+                  limit: room.room.turnLimit,
+                  onChange: (limit) => online.session?.host?.setTurnLimit(limit),
+                }
+              : null
+          }
           onClose={close}
         />
       )}

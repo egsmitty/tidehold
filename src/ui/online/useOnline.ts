@@ -24,6 +24,7 @@ const FIRST_OPTIONS: RoomOptions = {
   } satisfies GameConfig,
   botLevel: 'medium',
   speed: 'medium',
+  turnLimit: 0,
 };
 const CODE_TRIES = 5;
 

@@ -2,16 +2,18 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   applyInPlace,
   createGame,
+  emptyCounts,
   getLegalActions,
   getPlayerView,
   getVisibleEvents,
   playReplay,
   playersToAct,
 } from '../../engine/index.ts';
-import type { Action, GameEvent, GameState } from '../../engine/types.ts';
+import { RESOURCES, type Action, type GameEvent, type GameState } from '../../engine/types.ts';
 import { fallbackAction, someStateFor } from '../../worker/legality.ts';
 import type { DecideInput } from '../../worker/protocol.ts';
 import { HUMAN, type BotClient } from '../game/controller.ts';
+import { ANSWER_MS } from './clock.ts';
 import { RoomClient } from './client.ts';
 import type { OnlineGame } from './game.ts';
 import { RoomHost, type RoomOptions, type SavedRoom } from './host.ts';
@@ -30,6 +32,7 @@ const options: RoomOptions = {
   },
   botLevel: 'easy',
   speed: 'instant',
+  turnLimit: 0,
 };
 /** Builds whatever it can, so that games come to an end; the safe move otherwise. */
 const simpleMove = (input: DecideInput): Action | null => {
@@ -356,6 +359,155 @@ describe('an online room', () => {
     await vi.waitFor(() => expect(again.every((p) => gameOf(p))).toBe(true));
     await playOn(again, () => (second.saves.at(-1)?.replay.actions.length ?? 0) > 120);
   }, 30_000);
+});
+
+describe('when someone is slow, leaves or drops out', () => {
+  beforeEach(() => vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'performance'] }));
+  afterEach(() => vi.useRealTimers());
+  const settle = (ms = 0) => vi.advanceTimersByTimeAsync(ms);
+
+  /** Robin hosts and Sam joined. The roll-off is over. */
+  const table = async (limit: 0 | 60 = 0) => {
+    const room = openRoom();
+    const [robin, sam] = [room.join('Robin'), room.join('Sam')];
+    await settle();
+    room.host.setTurnLimit(limit);
+    room.host.start();
+    await settle();
+    for (let i = 0; i < 60 && gameOf(robin)!.getSnapshot().introOpen; i++) {
+      for (const player of [robin, sam])
+        if (gameOf(player)!.getSnapshot().introOpen) rollFor(player);
+      await settle(1000);
+    }
+    await settle(1000);
+    const moves = () => room.saves.at(-1)?.replay.actions.length ?? Infinity;
+    return { ...room, robin, sam, moves };
+  };
+  /** Moves for these players only, for so much time. */
+  const play = async (players: Player[], seconds: number) => {
+    for (let i = 0; i < seconds * 2; i++) {
+      for (const player of players) {
+        const { view, legal } = gameOf(player)!.getSnapshot();
+        if (!playersToAct(view.phase, view.activePlayer).includes(HUMAN)) continue;
+        const action = simpleMove({ view, legal: [...legal], history: [] });
+        if (action) gameOf(player)!.act(action);
+        await settle();
+      }
+      await settle(500);
+    }
+  };
+  const turnOf = (player: Player) => gameOf(player)!.getSnapshot().view.turn;
+  /** Plays until this turn, and no further, because a game at this speed is soon over. */
+  const playTo = async (players: Player[], turn: number, seconds: number) => {
+    for (let i = 0; i < seconds && turnOf(players[0]!) < turn; i++) await play(players, 1);
+    expect(turnOf(players[0]!)).toBeGreaterThanOrEqual(turn);
+  };
+
+  it('waits for a player who thinks, as long as there is no timer', async () => {
+    const { host, robin, sam, moves } = await table(0);
+    await play([robin], 10);
+    const before = moves();
+    await play([robin], 300);
+    expect(moves()).toBe(before);
+    expect(gameOf(sam)!.getSnapshot().yourMove).toBe(true);
+    host.close();
+  });
+
+  it('goes on when a timer runs out, without taking the seat away', async () => {
+    const { host, robin, sam } = await table(60);
+    await play([robin], 10);
+    expect(gameOf(robin)!.getSnapshot().clock!.players).toEqual([1]);
+    expect(gameOf(sam)!.getSnapshot().clock!.players).toEqual([0]);
+    await playTo([robin], 9, 900);
+    expect(robin.client.getSnapshot().room!.seats[1]).toMatchObject({ kind: 'person' });
+    // And Sam can simply play again.
+    await playTo([robin, sam], turnOf(robin) + 5, 40);
+    expect(gameOf(sam)!.getSnapshot().problems).toEqual([]);
+    host.close();
+  });
+
+  it('keeps going when nobody does anything at all', async () => {
+    const { host, robin } = await table(60);
+    for (let i = 0; i < 100 && turnOf(robin) < 12; i++) await settle(30_000);
+    expect(turnOf(robin)).toBeGreaterThanOrEqual(12);
+    host.close();
+  });
+
+  it('can be given a timer in the middle of a game', async () => {
+    const { host, robin, sam, moves } = await table(0);
+    await play([robin], 10);
+    const before = moves();
+    host.setTurnLimit(60);
+    await play([robin], 65);
+    expect(moves()).toBeGreaterThan(before);
+    expect(sam.client.getSnapshot().room!.turnLimit).toBe(60);
+    host.setTurnLimit(0);
+    await settle();
+    expect(gameOf(sam)!.getSnapshot().clock).toBeNull();
+    host.close();
+  });
+
+  it('lets a bot take over by itself when a lost connection stays lost', async () => {
+    const { host, robin, sam, join, moves } = await table(0);
+    await play([robin], 5);
+    // Sam's copy is gone, not only its line, so it does not call back.
+    const before = moves();
+    vi.spyOn(sam.client as unknown as { open: () => Promise<void> }, 'open').mockResolvedValue();
+    sam.cut();
+    await settle();
+    const seat = () => robin.client.getSnapshot().room!.seats[1]!;
+    expect(seat()).toMatchObject({ kind: 'person', here: false });
+    await play([robin], 40);
+    expect(moves()).toBe(before);
+    await settle(6000);
+    expect(seat()).toMatchObject({ kind: 'bot', name: 'Sam (bot)' });
+    await playTo([robin], 5, 60);
+    const back = join('Sam');
+    await settle();
+    expect(seat()).toMatchObject({ kind: 'person', name: 'Sam', here: true });
+    await playTo([robin, back], turnOf(robin) + 5, 40);
+    host.close();
+  });
+
+  it('gets a player back in by themselves after a short break, with nothing lost', async () => {
+    const { host, robin, sam } = await table(0);
+    await play([robin, sam], 10);
+    sam.cut();
+    await settle();
+    expect(sam.client.getSnapshot().status).toBe('lost');
+    await settle(4000);
+    expect(sam.client.getSnapshot().status).toBe('joined');
+    await play([robin, sam], 10);
+    await settle(60_000);
+    expect(robin.client.getSnapshot().room!.seats[1]).toMatchObject({ kind: 'person', here: true });
+    expect(turnOf(sam)).toBe(turnOf(robin));
+    host.close();
+  });
+
+  it('answers a trade, or gives up cards, for someone who does not', async () => {
+    const { host, robin, sam } = await table(60);
+    let asked = 0;
+    for (let i = 0; i < 400 && asked < 2; i++) {
+      await play([robin, sam], 1);
+      const { view } = gameOf(robin)!.getSnapshot();
+      if (view.phase.kind !== 'actions' || view.activePlayer !== HUMAN) continue;
+      const mine = RESOURCES.find((resource) => view.own.hand[resource] > 0);
+      if (!mine) continue;
+      const other = RESOURCES.find((resource) => resource !== mine)!;
+      const terms = {
+        give: { ...emptyCounts(), [mine]: 1 },
+        want: { ...emptyCounts(), [other]: 1 },
+      };
+      if (gameOf(robin)!.act({ player: HUMAN, type: 'offerTrade', terms }) !== null) continue;
+      asked++;
+      await settle(ANSWER_MS + 5000);
+      const { phase } = gameOf(robin)!.getSnapshot().view;
+      // Everyone has answered now, or the offer is closed.
+      if (phase.kind === 'tradePending') expect(phase.responses[1]).not.toBeNull();
+    }
+    expect(asked).toBeGreaterThan(0);
+    host.close();
+  });
 });
 
 describe('looks and faces', () => {
