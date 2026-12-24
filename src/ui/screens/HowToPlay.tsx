@@ -172,8 +172,8 @@ export const Rules = () => {
           </p>
           <ol className="steps">
             <li>
-              <b>Roll the dice.</b> You may play one development card first. Every roll is truly
-              random.
+              <b>Roll the dice.</b> Press the button, or pick the dice up and throw them. You may
+              play one development card first. Every roll is truly random.
             </li>
             <li>
               <b>Trade, build and buy</b> as often as you can afford, in any order. You may play a

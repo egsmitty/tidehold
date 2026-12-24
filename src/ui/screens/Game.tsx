@@ -12,6 +12,7 @@ import type { Guide, Settings } from '../game/settings.ts';
 import { CoachPanel } from '../guide/CoachPanel.tsx';
 import { Tutorial } from '../guide/Tutorial.tsx';
 import { DicePair, ThrownDice } from '../motion/Dice.tsx';
+import { LooseDice, flingFromTable, type Fling } from '../motion/LooseDice.tsx';
 import { Emotes } from '../emotes/Emotes.tsx';
 import { CutIn } from '../motion/CutIn.tsx';
 import { CUT_MS } from '../motion/cuts.ts';
@@ -211,8 +212,11 @@ export const Game = ({
   };
 
   const justRolled = useRef(false);
-  const roll = () => {
+  /** How the dice left the hand, for the throw that follows. */
+  const [fling, setFling] = useState<Fling | null>(null);
+  const roll = (thrown: Fling | null = flingFromTable()) => {
     justRolled.current = true;
+    setFling(thrown);
     act({ player: HUMAN, type: 'roll' });
   };
   // End turn appears where Roll was. A second click or key press meant for Roll must not end the turn.
@@ -266,7 +270,7 @@ export const Game = ({
     snapshot.yourMove && (phase.kind === 'beforeRoll' || phase.kind === 'actions');
 
   useShortcuts({
-    r: when(reasons.roll, roll),
+    r: when(reasons.roll, () => roll()),
     e: when(reasons.endTurn, endTurn),
     '1': when(reasons.build.road, () => toggleTool('road')),
     '2': when(reasons.build.settlement, () => toggleTool('settlement')),
@@ -378,8 +382,10 @@ export const Game = ({
             seven
             pace={pace}
             still={reducedMotion}
+            fling={scene.toss.player === HUMAN ? fling : null}
           />
         )}
+        {reasons.roll === null && !scene.toss && <LooseDice sound={sound} onRoll={roll} />}
         {freeRoad && snapshot.yourMove && !waiting ? (
           <RoadBuilderSign {...freeRoad} picked={chosen.length} note={lastRoadNote} />
         ) : (
@@ -498,7 +504,7 @@ export const Game = ({
         turnOf={turnOf}
         reasons={reasons}
         tool={tool}
-        onRoll={roll}
+        onRoll={() => roll()}
         onEndTurn={endTurn}
         onTool={toggleTool}
         onBuyCard={buyCard}

@@ -3,6 +3,7 @@ import { BELL, METAL, SKIN, STONE, WOOD, jitter, type Tape } from './tape.ts';
 
 export type SoundName =
   | 'dice'
+  | 'rattle'
   | 'build'
   | 'trade'
   | 'robber'
@@ -98,6 +99,21 @@ export const EFFECTS: Record<SoundName, Effect> = {
         });
       });
       for (let i = 0; i < 5; i++) land((0.88 + i * 0.03) * stretch, 0.16 - i * 0.025);
+    },
+  },
+  /** Two dice knock together in a closed hand. */
+  rattle: {
+    length: () => 0.12,
+    level: 0.35,
+    draw: (tape) => {
+      [0, 0.04 * jitter(0.4)].forEach((at, i) => {
+        tape.strike(at, WOOD, 1500 * jitter(0.25), {
+          decay: 0.012,
+          volume: 1 - i * 0.4,
+          hard: 0.7,
+        });
+        tape.hiss(at, 0.01, { band: 3600, volume: 0.35 });
+      });
     },
   },
   /** Two blows of a mallet, and the piece settles. */
