@@ -16,7 +16,9 @@ import type {
   PlayerId,
   Replay,
 } from '../../engine/types.ts';
+import { LOOKS, type Look } from '../../shared/seating.ts';
 import { PLAYER_NAMES } from '../../shared/strings.ts';
+import { EMOTE_GAP_MS, isEmote, type EmoteId } from '../emotes/emotes.ts';
 import { PAUSE, PAUSE_SCALE, type BotClient } from '../game/controller.ts';
 import { PERSONALITY_ORDER, type OpponentLevel } from '../game/saves.ts';
 import { freshEntropy, randomSeed } from '../game/seeds.ts';
@@ -40,7 +42,10 @@ interface Member {
   /** A secret of their copy of the game, by which a returning player is recognized. */
   key: string;
   name: string;
+  look: Look;
   link: HostLink | null;
+  /** When they last sent an emote. */
+  emoted: number;
   /** A bot plays for them until they are back. */
   replaced: boolean;
 }
@@ -56,13 +61,18 @@ export interface SavedRoom {
   version: 1;
   code: string;
   options: RoomOptions;
-  members: { key: string; name: string }[];
+  members: { key: string; name: string; look: Look }[];
   replay: Replay;
 }
 
 /** How long a roll takes to watch, before the next bot moves. */
 const ROLL_MS: Record<Speed, number> = { slow: 5200, medium: 3600, fast: 2500, instant: 0 };
 const MOST_PLAYERS = 4;
+
+const isLook = (look: unknown): look is Look => {
+  const { color, emblem } = (look ?? {}) as Partial<Look>;
+  return [color, emblem].every((n) => Number.isInteger(n) && n! >= 0 && n! < LOOKS);
+};
 /** Bots that stand in for someone who left play at this level. */
 const STAND_IN: OpponentLevel = 'medium';
 
@@ -107,7 +117,7 @@ export class RoomHost {
     if (!restored) return;
     const { saved, state, events } = restored;
     const { actions, ...replay } = saved.replay;
-    this.members = saved.members.map((m) => ({ ...m, link: null, replaced: false }));
+    this.members = saved.members.map((m) => ({ ...m, link: null, emoted: 0, replaced: false }));
     this.game = { id: ++this.games, state, events, actions: [...actions], replay };
   }
 
@@ -124,6 +134,8 @@ export class RoomHost {
         if (message.type === 'hello') member ??= this.welcome(link, message);
         else if (member?.link !== link) return;
         else if (message.type === 'act') this.actFor(member, message.action);
+        else if (message.type === 'look') this.dress(member, message.look);
+        else if (message.type === 'emote') this.emote(member, message.emote);
         else if (message.type === 'leave') this.remove(member);
       },
       () => {
@@ -155,7 +167,12 @@ export class RoomHost {
       member = {
         key: hello.key,
         name: this.freeName(cleanName(hello.name) || 'Guest'),
+        look: this.freeLook(
+          this.members.map(({ look }) => look),
+          isLook(hello.look) ? hello.look : undefined,
+        ),
         link,
+        emoted: 0,
         replaced: false,
       };
       this.members.push(member);
@@ -175,6 +192,44 @@ export class RoomHost {
     let free = name;
     for (let i = 2; taken.has(free.toLowerCase()); i++) free = `${name} ${i}`;
     return free;
+  }
+
+  /** What nobody in `taken` has, as close to the wish as possible. */
+  private freeLook(taken: readonly Look[], wish?: Look): Look {
+    const free = (part: keyof Look) => {
+      const used = new Set(taken.map((look) => look[part]));
+      if (wish && !used.has(wish[part])) return wish[part];
+      return Array.from({ length: LOOKS }, (_, i) => i).find((i) => !used.has(i))!;
+    };
+    return { color: free('color'), emblem: free('emblem') };
+  }
+
+  /** Bots never stand in the way: they take what the people leave. */
+  private looks(): Look[] {
+    const looks = this.members.map(({ look }) => look);
+    while (looks.length < this.playerCount) looks.push(this.freeLook(looks));
+    return looks;
+  }
+
+  private dress(member: Member, look: Look): void {
+    if (this.game || !isLook(look)) return;
+    const taken = this.members.some(
+      (other) =>
+        other !== member && (other.look.color === look.color || other.look.emblem === look.emblem),
+    );
+    if (!taken) member.look = { color: look.color, emblem: look.emblem };
+    // Also when it was taken, so that their screen shows by whom.
+    this.tellRoom();
+  }
+
+  private emote(member: Member, emote: EmoteId): void {
+    const now = performance.now();
+    if (!this.game || !isEmote(emote) || now - member.emoted < EMOTE_GAP_MS) return;
+    member.emoted = now;
+    const from = this.members.indexOf(member);
+    this.members.forEach(({ link }, seat) =>
+      link?.send({ type: 'emote', player: turnTable(seat, this.playerCount).id(from), emote }),
+    );
   }
 
   private remove(member: Member): void {
@@ -273,6 +328,7 @@ export class RoomHost {
 
   private tellRoom(): void {
     const seats = this.seats();
+    const looks = this.looks();
     this.members.forEach((member, seat) => {
       const turned = turnTable(seat, this.playerCount);
       const room: RoomInfo = {
@@ -280,7 +336,7 @@ export class RoomHost {
         ...this.options,
         playing: this.game !== null,
         seats: turned.list(seats),
-        colors: turned.list(seats.map((_, i) => i)),
+        looks: turned.list(looks),
         host: turned.id(0),
       };
       member.link?.send({ type: 'room', room });
@@ -355,7 +411,7 @@ export class RoomHost {
       version: 1,
       code: this.code,
       options: this.options,
-      members: this.members.map(({ key, name }) => ({ key, name })),
+      members: this.members.map(({ key, name, look }) => ({ key, name, look })),
       replay: { ...replay, actions },
     });
   }

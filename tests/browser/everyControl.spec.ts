@@ -76,7 +76,7 @@ const faults = (page: Page): Promise<string[]> =>
 const CONTROLS = 'button:not([aria-disabled]):not([disabled]), label, [role=tab], summary';
 /** These leave the screen, open a file window or download something. Other tests cover them. */
 const LEAVES =
-  /Import|Export|Copy bug|Start game|Resume|Play again|Rematch|again|New game|Same setup/;
+  /Import|Export|Copy bug|Start game|Resume|Play again|Rematch|again|New game|Home|Same setup/;
 
 /** Presses each control inside `area` once, opening the screen again whenever a press closed it. */
 const pressAll = async (page: Page, area: string, open: () => Promise<void>) => {

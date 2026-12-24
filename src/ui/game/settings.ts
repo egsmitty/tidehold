@@ -10,8 +10,12 @@ export interface Settings {
   sound: boolean;
   /** Adds to the system preference; it can't turn that preference off. */
   reducedMotion: boolean;
+  /** Big moments, such as a theft, take the whole screen for a second. */
+  drama: boolean;
   /** Turns down every offer from a computer player without asking. */
   noTrades: boolean;
+  /** Faces that the others at the table make. */
+  emotes: boolean;
   showPips: boolean;
   guide: Guide;
   studyMode: boolean;
@@ -21,7 +25,9 @@ export const DEFAULT_SETTINGS: Settings = {
   speed: 'medium',
   sound: false,
   reducedMotion: false,
+  drama: true,
   noTrades: false,
+  emotes: true,
   showPips: false,
   guide: 'off',
   studyMode: false,
@@ -37,7 +43,15 @@ export const loadSettings = (): Settings => {
     const stored = JSON.parse(localStorage.getItem(KEY) ?? '{}') as Record<string, unknown> | null;
     const result = { ...DEFAULT_SETTINGS };
     if (!stored) return result;
-    for (const key of ['sound', 'noTrades', 'reducedMotion', 'showPips', 'studyMode'] as const) {
+    for (const key of [
+      'sound',
+      'noTrades',
+      'reducedMotion',
+      'drama',
+      'emotes',
+      'showPips',
+      'studyMode',
+    ] as const) {
       if (typeof stored[key] === 'boolean') result[key] = stored[key];
     }
     // Medium used to be called normal.

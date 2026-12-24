@@ -56,6 +56,18 @@ const SettingsForm = ({ settings, onChange }: SettingsProps) => {
           onChange={(noTrades) => set({ noTrades })}
         />
         <Toggle
+          label="Big moments"
+          detail="Thefts, knights, awards and more take over the screen for a second. Click to skip one."
+          checked={settings.drama}
+          onChange={(drama) => set({ drama })}
+        />
+        <Toggle
+          label="Emotes"
+          detail="Shows the faces that other players make. Off: you see none of them."
+          checked={settings.emotes}
+          onChange={(emotes) => set({ emotes })}
+        />
+        <Toggle
           label="Reduced motion"
           detail="Stops tumbling dice, travelling cards and moving water. Your system setting also does this."
           checked={settings.reducedMotion}

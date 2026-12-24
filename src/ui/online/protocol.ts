@@ -1,5 +1,7 @@
 import type { Personality } from '../../bots/index.ts';
-import type { Action, GameConfig, GameEvent, PlayerView } from '../../engine/types.ts';
+import type { Action, GameConfig, GameEvent, PlayerId, PlayerView } from '../../engine/types.ts';
+import type { Look } from '../../shared/seating.ts';
+import type { EmoteId } from '../emotes/emotes.ts';
 import type { OpponentLevel } from '../game/saves.ts';
 
 /** Goes up whenever copies of the game stop understanding each other. */
@@ -21,15 +23,17 @@ export interface RoomInfo {
   playing: boolean;
   /** In seat order, starting with the reader. */
   seats: Seat[];
-  /** The same people see the same colors: which color each of `seats` has. */
-  colors: number[];
+  /** The color and emblem of each of `seats`. No two have the same color or the same emblem. */
+  looks: Look[];
   /** Which of `seats` is the host. */
   host: number;
 }
 
 /** From a player to the host. */
 export type ToHost =
-  | { type: 'hello'; protocol: number; name: string; key: string }
+  | { type: 'hello'; protocol: number; name: string; key: string; look?: Look }
+  | { type: 'look'; look: Look }
+  | { type: 'emote'; emote: EmoteId }
   | { type: 'act'; action: Action }
   | { type: 'leave' }
   | { type: 'ping' };
@@ -49,6 +53,7 @@ export type ToPlayer =
   /** The whole game so far: at the start, and for whoever comes back. */
   | ({ type: 'game'; game: number; events: GameEvent[]; fresh: boolean } & Position)
   | ({ type: 'moved'; events: GameEvent[] } & Position)
+  | { type: 'emote'; player: PlayerId; emote: EmoteId }
   /** A move the rules don't allow. */
   | { type: 'turnedDown'; message: string }
   /** The host closed the room. */

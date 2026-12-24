@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
 import { countCards } from '../../engine/index.ts';
 import { RESOURCES, type PlayerId, type PointBreakdown } from '../../engine/types.ts';
 import { playerStyle } from '../../shared/playerStyle.ts';
-import { RESOURCE_NAMES } from '../../shared/strings.ts';
+import { GAME_TITLE, RESOURCE_NAMES } from '../../shared/strings.ts';
 import { AwardIcon, DevCardIcon, Emblem, PieceIcon, ResourceIcon } from '../art/index.ts';
 import { bestMoment } from '../game/bestMoment.ts';
 import { HUMAN, type GameSnapshot } from '../game/controller.ts';
@@ -201,6 +201,42 @@ const PointsTable = ({
   );
 };
 
+/** Only the desktop app can close itself. */
+const IN_APP = globalThis.location?.protocol === 'tidehold:';
+
+const HOUSE = 'M3 11.5 12 3l9 8.5h-2.6V21h-5v-6h-2.8v6h-5v-9.5Z';
+
+/** One way to go on from here. */
+const Way = ({
+  title,
+  detail,
+  primary = false,
+  home = false,
+  onClick,
+}: {
+  title: string;
+  detail: string;
+  primary?: boolean;
+  home?: boolean;
+  onClick: () => void;
+}) => (
+  <button
+    type="button"
+    className={primary ? 'block block-primary' : home ? 'block block-home' : 'block'}
+    onClick={onClick}
+  >
+    {home && (
+      <svg viewBox="0 0 24 24" width="34" height="34" aria-hidden="true">
+        <path d={HOUSE} fill="currentColor" />
+      </svg>
+    )}
+    <span>
+      {title}
+      <small>{detail}</small>
+    </span>
+  </button>
+);
+
 interface VictoryProps {
   snapshot: GameSnapshot;
   /** The game has just been won, so the results slide up over the board. */
@@ -269,102 +305,96 @@ export const Victory = ({
           )}
         </div>
       </header>
+      <div className="victory-stats">
+        <PointsTable points={points} winner={winner} order={order} />
+        <div className="victory-lower">
+          <DiceHistogram rolls={stats.rolls} rollCount={stats.rollCount} />
+          <section className="gained">
+            <h2>Resources gained</h2>
+            <table>
+              <thead>
+                <tr>
+                  <th scope="col">Player</th>
+                  {RESOURCES.map((resource) => (
+                    <th key={resource} scope="col">
+                      <ResourceIcon resource={resource} size={30} />
+                      <span>{RESOURCE_NAMES[resource]}</span>
+                    </th>
+                  ))}
+                  <th scope="col">All</th>
+                </tr>
+              </thead>
+              <tbody>
+                {stats.gained.map((cards, player) => (
+                  <tr key={player}>
+                    <th scope="row">
+                      <Emblem player={player} size={28} />
+                      {nameOf(player)}
+                    </th>
+                    {RESOURCES.map((resource) => (
+                      <td key={resource} className={cards[resource] ? undefined : 'is-zero'}>
+                        {cards[resource]}
+                      </td>
+                    ))}
+                    <td className="total">{countCards(cards)}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+            <p className="note">
+              From the dice, starting cards and Harvest. Trades and steals are not counted.
+            </p>
+          </section>
+        </div>
+      </div>
       <nav className="victory-actions" aria-label="What next">
+        <h2>What next?</h2>
         {online && onRoom && (
-          <button type="button" className="block block-primary" onClick={onRoom}>
-            <span>
-              Back to the room
-              <small>Everyone goes along, for another game</small>
-            </span>
-          </button>
+          <Way primary title="Back to the lobby" detail="Everyone goes along" onClick={onRoom} />
         )}
         {online && !onRoom && (
-          <p role="status">The host can take everyone back to the room for another game.</p>
+          <p role="status">The host can take everyone back to the lobby for another game.</p>
         )}
         {!online && (
-          <button type="button" className="block block-primary" onClick={onRematch}>
-            <span>
-              Rematch
-              <small>{seeded ? 'Same opponents, new island' : 'Same opponents, same island'}</small>
-            </span>
-          </button>
+          <Way
+            primary
+            title="Rematch"
+            detail={seeded ? 'Same opponents, new island' : 'Same opponents, same island'}
+            onClick={onRematch}
+          />
         )}
+
+        <Way
+          home
+          title="Home"
+          detail={
+            !online
+              ? 'New game or other settings'
+              : onRoom
+                ? 'Closes the room for everyone'
+                : 'Leaves the room'
+          }
+          onClick={onNewGame}
+        />
+        {IN_APP && (
+          <Way title="Quit" detail={`Closes ${GAME_TITLE}`} onClick={() => window.close()} />
+        )}
+        <h2>More</h2>
         {seeded && !online && (
-          <button type="button" className="block" onClick={onSameBoard}>
-            <span>
-              Same board
-              <small>Same island, new dice</small>
-            </span>
-          </button>
+          <Way title="Same board" detail="Same island, new dice" onClick={onSameBoard} />
         )}
-        <button type="button" className="block" onClick={onNewGame}>
-          <span>
-            {online ? 'Leave' : 'New game'}
-            <small>{online ? 'Back to the start screen' : 'Change the settings'}</small>
-          </span>
-        </button>
-        <button type="button" className="block" onClick={onViewBoard}>
-          <span>
-            View the board
-            <small>See how it ended</small>
-          </span>
-        </button>
+        <Way title="View the board" detail="See how it ended" onClick={onViewBoard} />
         {!online && (
-          <button
-            type="button"
-            className="block"
+          <Way
+            title="Export replay"
+            detail="Save this game to a file"
             onClick={() => setMessage(`Saved ${onExport()} to your downloads.`)}
-          >
-            <span>
-              Export replay
-              <small>Save this game to a file</small>
-            </span>
-          </button>
+          />
         )}
+        <p className="victory-message" role="status">
+          {message}
+        </p>
       </nav>
-      <p className="victory-message" role="status">
-        {message}
-      </p>
-      <PointsTable points={points} winner={winner} order={order} />
-      <div className="victory-lower">
-        <DiceHistogram rolls={stats.rolls} rollCount={stats.rollCount} />
-        <section className="gained">
-          <h2>Resources gained</h2>
-          <table>
-            <thead>
-              <tr>
-                <th scope="col">Player</th>
-                {RESOURCES.map((resource) => (
-                  <th key={resource} scope="col">
-                    <ResourceIcon resource={resource} size={30} />
-                    <span>{RESOURCE_NAMES[resource]}</span>
-                  </th>
-                ))}
-                <th scope="col">All</th>
-              </tr>
-            </thead>
-            <tbody>
-              {stats.gained.map((cards, player) => (
-                <tr key={player}>
-                  <th scope="row">
-                    <Emblem player={player} size={28} />
-                    {nameOf(player)}
-                  </th>
-                  {RESOURCES.map((resource) => (
-                    <td key={resource} className={cards[resource] ? undefined : 'is-zero'}>
-                      {cards[resource]}
-                    </td>
-                  ))}
-                  <td className="total">{countCards(cards)}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-          <p className="note">
-            From the dice, starting cards and Harvest. Trades and steals are not counted.
-          </p>
-        </section>
-      </div>
     </main>
   );
 };

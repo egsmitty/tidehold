@@ -31,6 +31,9 @@ import {
 import { freshEntropy } from './seeds.ts';
 import type { Speed } from './settings.ts';
 
+import { EMOTE_GAP_MS, type EmoteId } from '../emotes/emotes.ts';
+import { answersTo, reactionsTo, type Face } from '../emotes/reactions.ts';
+
 /** The person playing always sits in seat 0. */
 export const HUMAN: PlayerId = 0;
 
@@ -110,6 +113,8 @@ export const PAUSE_SCALE: Partial<Record<Action['type'], number>> = {
  */
 export type EventWatcher = (events: GameEvent[], after: PlayerView) => number | void;
 
+export type EmoteWatcher = (player: PlayerId, emote: EmoteId) => void;
+
 let nextId = 1;
 /** Tells one game from the next, so that React starts each with a clean screen. */
 export const newTableId = (): number => nextId++;
@@ -134,6 +139,9 @@ export interface GameTable {
   setPaused(paused: boolean, by?: string): void;
   /** Cuts the current pause short. */
   skip(): void;
+  /** Shows everyone at the table a face. */
+  emote(emote: EmoteId): void;
+  onEmote(watcher: EmoteWatcher): () => void;
   /** Why the human can't do this now, or null when they can. */
   whyNot(action: Action): string | null;
   /** What the human could do next if they made these moves first. Nothing is played. */
@@ -159,6 +167,9 @@ export class GameController implements GameTable {
   private snapshot: GameSnapshot;
   private readonly watchers = new Set<() => void>();
   private readonly eventWatchers = new Set<EventWatcher>();
+  private readonly emoteWatchers = new Set<EmoteWatcher>();
+  private emoted = -Infinity;
+  private readonly comebacks = new Set<ReturnType<typeof setTimeout>>();
   private speed: Speed = 'medium';
   private endPause: (() => void) | null = null;
   /** Until then the last move is still being shown. */
@@ -239,6 +250,34 @@ export class GameController implements GameTable {
   onEvents(watcher: EventWatcher): () => void {
     this.eventWatchers.add(watcher);
     return () => this.eventWatchers.delete(watcher);
+  }
+
+  onEmote(watcher: EmoteWatcher): () => void {
+    this.emoteWatchers.add(watcher);
+    return () => this.emoteWatchers.delete(watcher);
+  }
+
+  emote(emote: EmoteId): void {
+    const now = performance.now();
+    if (now - this.emoted < EMOTE_GAP_MS) return;
+    this.emoted = now;
+    this.showEmote(HUMAN, emote);
+    this.comeBack(answersTo(emote, this.snapshot.view.players.length));
+  }
+
+  private showEmote(player: PlayerId, emote: EmoteId): void {
+    this.emoteWatchers.forEach((watcher) => watcher(player, emote));
+  }
+
+  /** The computer players have feelings too, or at least they show some. */
+  private comeBack(faces: readonly Face[]): void {
+    for (const { player, emote, after } of faces) {
+      const timer = setTimeout(() => {
+        this.comebacks.delete(timer);
+        this.showEmote(player, emote);
+      }, after);
+      this.comebacks.add(timer);
+    }
   }
 
   setSpeed(speed: Speed): void {
@@ -359,6 +398,8 @@ export class GameController implements GameTable {
     this.adviser?.dispose();
     this.watchers.clear();
     this.eventWatchers.clear();
+    this.emoteWatchers.clear();
+    this.comebacks.forEach(clearTimeout);
   }
 
   private readonly allProblems: string[] = [];
@@ -412,6 +453,9 @@ export class GameController implements GameTable {
     const visible = getVisibleEvents(result.events, HUMAN);
     const waits = [...this.eventWatchers].map((watcher) => watcher(visible, next.view) ?? 0);
     const scene = Math.max(0, ...waits);
+    // Nobody has time for faces at full speed.
+    if (this.speed !== 'instant' && this.emoteWatchers.size > 0)
+      this.comeBack(reactionsTo(visible, next.view.players.length, scene));
     const pause = PAUSE[this.speed] * (PAUSE_SCALE[action.type] ?? 1);
     const least = action.player === HUMAN ? 0 : pause;
     const breath = scene > 0 ? pause * BREATH : 0;

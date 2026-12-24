@@ -1,3 +1,4 @@
+import type { Look } from '../../shared/seating.ts';
 import { playReplay } from '../../engine/index.ts';
 import type { SavedRoom } from './host.ts';
 import { cleanCode, cleanName } from './protocol.ts';
@@ -11,6 +12,8 @@ export interface Player {
   name: string;
   /** Proves to a host that this is the same player as before. */
   key: string;
+  /** What they chose last time. */
+  look?: Look;
 }
 
 const read = (key: string): unknown => {
@@ -32,7 +35,7 @@ const write = (key: string, value: unknown): void => {
 export const loadPlayer = (): Player => {
   const stored = read(PLAYER_KEY) as Partial<Player> | null;
   const key = typeof stored?.key === 'string' && stored.key ? stored.key : crypto.randomUUID();
-  return { name: cleanName(stored?.name), key };
+  return { name: cleanName(stored?.name), key, ...(stored?.look && { look: stored.look }) };
 };
 export const savePlayer = (player: Player): void => write(PLAYER_KEY, player);
 
@@ -49,6 +52,7 @@ export const loadRoom = () => {
   const saved = read(ROOM_KEY) as SavedRoom | null;
   if (saved?.version !== 1) return null;
   try {
+    if (!saved.members.every(({ look }) => look)) return null;
     const { state, events } = playReplay(saved.replay);
     return state.phase.kind === 'gameOver' ? null : { saved, state, events };
   } catch {

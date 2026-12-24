@@ -1,0 +1,208 @@
+/* The button floats over the far corner of the sea, away from the dice; its tray opens downward. */
+.emotes {
+  position: relative;
+  z-index: 6;
+  grid-area: sea;
+  align-self: start;
+  justify-self: end;
+  margin: 14px 14px 0 0;
+}
+
+.emote-button {
+  display: grid;
+  place-items: center;
+  width: 60px;
+  height: 60px;
+  border: 3px solid var(--outline);
+  border-radius: 50%;
+  background: var(--wood-500);
+  box-shadow:
+    inset 0 2px 0 rgb(255 226 176 / 0.3),
+    0 4px 10px rgb(0 0 0 / 0.5);
+  cursor: pointer;
+}
+
+.emote-button:hover,
+.emote-button[aria-expanded='true'] {
+  background: var(--accent);
+}
+
+.emote-tray {
+  position: absolute;
+  top: 72px;
+  right: 0;
+  width: 380px;
+  max-width: 88vw;
+  padding: 12px;
+  border: 3px solid var(--outline);
+  border-radius: 16px;
+  background: var(--wood-700) var(--grain);
+  box-shadow: 0 14px 34px rgb(0 0 0 / 0.6);
+  transform-origin: calc(100% - 30px) 0;
+  animation: emote-tray 160ms var(--ease-out);
+}
+
+.emote-faces {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 8px;
+}
+
+.emote-phrases {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+  margin-top: 10px;
+}
+
+.emote-tray button {
+  display: grid;
+  place-items: center;
+  min-height: 48px;
+  border: 2px solid var(--outline);
+  border-radius: 10px;
+  background: var(--wood-500);
+  color: var(--text-strong);
+  font-weight: var(--weight-bold);
+  cursor: pointer;
+}
+
+.emote-tray button:hover {
+  background: var(--wood-300);
+}
+
+.emote-faces button {
+  height: 82px;
+}
+
+.emote-faces button:hover .face {
+  transform: scale(1.12) rotate(-4deg);
+}
+
+.emote-bubble {
+  position: fixed;
+  z-index: 32;
+  padding: 8px 12px;
+  border: 4px solid #1b110b;
+  border-radius: 26px;
+  background: #fff8ea;
+  box-shadow: 0 10px 24px rgb(0 0 0 / 0.5);
+  color: #1b110b;
+  pointer-events: none;
+  transform-origin: 0 50%;
+  animation: emote-bubble 2800ms both;
+}
+
+.emote-bubble::before {
+  position: absolute;
+  top: calc(50% - 11px);
+  left: -13px;
+  width: 18px;
+  height: 18px;
+  border: 4px solid #1b110b;
+  border-width: 0 0 4px 4px;
+  background: #fff8ea;
+  content: '';
+  rotate: 45deg;
+}
+
+.emote-bubble .face {
+  display: block;
+}
+
+.emote-bubble.is-text {
+  padding: 14px 22px;
+  font: 700 1.9rem / 1 var(--font-display);
+  white-space: nowrap;
+}
+
+.emote-bubble :is(.face-laugh, .face-robber) {
+  animation: emote-shake 260ms ease-in-out infinite alternate;
+}
+
+.emote-bubble .face-angry {
+  animation: emote-tremble 90ms linear infinite alternate;
+}
+
+.emote-bubble :is(.face-love, .face-cool) {
+  animation: emote-sway 700ms ease-in-out infinite alternate;
+}
+
+.emote-bubble .face-wow {
+  animation: emote-jump 520ms ease-out infinite alternate;
+}
+
+.emote-bubble :is(.face-cry, .face-sleepy) {
+  animation: emote-sway 1300ms ease-in-out infinite alternate;
+}
+
+@keyframes emote-tray {
+  from {
+    opacity: 0;
+    transform: scale(0.6);
+  }
+}
+
+@keyframes emote-bubble {
+  0% {
+    opacity: 0;
+    transform: translateY(-50%) scale(0.1);
+  }
+  8% {
+    opacity: 1;
+    transform: translateY(-50%) scale(1.18);
+  }
+  13%,
+  90% {
+    opacity: 1;
+    transform: translateY(-50%);
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(-50%) scale(0.7);
+  }
+}
+
+@keyframes emote-shake {
+  from {
+    transform: translateY(3px) rotate(-5deg);
+  }
+  to {
+    transform: translateY(-4px) rotate(5deg);
+  }
+}
+
+@keyframes emote-tremble {
+  from {
+    transform: translate(-2px, 1px);
+  }
+  to {
+    transform: translate(2px, -1px);
+  }
+}
+
+@keyframes emote-sway {
+  from {
+    transform: rotate(-6deg);
+  }
+  to {
+    transform: rotate(6deg);
+  }
+}
+
+@keyframes emote-jump {
+  from {
+    transform: none;
+  }
+  to {
+    transform: translateY(-8px) scale(1.05);
+  }
+}
+
+[data-motion='reduced'] :is(.emote-bubble, .emote-bubble .face, .emote-tray) {
+  animation: none;
+}
+
+[data-motion='reduced'] .emote-bubble {
+  transform: translateY(-50%);
+}

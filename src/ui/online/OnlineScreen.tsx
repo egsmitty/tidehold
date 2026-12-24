@@ -2,11 +2,14 @@ import { useState, useSyncExternalStore } from 'react';
 import { createBoard } from '../../engine/index.ts';
 import { BOARD_TYPES, type HouseRules } from '../../engine/types.ts';
 import { BOARD_TYPE_TEXT, GAME_TITLE, HOUSE_RULE_TEXT, LEVEL_NAMES } from '../../shared/strings.ts';
-import { Emblem } from '../art/index.ts';
+import { COLORS, EMBLEMS } from '../../shared/playerStyle.ts';
+import type { Look } from '../../shared/seating.ts';
+import { Emblem, Token } from '../art/index.ts';
 import { BoardView } from '../board/BoardView.tsx';
 import { Choice, Stepper, Toggle } from '../components/controls.tsx';
 import { loadCustomBoard, type OpponentLevel } from '../game/saves.ts';
 import { BoardArt } from '../screens/BoardArt.tsx';
+import type { RoomClient } from './client.ts';
 import type { RoomHost } from './host.ts';
 import { CODE_LENGTH, LONGEST_NAME, cleanCode, cleanName, type RoomInfo } from './protocol.ts';
 import { loadLastCode, loadPlayer, loadRoom, savePlayer } from './store.ts';
@@ -77,7 +80,7 @@ const Entrance = ({ online, onBack }: { online: Online; onBack: () => void }) =>
             type="button"
             className="block block-primary"
             aria-disabled={!ready || undefined}
-            onClick={() => go(() => void online.create(name, true))}
+            onClick={() => go(() => void online.create({ ...player, name }, true))}
           >
             Reopen
           </button>
@@ -88,7 +91,7 @@ const Entrance = ({ online, onBack }: { online: Online; onBack: () => void }) =>
         className="setup-group"
         onSubmit={(event) => {
           event.preventDefault();
-          if (code.length === CODE_LENGTH) go(() => online.join(code, name, player.key));
+          if (code.length === CODE_LENGTH) go(() => online.join(code, { ...player, name }));
         }}
       >
         <div className="field room-entry">
@@ -116,7 +119,7 @@ const Entrance = ({ online, onBack }: { online: Online; onBack: () => void }) =>
           type="button"
           className="block block-start"
           aria-disabled={!ready || undefined}
-          onClick={() => go(() => void online.create(name))}
+          onClick={() => go(() => void online.create({ ...player, name }))}
         >
           {online.opening ? 'Opening a room…' : 'Create a room'}
         </button>
@@ -197,6 +200,55 @@ const SeatList = ({ room, host }: { room: RoomInfo; host: RoomHost | null }) => 
     })}
   </ul>
 );
+
+/** Your color and your emblem. What someone else at the table has can't be chosen. */
+const LookPicker = ({ room, client }: { room: RoomInfo; client: RoomClient }) => {
+  const mine = room.looks[0]!;
+  const choose = (change: Partial<Look>) => {
+    const look = { ...mine, ...change };
+    client.choose(look);
+    savePlayer({ ...loadPlayer(), look });
+  };
+  /** Bots make way, so only people count. */
+  const ownerOf = (part: keyof Look, value: number) => {
+    const id = room.looks.findIndex(
+      (look, i) => i > 0 && look[part] === value && room.seats[i]!.kind === 'person',
+    );
+    return id < 0 ? null : room.seats[id]!.name;
+  };
+  const row = (part: keyof Look, legend: string, names: readonly string[]) => (
+    <fieldset className="looks">
+      <legend>{legend}</legend>
+      <div>
+        {names.map((name, value) => {
+          const owner = ownerOf(part, value);
+          const label = owner ? `${name}, taken by ${owner}` : name;
+          return (
+            <label key={name} title={label} className={owner ? 'is-taken' : undefined}>
+              <input
+                type="radio"
+                name={`look-${part}`}
+                aria-label={label}
+                checked={mine[part] === value}
+                disabled={owner !== null}
+                onChange={() => choose({ [part]: value })}
+              />
+              <span>
+                <Token look={{ ...mine, [part]: value }} size={46} />
+              </span>
+            </label>
+          );
+        })}
+      </div>
+    </fieldset>
+  );
+  return (
+    <div className="setup-group">
+      {row('color', 'Your color', COLORS)}
+      {row('emblem', 'Your logo', EMBLEMS)}
+    </div>
+  );
+};
 
 const HostOptions = ({ room, host }: { room: RoomInfo; host: RoomHost }) => {
   const { config } = room;
@@ -321,6 +373,7 @@ const Lobby = ({
       <div className="setup-group">
         <SeatList room={room} host={host} />
       </div>
+      <LookPicker room={room} client={client} />
       {host ? (
         <HostOptions room={room} host={host} />
       ) : (

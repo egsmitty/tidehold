@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
 import { playersToAct } from '../../engine/index.ts';
 import type { Action, DevCard, GameEvent } from '../../engine/types.ts';
-import { seatColor } from '../../shared/seating.ts';
+import { seatLook } from '../../shared/seating.ts';
 import { RESOURCE_NAMES } from '../../shared/strings.ts';
 import { BoardView } from '../board/BoardView.tsx';
 import type { BoardSpot } from '../board/types.ts';
@@ -11,6 +11,9 @@ import type { Guide, Settings } from '../game/settings.ts';
 import { CoachPanel } from '../guide/CoachPanel.tsx';
 import { TutorialPanel } from '../guide/TutorialPanel.tsx';
 import { DicePair, ThrownDice } from '../motion/Dice.tsx';
+import { Emotes } from '../emotes/Emotes.tsx';
+import { CutIn } from '../motion/CutIn.tsx';
+import { CUT_MS } from '../motion/cuts.ts';
 import { Flights } from '../motion/Flights.tsx';
 import { finishAnimations } from '../motion/finish.ts';
 import { Stage, tableSoFar } from '../motion/stage.ts';
@@ -98,6 +101,7 @@ export const Game = ({
   const { view, suggestion } = snapshot;
   const { phase } = view;
   const [tool, setTool] = useState<Tool | null>(null);
+  const [emoting, setEmoting] = useState(false);
   /** Why Road Builder gave only one road. */
   const [roadNote, setRoadNote] = useState<string | null>(null);
   const desk = useTradeDesk(snapshot, controller, tool === 'trade');
@@ -111,7 +115,8 @@ export const Game = ({
     if (pace < stage.pace || reducedMotion) stage.clear();
     stage.pace = pace;
     stage.still = reducedMotion;
-  }, [stage, pace, reducedMotion]);
+    stage.drama = settings.drama;
+  }, [stage, pace, reducedMotion, settings.drama]);
   const scene = useSyncExternalStore(stage.subscribe, stage.getSnapshot);
   /** What the table looks like while things are still in the air. */
   const { held, waiting: grounded, flights, victory, theft } = scene;
@@ -181,7 +186,8 @@ export const Game = ({
     setTool(tool === next ? null : next);
   };
   const cancel = () => {
-    if (cards.isOpen) cards.close();
+    if (emoting) setEmoting(false);
+    else if (cards.isOpen) cards.close();
     else if (placement.picks.length > 0) placement.undo();
     else if (tool) {
       setTool(null);
@@ -270,6 +276,7 @@ export const Game = ({
     a: canAccept ? () => act(respond({ kind: 'accept' })) : undefined,
     d: incoming ? () => act(respond({ kind: 'decline' })) : undefined,
     c: incoming ? desk.counter : undefined,
+    q: () => setEmoting((open) => !open),
     s: coachAllowed ? () => onGuide(coaching ? 'off' : 'coach') : undefined,
     l: () => document.getElementById('log')?.focus(),
     '?': () => onMenu('keys'),
@@ -307,7 +314,7 @@ export const Game = ({
   return (
     <main
       className="game"
-      data-color={seatColor(HUMAN)}
+      data-color={seatLook(HUMAN).color}
       data-seven={scene.seven}
       data-won={victory !== null && victory.act !== 'coming'}
     >
@@ -487,6 +494,21 @@ export const Game = ({
         onInspect={(card) => inspect(card, null)}
         pick={discarding ? discard.pick : waiting ? null : desk.hand}
       />
+      <Emotes
+        controller={controller}
+        sound={sound}
+        shown={settings.emotes}
+        open={emoting}
+        onOpen={setEmoting}
+      />
+      {scene.cut && (
+        <CutIn
+          key={scene.cut.id}
+          cut={scene.cut.cut}
+          length={CUT_MS[scene.cut.cut.kind] * pace}
+          onSkip={skip}
+        />
+      )}
       <Flights flights={scene.flights} tempo={tempo} onLand={(id) => stage.land(id)} />
     </main>
   );

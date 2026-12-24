@@ -74,12 +74,22 @@ test('friends join by code, play, drop out and come back', async ({ browser }) =
   await host.page.getByRole('button', { name: 'More points to win' }).click();
   await expect(sam.page.getByText(/first to 11 points/)).toBeVisible();
 
+  // Sam takes purple, which nobody else can have after that.
+  await sam.page.getByRole('radio', { name: 'Purple' }).click({ force: true });
+  await expect(ana.page.getByRole('radio', { name: 'Purple, taken by Sam' })).toBeDisabled();
+  await expect(host.page.getByRole('radio', { name: 'Purple, taken by Sam' })).toBeDisabled();
+
   await host.page.getByRole('button', { name: 'Start game' }).click();
   const pages = [host.page, sam.page, ana.page];
   for (const page of pages) await start(page);
   // Everyone sits first at their own table, and has their own color on every screen.
   await expect(sam.page.locator('.player-panel h3')).toHaveText(['You', 'Ana', /./, 'Robin']);
   await expect(ana.page.locator('.game')).toHaveAttribute('data-color', '2');
+  await expect(sam.page.locator('.game')).toHaveAttribute('data-color', '6');
+  await sam.page.getByRole('button', { name: 'Emotes' }).click();
+  await sam.page.getByRole('button', { name: 'Good luck!' }).click();
+  await expect(host.page.locator('.emote-bubble')).toContainText('Sam: Good luck!');
+  await expect(sam.page.locator('.emote-bubble')).toContainText('You: Good luck!');
   await followCoach(pages, async () => (await turnOf(host.page)) > 8);
   // They all see the same island with the same pieces on it.
   await expect

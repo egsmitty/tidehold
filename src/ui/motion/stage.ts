@@ -1,7 +1,14 @@
-import type { EdgeId, GameEvent, PlayerId, PlayerView } from '../../engine/types.ts';
+import {
+  RESOURCES,
+  type EdgeId,
+  type GameEvent,
+  type PlayerId,
+  type PlayerView,
+} from '../../engine/types.ts';
 import { HUMAN, type GameTable } from '../game/controller.ts';
 import type { Speed } from '../game/settings.ts';
 import type { Sound, SoundName } from '../sound/index.ts';
+import { CUT_MS, type Cut } from './cuts.ts';
 import {
   DICE_MS,
   READ_MS,
@@ -68,6 +75,8 @@ export interface StageSnapshot {
   banner: { id: number; player: PlayerId } | null;
   /** A 7 lies on the table: the sea is dark and the robber stirs. */
   seven: boolean;
+  /** The big moment that has the screen now. */
+  cut: { id: number; cut: Cut } | null;
   /** The card that was just taken from you. */
   theft: Theft | null;
   /**
@@ -87,6 +96,7 @@ const STILL: StageSnapshot = {
   litRoad: [],
   banner: null,
   seven: false,
+  cut: null,
   theft: null,
   victory: null,
 };
@@ -110,6 +120,8 @@ const LIT_ROAD_MS = 2600;
 const THEFT_MS = 2000;
 /** Pieces and the robber sound when they touch down, not when they leave the hand. */
 const LANDING_MS = 230;
+/** Between the sounds of two resources you are given. */
+const YIELD_GAP_MS = 190;
 const ROBBER_LANDING_MS = 640;
 
 const SOUNDS: Partial<Record<GameEvent['type'], [SoundName, number]>> = {
@@ -122,6 +134,16 @@ const SOUNDS: Partial<Record<GameEvent['type'], [SoundName, number]>> = {
   robberMoved: ['robber', ROBBER_LANDING_MS],
   boughtDevCard: ['card', 260],
   playedDevCard: ['card', 0],
+};
+
+const CUT_SOUNDS: Partial<Record<Cut['kind'], SoundName>> = {
+  heist: 'heist',
+  seven: 'robber',
+  knight: 'slash',
+  monopoly: 'heist',
+  award: 'start',
+  city: 'thud',
+  matchPoint: 'alarm',
 };
 
 /** Plays each move's scene: sound, dice, lit hexes, and everything that travels. */
@@ -138,6 +160,8 @@ export class Stage {
   pace = 1;
   /** Reduced motion: results are still shown for a while, but nothing travels. */
   still = false;
+  /** Whether big moments take the whole screen. */
+  drama = false;
 
   constructor(controller: GameTable, sound: Sound) {
     this.controller = controller;
@@ -176,6 +200,7 @@ export class Stage {
   /** Your own turn is announced at every speed; the others' only when there is time for it. */
   announce(player: PlayerId): void {
     const mine = player === HUMAN;
+    if (mine) this.sound.play('turn');
     if (!mine && this.pace === 0) return;
     const id = this.nextId++;
     this.update({ banner: { id, player } });
@@ -242,7 +267,13 @@ export class Stage {
     }
     if (pace === 0) return 0;
 
-    const { flights, told, victory, length } = planScene(events, before, after);
+    const { flights, cuts, told, victory, length } = planScene(
+      events,
+      before,
+      after,
+      this.drama && !still && !document.hidden,
+    );
+    for (const { cut, start } of cuts) this.later(start, () => this.show(cut));
     const rolled = events.find((event) => event.type === 'rolled');
     if (flights.length && !still && !document.hidden)
       this.launch(
@@ -258,6 +289,13 @@ export class Stage {
     if (still) this.tell(known.length, rolled ? told.map(() => STILL_DICE_MS) : []);
     else this.tell(known.length, told);
     if (won && victory !== null && !still) this.celebrate(won.winner, victory, length);
+    const yielded = events.findIndex((event) => event.type === 'produced');
+    if (yielded >= 0 && !still) {
+      const { gains } = events[yielded] as Extract<GameEvent, { type: 'produced' }>;
+      RESOURCES.filter((resource) => gains[HUMAN]![resource] > 0).forEach((resource, i) =>
+        this.later(told[yielded]! + i * YIELD_GAP_MS, () => this.sound.play(resource)),
+      );
+    }
     const theft = events.findIndex((event) => event.type === 'stole' && event.victim === HUMAN);
     if (theft >= 0) this.report(events[theft] as Theft, still ? 0 : told[theft]!);
     const road = events.find((event) => event.type === 'longestRoadChanged');
@@ -267,6 +305,19 @@ export class Stage {
     }
     if (still) return rolled ? STILL_DICE_MS * pace : 0;
     return length * pace;
+  }
+
+  private show(cut: Cut): void {
+    const id = this.nextId++;
+    const { cut: running } = this.snapshot;
+    // The thud of a city never cuts off a moment that is still being told.
+    if (cut.kind === 'city' && running) return;
+    this.update({ cut: { id, cut } });
+    const sound = CUT_SOUNDS[cut.kind];
+    if (sound) this.sound.play(sound, this.pace);
+    this.later(CUT_MS[cut.kind], () => {
+      if (this.snapshot.cut?.id === id) this.update({ cut: null });
+    });
   }
 
   private launch(flights: Flight[]): void {

@@ -7,7 +7,7 @@ import { RoomHost, type RoomOptions } from './host.ts';
 import { localLink } from './localLink.ts';
 import { joinRoom, openRoom } from './peer.ts';
 import { newCode, type ToHost, type ToPlayer } from './protocol.ts';
-import { loadRoom, saveLastCode, saveRoom } from './store.ts';
+import { loadRoom, saveLastCode, saveRoom, type Player } from './store.ts';
 
 export interface Session {
   client: RoomClient;
@@ -29,7 +29,7 @@ const FIRST_OPTIONS: RoomOptions = {
 const CODE_TRIES = 5;
 
 /** Makes a room on this computer, or opens the one that was left in the middle of a game. */
-const hostRoom = async (name: string, reopen: boolean): Promise<Session> => {
+const hostRoom = async ({ name, look }: Player, reopen: boolean): Promise<Session> => {
   const restored = reopen ? loadRoom() : null;
   let room: RoomHost | null = null;
   let code = restored?.saved.code ?? newCode();
@@ -57,7 +57,7 @@ const hostRoom = async (name: string, reopen: boolean): Promise<Session> => {
     host.connect(theirs);
     return mine;
   };
-  const client = new RoomClient(connect, { name, key }, createBotClient);
+  const client = new RoomClient(connect, { name, key, ...(look && { look }) }, createBotClient);
   return {
     client,
     host,
@@ -70,9 +70,9 @@ const hostRoom = async (name: string, reopen: boolean): Promise<Session> => {
   };
 };
 
-const enterRoom = (code: string, name: string, key: string): Session => {
+const enterRoom = (code: string, me: Player): Session => {
   saveLastCode(code);
-  const client = new RoomClient(() => joinRoom(code), { name, key }, createBotClient);
+  const client = new RoomClient(() => joinRoom(code), me, createBotClient);
   return { client, host: null, end: () => client.leave() };
 };
 
@@ -105,20 +105,20 @@ export const useOnline = (speed: Speed) => {
     session,
     opening,
     error,
-    create: async (name: string, reopen = false) => {
+    create: async (player: Player, reopen = false) => {
       setError(null);
       setOpening(true);
       try {
-        enter(await hostRoom(name, reopen));
+        enter(await hostRoom(player, reopen));
       } catch (problem) {
         setError(problem instanceof Error ? problem.message : String(problem));
       } finally {
         setOpening(false);
       }
     },
-    join: (code: string, name: string, key: string) => {
+    join: (code: string, player: Player) => {
       setError(null);
-      enter(enterRoom(code, name, key));
+      enter(enterRoom(code, player));
     },
     leave: () => enter(null),
   };

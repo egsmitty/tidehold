@@ -172,7 +172,7 @@ describe('an online room', () => {
       const { game, room } = player.client.getSnapshot();
       const { phase } = game!.getSnapshot().view;
       expect(game!.getSnapshot().problems).toEqual([]);
-      return phase.kind === 'gameOver' ? room!.colors[phase.winner] : null;
+      return phase.kind === 'gameOver' ? room!.looks[phase.winner]!.color : null;
     });
     expect(new Set(colors).size).toBe(1);
     expect(saves.at(-1)).toBeNull();
@@ -274,6 +274,57 @@ describe('an online room', () => {
     await vi.waitFor(() => expect(again.every((p) => gameOf(p))).toBe(true));
     await playOn(again, () => (second.saves.at(-1)?.replay.actions.length ?? 0) > 120);
   }, 30_000);
+});
+
+describe('looks and faces', () => {
+  it('never gives two players the same color or logo, and bots make way', async () => {
+    const { host, join } = openRoom();
+    const [robin, sam] = [join('Robin'), join('Sam')];
+    await Promise.all([robin, sam].map(joined));
+    const looksOf = (player: Player) => player.client.getSnapshot().room!.looks;
+    const different = () => {
+      for (const part of ['color', 'emblem'] as const)
+        expect(new Set(looksOf(robin).map((look) => look[part])).size).toBe(4);
+    };
+    different();
+    // Seat 2 is a bot with color 2, and gives it up.
+    sam.client.choose({ color: 2, emblem: 7 });
+    await vi.waitFor(() => expect(looksOf(sam)[0]).toEqual({ color: 2, emblem: 7 }));
+    different();
+    // What Sam has is refused, and so is nonsense.
+    robin.client.choose({ color: 2, emblem: 5 });
+    robin.client.choose({ color: 5, emblem: 7 });
+    robin.client.choose({ color: 99, emblem: -1 });
+    robin.client.choose({ color: 6, emblem: 4 });
+    await vi.waitFor(() => expect(looksOf(robin)[0]).toEqual({ color: 6, emblem: 4 }));
+    different();
+    const last = looksOf(robin);
+    host.start();
+    await vi.waitFor(() => expect(gameOf(robin)).not.toBeNull());
+    // Not in the middle of a game.
+    robin.client.choose({ color: 5, emblem: 5 });
+    await new Promise((resolve) => setTimeout(resolve, 20));
+    expect(looksOf(robin)).toEqual(last);
+  });
+
+  it('shows a face to everyone from their own chair, but not a flood of them', async () => {
+    const { host, join } = openRoom();
+    const [robin, sam] = [join('Robin'), join('Sam')];
+    await Promise.all([robin, sam].map(joined));
+    host.start();
+    await vi.waitFor(() => expect(gameOf(robin) && gameOf(sam)).toBeTruthy());
+    const seen: [string, number, string][] = [];
+    gameOf(robin)!.onEmote((player, emote) => seen.push(['Robin', player, emote]));
+    gameOf(sam)!.onEmote((player, emote) => seen.push(['Sam', player, emote]));
+    for (const emote of ['laugh', 'cry', 'cry'] as const) gameOf(sam)!.emote(emote);
+    gameOf(robin)!.emote('<script>' as never);
+    await vi.waitFor(() => expect(seen).toHaveLength(2));
+    await new Promise((resolve) => setTimeout(resolve, 20));
+    expect(seen.sort()).toEqual([
+      ['Robin', 1, 'laugh'],
+      ['Sam', 0, 'laugh'],
+    ]);
+  });
 });
 
 describe('names and codes', () => {

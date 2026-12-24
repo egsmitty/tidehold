@@ -1,5 +1,6 @@
-import { seatPlayers } from '../../shared/seating.ts';
+import { seatPlayers, type Look } from '../../shared/seating.ts';
 import type { BotClient } from '../game/controller.ts';
+import type { EmoteId } from '../emotes/emotes.ts';
 import { OnlineGame } from './game.ts';
 import {
   PROTOCOL,
@@ -11,6 +12,8 @@ import {
 } from './protocol.ts';
 
 export type PlayerLink = Link<ToHost, ToPlayer>;
+
+export type Me = Omit<Extract<ToHost, { type: 'hello' }>, 'type' | 'protocol'>;
 
 export interface RoomState {
   /** `lost`: the connection dropped and is being made again. */
@@ -41,14 +44,10 @@ export class RoomClient {
   private done = false;
   private retry: ReturnType<typeof setTimeout> | undefined;
   private readonly connect: () => Promise<PlayerLink>;
-  private readonly me: { name: string; key: string };
+  private readonly me: Me;
   private readonly makeAdviser: () => BotClient;
 
-  constructor(
-    connect: () => Promise<PlayerLink>,
-    me: { name: string; key: string },
-    makeAdviser: () => BotClient,
-  ) {
+  constructor(connect: () => Promise<PlayerLink>, me: Me, makeAdviser: () => BotClient) {
     this.connect = connect;
     this.me = me;
     this.makeAdviser = makeAdviser;
@@ -60,6 +59,11 @@ export class RoomClient {
     return () => this.watchers.delete(watcher);
   };
   readonly getSnapshot = (): RoomState => this.state;
+
+  /** Asks for a color and an emblem. The host says no to what someone else has. */
+  choose(look: Look): void {
+    this.link?.send({ type: 'look', look });
+  }
 
   /** Gives up the seat. A bot takes it over if a game is running. */
   leave(): void {
@@ -117,10 +121,10 @@ export class RoomClient {
     const { game, room } = this.state;
     switch (message.type) {
       case 'room': {
-        const { seats, colors, playing } = message.room;
+        const { seats, looks, playing } = message.room;
         seatPlayers(
           seats.map(({ name }) => name),
-          colors,
+          looks,
         );
         game?.setRoom(message.room);
         // The table is put away once the host brings everyone back to the room.
@@ -138,13 +142,16 @@ export class RoomClient {
         this.gameId = message.game;
         const send = (action: Parameters<OnlineGame['act']>[0]) =>
           this.link?.send({ type: 'act', action });
+        const emote = (id: EmoteId) => this.link?.send({ type: 'emote', emote: id });
         this.update({
-          game: new OnlineGame(message, room!, message.fresh, send, this.makeAdviser),
+          game: new OnlineGame(message, room!, message.fresh, { send, emote }, this.makeAdviser),
         });
         return;
       }
       case 'moved':
         return game?.receive(message);
+      case 'emote':
+        return game?.emoted(message.player, message.emote);
       case 'turnedDown':
         return game?.refused(message.message);
       case 'refused':

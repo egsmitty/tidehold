@@ -1,0 +1,428 @@
+/* Big moments. Every animation lasts as long as the moment, so keyframes are parts of it. */
+.cut {
+  position: fixed;
+  z-index: 35;
+  inset: 0;
+  overflow: hidden;
+  cursor: pointer;
+  animation: cut-out var(--cut) linear both;
+}
+
+.cut > svg {
+  position: absolute;
+  width: 100%;
+  height: 100%;
+}
+
+.cut svg * {
+  transform-box: view-box;
+}
+
+.cut-words {
+  position: absolute;
+  inset: auto 0 7vh;
+  display: grid;
+  justify-items: center;
+  color: #fff6dc;
+  text-align: center;
+  animation: cut-slam var(--cut) both;
+}
+
+.cut-words b {
+  position: relative;
+  z-index: 0;
+  font: 700 clamp(56px, 11vw, 190px) / 0.95 var(--font-display);
+}
+
+/* The black edge lies behind the letters, so that it doesn't eat into them. */
+.cut-words b::before {
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  -webkit-text-stroke: 0.14em #120b08;
+  content: attr(data-text);
+}
+
+.cut-words span {
+  margin-top: 10px;
+  padding: 6px 26px;
+  background: #120b08;
+  font-size: clamp(20px, 2.2vw, 38px);
+  font-weight: var(--weight-bold);
+  transform: rotate(-1.5deg);
+}
+
+.cut:is([data-kind='seven'], [data-kind='award'], [data-kind='matchPoint'], [data-kind='monopoly'])
+  .cut-words {
+  inset: 0;
+  align-content: center;
+}
+
+.cut[data-kind='seven'] .cut-words {
+  inset: auto 0 5vh;
+}
+
+.cut[data-kind='award'] .cut-words {
+  inset: 46vh 0 auto;
+}
+
+.cut-award {
+  position: absolute;
+  inset: 12vh 0 auto;
+  display: flex;
+  gap: 24px;
+  align-items: center;
+  justify-content: center;
+  animation: cut-slam var(--cut) both;
+}
+
+.cut[data-kind='heist'] .cut-words {
+  animation-name: cut-late;
+}
+
+.cut-lines {
+  transform-origin: 800px 430px;
+  animation: cut-flicker calc(var(--cut) / 9) steps(2) infinite;
+}
+
+.cut-robber {
+  animation: cut-loom var(--cut) both;
+}
+
+.cut-eyes path:first-child {
+  animation: cut-glint var(--cut) both;
+}
+
+.cut-loot {
+  animation: cut-loot var(--cut) both;
+}
+
+.cut-hand {
+  animation: cut-hand var(--cut) both;
+}
+
+.cut-bar.is-top {
+  animation: cut-bar-top var(--cut) ease-out both;
+}
+
+.cut-bar.is-bottom {
+  animation: cut-bar-bottom var(--cut) ease-out both;
+}
+
+.cut-flash {
+  animation: cut-flash var(--cut) linear both;
+}
+
+.cut-slit {
+  transform-origin: 800px 465px;
+  animation: cut-slit var(--cut) both;
+}
+
+.cut-band {
+  animation: cut-band var(--cut) both;
+}
+
+.cut-charge {
+  animation: cut-charge var(--cut) both;
+}
+
+.cut-slash {
+  transform-origin: 800px 450px;
+  animation: cut-slash var(--cut) both;
+}
+
+.cut-vortex {
+  transform-origin: 800px 450px;
+  animation: cut-spin var(--cut) linear both;
+}
+
+.cut-sucked {
+  animation: cut-sucked calc(var(--cut) * 0.7) calc(var(--cut) * 0.08 * var(--i))
+    cubic-bezier(0.4, 0.1, 0.9, 0.6) both;
+}
+
+.cut-left {
+  animation: cut-from-left var(--cut) both;
+}
+
+.cut-right {
+  animation: cut-from-right var(--cut) both;
+}
+
+.cut-alarm {
+  animation: cut-alarm calc(var(--cut) / 3) ease-in-out 3 both;
+}
+
+@keyframes cut-out {
+  0%,
+  90% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+
+@keyframes cut-slam {
+  0% {
+    opacity: 0;
+    transform: scale(3) rotate(-7deg);
+  }
+  18% {
+    opacity: 1;
+    transform: scale(0.94) rotate(-3deg);
+  }
+  26%,
+  100% {
+    opacity: 1;
+    transform: rotate(-3deg);
+  }
+}
+
+@keyframes cut-late {
+  0%,
+  52% {
+    opacity: 0;
+    transform: scale(3) rotate(-9deg);
+  }
+  62% {
+    opacity: 1;
+    transform: scale(0.92) rotate(-4deg);
+  }
+  68%,
+  100% {
+    opacity: 1;
+    transform: rotate(-4deg);
+  }
+}
+
+@keyframes cut-flicker {
+  from {
+    transform: rotate(0deg) scale(1);
+  }
+  to {
+    transform: rotate(5deg) scale(1.12);
+  }
+}
+
+/* Far away, then suddenly in your face, and closer still with the loot. */
+@keyframes cut-loom {
+  0% {
+    transform: translateY(120px) scale(0.12);
+  }
+  14% {
+    transform: translateY(-70px) scale(1.12);
+  }
+  20%,
+  50% {
+    transform: translateY(-80px) scale(1);
+  }
+  62% {
+    transform: translateY(-20px) scale(1.42);
+  }
+  100% {
+    transform: translateY(-10px) scale(1.52);
+  }
+}
+
+@keyframes cut-glint {
+  0%,
+  30% {
+    fill: #ffd34d;
+  }
+  36% {
+    fill: #fff;
+  }
+  44% {
+    fill: #ffd34d;
+  }
+}
+
+/* It trembles, and then it is pulled out of the picture. */
+@keyframes cut-loot {
+  0%,
+  10% {
+    transform: translateY(420px);
+  }
+  22% {
+    transform: none;
+  }
+  26%,
+  34%,
+  42% {
+    transform: translateX(-9px) rotate(-4deg);
+  }
+  30%,
+  38% {
+    transform: translateX(9px) rotate(4deg);
+  }
+  50% {
+    transform: translate(14px, -6px) rotate(6deg);
+  }
+  64%,
+  100% {
+    transform: translate(1250px, -190px) rotate(38deg);
+  }
+}
+
+@keyframes cut-hand {
+  0%,
+  26% {
+    transform: translateX(1200px);
+  }
+  43%,
+  46% {
+    transform: none;
+  }
+  50% {
+    transform: translate(14px, -6px);
+  }
+  64%,
+  100% {
+    transform: translate(1250px, -190px);
+  }
+}
+
+@keyframes cut-bar-top {
+  0% {
+    transform: translateY(-110px);
+  }
+  12%,
+  100% {
+    transform: none;
+  }
+}
+
+@keyframes cut-bar-bottom {
+  0% {
+    transform: translateY(110px);
+  }
+  12%,
+  100% {
+    transform: none;
+  }
+}
+
+@keyframes cut-flash {
+  0%,
+  47%,
+  60%,
+  100% {
+    opacity: 0;
+  }
+  51% {
+    opacity: 0.7;
+  }
+}
+
+@keyframes cut-slit {
+  0% {
+    transform: scaleY(0);
+  }
+  18%,
+  84% {
+    transform: none;
+  }
+  100% {
+    transform: scaleY(0);
+  }
+}
+
+@keyframes cut-band {
+  0% {
+    transform: translateX(-1700px);
+  }
+  16%,
+  86% {
+    transform: none;
+  }
+  100% {
+    transform: translateX(1700px);
+  }
+}
+
+@keyframes cut-charge {
+  0% {
+    transform: translateX(-1200px);
+  }
+  22% {
+    transform: translateX(20px);
+  }
+  80% {
+    transform: translateX(110px);
+  }
+  100% {
+    transform: translateX(1400px);
+  }
+}
+
+@keyframes cut-slash {
+  0%,
+  26% {
+    opacity: 1;
+    transform: scale(0);
+  }
+  40% {
+    opacity: 1;
+    transform: scale(1.05);
+  }
+  62%,
+  100% {
+    opacity: 0;
+    transform: scale(1.1);
+  }
+}
+
+@keyframes cut-spin {
+  to {
+    transform: rotate(150deg);
+  }
+}
+
+@keyframes cut-sucked {
+  from {
+    transform: translateY(-900px) rotate(0deg) scale(1.1);
+  }
+  to {
+    transform: translateY(0) rotate(300deg) scale(0);
+  }
+}
+
+@keyframes cut-from-left {
+  0% {
+    transform: translateX(-950px);
+  }
+  20% {
+    transform: translateX(25px);
+  }
+  28%,
+  100% {
+    transform: none;
+  }
+}
+
+@keyframes cut-from-right {
+  0% {
+    transform: translateX(950px);
+  }
+  20% {
+    transform: translateX(-15px);
+  }
+  28%,
+  70% {
+    transform: none;
+  }
+  100% {
+    transform: translateX(160px);
+  }
+}
+
+@keyframes cut-alarm {
+  0%,
+  100% {
+    opacity: 0.15;
+  }
+  50% {
+    opacity: 0.5;
+  }
+}

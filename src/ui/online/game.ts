@@ -15,13 +15,21 @@ import {
   PAUSE_SCALE,
   newTableId,
   type BotClient,
+  type EmoteWatcher,
   type EventWatcher,
   type GameSnapshot,
   type GameTable,
 } from '../game/controller.ts';
+import type { EmoteId } from '../emotes/emotes.ts';
 import type { GameSetup } from '../game/saves.ts';
 import type { Speed } from '../game/settings.ts';
 import type { Position, RoomInfo } from './protocol.ts';
+
+/** What goes to the host. */
+interface Outbox {
+  send: (action: Action) => void;
+  emote: (emote: EmoteId) => void;
+}
 
 type Step = Position & { events: GameEvent[] };
 
@@ -62,17 +70,18 @@ export class OnlineGame implements GameTable {
   private adviser: BotClient | null = null;
   private readonly watchers = new Set<() => void>();
   private readonly eventWatchers = new Set<EventWatcher>();
-  private readonly send: (action: Action) => void;
+  private readonly emoteWatchers = new Set<EmoteWatcher>();
+  private readonly out: Outbox;
   private readonly makeAdviser: () => BotClient;
 
   constructor(
     first: Step,
     room: RoomInfo,
     fresh: boolean,
-    send: (action: Action) => void,
+    out: Outbox,
     makeAdviser: () => BotClient,
   ) {
-    this.send = send;
+    this.out = out;
     this.makeAdviser = makeAdviser;
     this.setup = setupOf(room);
     this.snapshot = {
@@ -99,6 +108,20 @@ export class OnlineGame implements GameTable {
   onEvents(watcher: EventWatcher): () => void {
     this.eventWatchers.add(watcher);
     return () => this.eventWatchers.delete(watcher);
+  }
+
+  onEmote(watcher: EmoteWatcher): () => void {
+    this.emoteWatchers.add(watcher);
+    return () => this.emoteWatchers.delete(watcher);
+  }
+
+  emote(emote: EmoteId): void {
+    this.out.emote(emote);
+  }
+
+  /** Someone at the table, you included, made a face. */
+  emoted(player: PlayerId, emote: EmoteId): void {
+    this.emoteWatchers.forEach((watcher) => watcher(player, emote));
   }
 
   /** The next move at the table. It is shown when its turn comes. */
@@ -165,7 +188,7 @@ export class OnlineGame implements GameTable {
 
   act(action: Action): string | null {
     const problem = this.whyNot(action);
-    if (problem === null) this.send(action);
+    if (problem === null) this.out.send(action);
     return problem;
   }
 
@@ -215,6 +238,7 @@ export class OnlineGame implements GameTable {
     this.adviser?.dispose();
     this.watchers.clear();
     this.eventWatchers.clear();
+    this.emoteWatchers.clear();
   }
 
   private positionOf({ view, legal }: Position) {
@@ -266,7 +290,7 @@ export class OnlineGame implements GameTable {
     const { phase, activePlayer } = this.snapshot.view;
     if (!this.noTrades || phase.kind !== 'tradePending' || phase.offerer === HUMAN) return;
     if (playersToAct(phase, activePlayer).includes(HUMAN))
-      this.send({ player: HUMAN, type: 'respondTrade', response: { kind: 'decline' } });
+      this.out.send({ player: HUMAN, type: 'respondTrade', response: { kind: 'decline' } });
   }
 
   private pause(milliseconds: number): Promise<void> {

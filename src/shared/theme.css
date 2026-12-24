@@ -65,6 +65,22 @@
   --player-3-light: #8d7399;
   --player-3-dark: #1d1322;
   --player-3-ink: #f7dfa6;
+  --player-4: #ec8413;
+  --player-4-light: #ffb458;
+  --player-4-dark: #934a04;
+  --player-4-ink: #2b1503;
+  --player-5: #1f9a4d;
+  --player-5-light: #63d68b;
+  --player-5-dark: #0d5429;
+  --player-5-ink: #f2fff0;
+  --player-6: #8a3fd1;
+  --player-6-light: #bf86f5;
+  --player-6-dark: #4c1b7c;
+  --player-6-ink: #fdf1ff;
+  --player-7: #f27bb4;
+  --player-7-light: #ffb8d9;
+  --player-7-dark: #a13a70;
+  --player-7-ink: #3a0c24;
 
   /* Resources: for bars and charts. Always pair with the icon or the name. */
   --resource-wood: #4f8a4c;

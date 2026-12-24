@@ -42,7 +42,7 @@ test('a finished game offers its result, not a way to resume it', async ({ page 
   await expect(won(page)).toBeVisible();
 
   // It is over, so nothing is asked before the next one.
-  await button(page, /^New game/).click();
+  await button(page, /^Home/).click();
   await button(page, 'Start game').click();
   await expect(page.locator('.roll-off')).toBeVisible();
 });

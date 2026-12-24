@@ -67,3 +67,98 @@
   --my-glow: rgb(178 138 204 / 0.5);
   --my-panel: linear-gradient(90deg, #4a3558, #281c30);
 }
+
+.game[data-color='4'] {
+  --my-paint: #8a4a0c;
+  --my-edge: var(--player-4-light);
+  --my-glow: rgb(255 180 88 / 0.5);
+  --my-panel: linear-gradient(90deg, #90500f, #4a2706);
+}
+
+.game[data-color='5'] {
+  --my-paint: #17592f;
+  --my-edge: var(--player-5-light);
+  --my-glow: rgb(99 214 139 / 0.45);
+  --my-panel: linear-gradient(90deg, #1a6537, #0d351d);
+}
+
+.game[data-color='6'] {
+  --my-paint: #502179;
+  --my-edge: var(--player-6-light);
+  --my-glow: rgb(191 134 245 / 0.5);
+  --my-panel: linear-gradient(90deg, #592487, #2f1349);
+}
+
+.game[data-color='7'] {
+  --my-paint: #86305d;
+  --my-edge: var(--player-7-light);
+  --my-glow: rgb(255 184 217 / 0.5);
+  --my-panel: linear-gradient(90deg, #923565, #4c1a34);
+}
+
+/* Colors and logos to choose from. */
+.looks > div {
+  display: grid;
+  grid-template-columns: repeat(8, 1fr);
+  gap: 6px;
+  margin-top: var(--space-2);
+}
+
+.looks + .looks {
+  margin-top: var(--space-3);
+}
+
+.looks legend {
+  font-size: var(--size-lg);
+  font-weight: var(--weight-bold);
+}
+
+.looks label {
+  position: relative;
+  cursor: pointer;
+}
+
+.looks input {
+  position: absolute;
+  opacity: 0;
+}
+
+.looks span {
+  display: grid;
+  place-items: center;
+  height: 62px;
+  border: 3px solid transparent;
+  border-radius: 10px;
+  background: var(--wood-900);
+}
+
+.looks label:hover:not(.is-taken) span {
+  background: var(--wood-600);
+}
+
+.looks input:checked + span {
+  border-color: var(--accent);
+  background: var(--wood-500);
+}
+
+.looks input:focus-visible + span {
+  outline: 3px solid var(--focus);
+  outline-offset: 2px;
+}
+
+.looks .is-taken {
+  cursor: not-allowed;
+}
+
+.looks .is-taken svg {
+  opacity: 0.28;
+}
+
+.looks .is-taken span::after {
+  position: absolute;
+  color: #fff;
+  font-size: 2rem;
+  font-weight: var(--weight-bold);
+  content: '✕';
+  text-shadow: 0 0 6px #000;
+}

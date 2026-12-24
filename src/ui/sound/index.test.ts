@@ -1,16 +1,17 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { EFFECTS } from './effects.ts';
 import { createSound } from './index.ts';
+import { Tape } from './tape.ts';
 import type { SoundName } from './index.ts';
 
 /** Stands in for every audio node: any method call returns another node, and starts are counted. */
 let started = 0;
 let contexts = 0;
 
-const fakeNode = () => ({
+const fakeNode = (): object => ({
   gain: { value: 1, setValueAtTime: vi.fn(), exponentialRampToValueAtTime: vi.fn() },
   frequency: { value: 1, setValueAtTime: vi.fn(), exponentialRampToValueAtTime: vi.fn() },
-  connect: vi.fn(),
+  connect: fakeNode,
   start: () => started++,
   stop: vi.fn(),
 });
@@ -21,11 +22,12 @@ class FakeAudioContext {
   sampleRate = 8000;
   destination = {};
   createGain = fakeNode;
-  createOscillator = fakeNode;
+  createConvolver = fakeNode;
   createBufferSource = fakeNode;
   createBiquadFilter = fakeNode;
   createBuffer = (_: number, length: number) => ({
-    getChannelData: () => new Float32Array(length),
+    length,
+    copyToChannel: vi.fn(),
   });
   close = async () => void (this.state = 'closed');
   resume = async () => void (this.state = 'running');
@@ -33,6 +35,29 @@ class FakeAudioContext {
     contexts++;
   }
 }
+
+describe('the drawn effects', () => {
+  it.each(Object.entries(EFFECTS))(
+    '%s is heard, and ends in silence',
+    (_, { length, level, draw }) => {
+      for (const pace of [0, 1.6]) {
+        const tape = new Tape(22050, length(pace));
+        draw(tape, pace);
+        tape.level(level);
+        const { samples } = tape;
+        expect(samples.every(Number.isFinite)).toBe(true);
+        expect(samples.reduce((most, sample) => Math.max(most, Math.abs(sample)), 0)).toBeCloseTo(
+          level,
+        );
+        // A sound that is cut off ends with a click.
+        const tail = samples
+          .slice(-60)
+          .reduce((most, sample) => Math.max(most, Math.abs(sample)), 0);
+        expect(tail).toBeLessThan(level * 0.06);
+      }
+    },
+  );
+});
 
 describe('sound', () => {
   let page: EventTarget;

@@ -17,6 +17,7 @@ import {
   type VertexId,
 } from '../../engine/types.ts';
 import { HUMAN } from '../game/controller.ts';
+import { CUT_MS, newMatchPoint, type Cut } from './cuts.ts';
 
 /** Elements marked data-anchor="..." are where things travel from and to. */
 export type Anchor =
@@ -102,6 +103,7 @@ const ROBBER_MS = 760;
 const SHOWN_MS = 850;
 const PIECE_MS = 520;
 const CITY_MS = 930;
+const CITY_LANDS_MS = 560;
 /** When a card you bought is turned over. */
 export const DRAWN_MS = 560;
 /** The winning move: a moment of quiet, then the winner's buildings hop one after another. */
@@ -111,6 +113,8 @@ export const HOP_MS = 620;
 
 export interface Scene {
   flights: PlannedFlight[];
+  /** Moments that take the whole screen. What follows waits for them. */
+  cuts: { cut: Cut; start: number }[];
   /** For each event, when the log may tell it. Never earlier than for the event before it. */
   told: number[];
   /** When the winner's buildings start to hop, if this move won the game. */
@@ -147,8 +151,11 @@ export const planScene = (
   events: readonly GameEvent[],
   before: PlayerView,
   after: PlayerView,
+  /** Whether big moments take the whole screen. */
+  drama = false,
 ): Scene => {
   const flights: PlannedFlight[] = [];
+  const cuts: Scene['cuts'] = [];
   const told: number[] = [];
   let victory: number | null = null;
   let clock = 0;
@@ -166,6 +173,13 @@ export const planScene = (
     const start = clock + delay;
     flights.push({ item, from, to, path, giver, receiver, start, bow });
     end = Math.max(end, start + PATH_MS[path]);
+  };
+  /** Everything after it waits until it is over. */
+  const cutTo = (cut: Cut) => {
+    if (!drama) return;
+    cuts.push({ cut, start: clock });
+    clock += CUT_MS[cut.kind];
+    end = Math.max(end, clock);
   };
   /** Deals several cards one after another; a big payout deals faster, not longer. */
   const deal = (
@@ -199,6 +213,7 @@ export const planScene = (
       })),
     );
 
+  const won = events.some(({ type }) => type === 'gameWon');
   for (const event of events) {
     /** Most lines appear as their move begins; some wait for what would give them away. */
     let tell = clock;
@@ -208,8 +223,9 @@ export const planScene = (
         total = event.dice[0] + event.dice[1];
         clock += TUMBLE_MS + READ_MS;
         tell = clock;
+        if (total === 7) cutTo({ kind: 'seven' });
         // The cards already set off while the dice go back to their corner.
-        end = clock + RETURN_MS;
+        end = Math.max(end, tell + RETURN_MS);
         break;
       case 'produced': {
         clock += PULSE_MS;
@@ -261,6 +277,9 @@ export const planScene = (
       case 'builtCity':
         pay(event.player, COSTS.city);
         end = Math.max(end, clock + CITY_MS);
+        // It lands in the middle of the piece's own animation and holds nothing up.
+        if (drama)
+          cuts.push({ cut: { kind: 'city', player: event.player }, start: clock + CITY_LANDS_MS });
         break;
       case 'boughtDevCard':
         pay(event.player, COSTS.devCard);
@@ -282,6 +301,7 @@ export const planScene = (
           {},
         );
         clock += event.player === HUMAN ? SHOWN_MS / 2 : SHOWN_MS;
+        if (event.card === 'knight') cutTo({ kind: 'knight', player: event.player });
         break;
       case 'harvested':
         deal(
@@ -294,6 +314,12 @@ export const planScene = (
         );
         break;
       case 'monopolized':
+        cutTo({
+          kind: 'monopoly',
+          player: event.player,
+          resource: event.resource,
+          count: event.taken.reduce((sum, count) => sum + count, 0),
+        });
         event.taken.forEach((count, from) =>
           handOver(Array<Resource>(count).fill(event.resource), from, event.player),
         );
@@ -306,6 +332,14 @@ export const planScene = (
         break;
       case 'stole': {
         const mine = event.victim === HUMAN;
+        // Only for the two who know which card it was.
+        if (event.resource)
+          cutTo({
+            kind: 'heist',
+            thief: event.player,
+            victim: event.victim,
+            resource: event.resource,
+          });
         if (mine) clock += SHAKE_MS;
         tell = clock;
         send(
@@ -349,6 +383,10 @@ export const planScene = (
         const last = before[award];
         const from: Anchor = last === null ? 'board' : `player-${last}`;
         const to: Anchor = event.holder === null ? 'board' : `player-${event.holder}`;
+        if (event.holder !== null && !won) {
+          if (drama) clock = Math.max(clock, end);
+          cutTo({ kind: 'award', award, holder: event.holder, last });
+        }
         send({ kind: 'award', award }, from, to, 'award', {
           giver: last,
           receiver: event.holder,
@@ -382,7 +420,12 @@ export const planScene = (
     end = Math.max(end, clock);
     told.push(Math.max(tell, told.at(-1) ?? 0));
   }
-  return { flights, told, victory, length: end };
+  const player = newMatchPoint(events, before, after);
+  if (player !== null) {
+    clock = end;
+    cutTo({ kind: 'matchPoint', player });
+  }
+  return { flights, cuts, told, victory, length: end };
 };
 
 /**
