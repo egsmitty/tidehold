@@ -8,7 +8,7 @@ import { downloadJson } from '../game/download.ts';
 import { readReplay, type RestoredGame } from '../game/saves.ts';
 import type { Settings, Speed } from '../game/settings.ts';
 import { Rules } from './HowToPlay.tsx';
-import { ReplaceGame } from './ReplaceGame.tsx';
+import { QuitGame, ReplaceGame } from './ReplaceGame.tsx';
 
 const SPEEDS = (Object.keys(SPEED_NAMES) as Speed[]).map((value) => ({
   value,
@@ -150,6 +150,7 @@ export const GameMenu = ({
   onSettings,
   onImport,
   onLeave,
+  onQuit,
   onClose,
 }: {
   controller: GameController;
@@ -158,13 +159,17 @@ export const GameMenu = ({
   settings: Settings;
   onSettings: (settings: Settings) => void;
   onImport: (game: RestoredGame) => void;
+  /** Leaves the game, which stays saved. */
   onLeave: () => void;
+  /** Gives the game up. */
+  onQuit: () => void;
   onClose: () => void;
 }) => {
   const [message, setMessage] = useState('');
   const [reportText, setReportText] = useState<string | null>(null);
   /** Read from a file, and waiting for the player to agree to lose this game. */
   const [replacement, setReplacement] = useState<RestoredGame | null>(null);
+  const [quitting, setQuitting] = useState(false);
   const file = useRef<HTMLInputElement>(null);
   const page = useRef<HTMLDivElement>(null);
   const id = useId();
@@ -211,7 +216,13 @@ export const GameMenu = ({
 
   return (
     <>
-      <Modal title="Menu" className="menu" closeLabel="Back to the game" onClose={onClose}>
+      <Modal
+        title="Menu"
+        className="menu"
+        note={over ? undefined : 'Game paused'}
+        closeLabel="Back to the game"
+        onClose={onClose}
+      >
         <div className="menu-columns">
           <div className="menu-rail">
             <div role="tablist" aria-label="Menu" aria-orientation="vertical" onKeyDown={onTabKey}>
@@ -231,16 +242,16 @@ export const GameMenu = ({
                 </button>
               ))}
             </div>
-            <button type="button" className="menu-quit" onClick={onLeave}>
-              Quit to home
-              <small>
-                {saveStatus !== 'saved'
-                  ? 'This game will be lost'
-                  : over
-                    ? 'You can see the result again later'
-                    : 'You can resume it later'}
-              </small>
-            </button>
+            <div className="menu-exits">
+              {saveStatus === 'saved' && (
+                <button type="button" className="menu-save" onClick={onLeave}>
+                  Save For Later
+                </button>
+              )}
+              <button type="button" className="menu-quit" onClick={() => setQuitting(true)}>
+                QUIT
+              </button>
+            </div>
           </div>
           <div
             ref={page}
@@ -328,6 +339,7 @@ export const GameMenu = ({
           }}
         />
       </Modal>
+      {quitting && <QuitGame over={over} onQuit={onQuit} onKeep={() => setQuitting(false)} />}
       {replacement && (
         <ReplaceGame
           view={view}

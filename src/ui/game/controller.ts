@@ -20,6 +20,7 @@ import type { createBotClient } from '../../worker/client.ts';
 import {
   PERSONALITY_ORDER,
   claimSave,
+  forgetGame,
   saveGame,
   type GameSetup,
   type OpponentLevel,
@@ -291,6 +292,12 @@ export class GameController {
   /** The replay plus anything that went wrong. It can be imported like any other replay. */
   bugReport(): string {
     return JSON.stringify({ ...this.savedGame(), problems: this.allProblems });
+  }
+
+  /** Gives the game up: it can't be resumed. */
+  abandon(): void {
+    this.dispose();
+    forgetGame(this.owner);
   }
 
   dispose(): void {

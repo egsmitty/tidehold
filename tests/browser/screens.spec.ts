@@ -166,6 +166,38 @@ for (const size of SIZES)
     }
   });
 
+for (const { width, height } of SIZES)
+  for (const place of ['first screen', 'menu'])
+    test(`every topic of the rules comes to the top, and nothing else moves: ${place} at ${width}x${height}`, async ({
+      page,
+    }) => {
+      await page.setViewportSize({ width, height });
+      if (place === 'menu') {
+        await openWith(page, savedPositions().richTurn, 'instant');
+        await resume(page);
+        await page.locator('.menu-button').click();
+        await page.getByRole('tab', { name: 'Rules' }).click();
+      } else {
+        await page.goto('/');
+        await page.getByRole('button', { name: 'How to play' }).click();
+      }
+      const topics = page.locator('.lesson-nav button');
+      const bar = async () => (await page.locator('.lesson-nav').boundingBox())!;
+      await expect(topics).toHaveCount(8);
+      const steps = [0, 1, 2, 3, 4, 5, 6, 7, 6, 0, 7, 3];
+      for (const topic of steps) {
+        await topics.nth(topic).click();
+        await expect(page.locator('dialog .modal-head')).toBeInViewport({ ratio: 1 });
+        // Less than a pixel may be lost to rounding.
+        await expect(page.locator('.lesson-nav')).toBeInViewport({ ratio: 0.98 });
+        const { y, height: tall } = await bar();
+        const heading = (await page.locator('.lesson h3').nth(topic).boundingBox())!;
+        // Just below the topics: not under them, and not far down the page.
+        expect(heading.y - (y + tall), `topic ${topic}`).toBeGreaterThanOrEqual(0);
+        expect(heading.y - (y + tall), `topic ${topic}`).toBeLessThan(110);
+      }
+    });
+
 test('the menu holds everything, by mouse and by keyboard', async ({ page }) => {
   await openWith(page, savedPositions().richTurn);
   await resume(page);
@@ -194,8 +226,50 @@ test('the menu holds everything, by mouse and by keyboard', async ({ page }) => 
   await expect(page.getByRole('button', { name: 'Menu' })).toBeFocused();
   await page.keyboard.press('?');
   await expect(chosen).toHaveText('Shortcuts');
-  await menu.getByRole('button', { name: /^Quit to home/ }).click();
+  await menu.getByRole('button', { name: 'Save For Later' }).click();
   await expect(page.getByRole('heading', { name: 'New game' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Resume' })).toBeVisible();
+});
+
+test('QUIT asks first, and then the game is gone', async ({ page }) => {
+  await openWith(page, savedPositions().richTurn);
+  await resume(page);
+  await page.getByRole('button', { name: 'Menu' }).click();
+  await page.getByRole('button', { name: 'QUIT' }).click();
+  const question = page.getByRole('dialog', { name: 'Quit this game?' });
+  const keep = question.getByRole('button', { name: 'Keep playing' });
+  await expect(keep).toBeFocused();
+  await keep.click();
+  await expect(question).toHaveCount(0);
+  await page.getByRole('button', { name: 'QUIT' }).click();
+  await question.getByRole('button', { name: 'Quit' }).click();
+  await expect(page.getByRole('heading', { name: 'New game' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Resume' })).toHaveCount(0);
+  await page.goto('/');
+  await expect(page.getByRole('heading', { name: 'New game' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Resume' })).toHaveCount(0);
+});
+
+test('Esc closes what is open, then opens the menu and pauses the game', async ({ page }) => {
+  await openWith(page, savedPositions().richTurn, 'fast');
+  await resume(page);
+  const menu = page.getByRole('dialog', { name: 'Menu' });
+  await page.keyboard.press('t');
+  await expect(page.locator('.trade-window')).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(page.locator('.trade-window')).toHaveCount(0);
+  await expect(menu).toHaveCount(0);
+  await page.locator('.tray button', { hasText: 'End turn' }).click();
+  await page.keyboard.press('Escape');
+  await expect(menu).toContainText('Game paused');
+  // A move already under way may land. After that the computer players stay still.
+  await page.waitForTimeout(500);
+  const moves = await savedMoves(page);
+  await page.waitForTimeout(3500);
+  expect(await savedMoves(page)).toBe(moves);
+  await page.keyboard.press('Escape');
+  await expect(menu).toHaveCount(0);
+  await expect.poll(() => savedMoves(page), { timeout: 10_000 }).toBeGreaterThan(moves);
 });
 
 for (const { width, height } of SIZES)

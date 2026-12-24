@@ -6,6 +6,8 @@ interface ModalProps {
   /** null when the content has its own way out. */
   closeLabel?: string | null;
   className?: string;
+  /** A few words beside the title. */
+  note?: string;
   children: ReactNode;
 }
 
@@ -15,6 +17,7 @@ export const Modal = ({
   onClose,
   closeLabel = 'Close',
   className = '',
+  note,
   children,
 }: ModalProps) => {
   const dialog = useRef<HTMLDialogElement>(null);
@@ -49,6 +52,7 @@ export const Modal = ({
       <div className="modal-body">
         <header className="modal-head">
           <h2 id={titleId}>{title}</h2>
+          {note && <span className="modal-note">{note}</span>}
           {closeLabel !== null && (
             <button type="button" className="button" onClick={onClose}>
               {closeLabel}

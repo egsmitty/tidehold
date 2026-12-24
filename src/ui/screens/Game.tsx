@@ -162,7 +162,8 @@ export const Game = ({
       setTool(null);
       desk.clear();
     } else if (desk.countering) desk.clear();
-    else controller.clearSuggestion();
+    else if (suggestion) controller.clearSuggestion();
+    else onMenu();
   };
   const confirm = () => {
     if (chosen.length === 0) return;

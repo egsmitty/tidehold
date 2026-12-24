@@ -226,7 +226,7 @@ test('the menu says when another tab has taken over the save', async ({ page, co
   await openWith(page, savedPositions().richTurn);
   await resume(page);
   await button(page, 'Menu').click();
-  await expect(button(page, /^Quit to home/)).toContainText('You can resume it later');
+  await expect(button(page, 'Save For Later')).toBeVisible();
   await button(page, 'Back to the game').click();
 
   const other = await context.newPage();
@@ -238,7 +238,14 @@ test('the menu says when another tab has taken over the save', async ({ page, co
   await expect(page.getByRole('dialog', { name: 'Menu' })).toContainText(
     'A game was opened in another tab, so this one is no longer saved.',
   );
-  await expect(button(page, /^Quit to home/)).toContainText('This game will be lost');
+  await expect(button(page, 'Save For Later')).toHaveCount(0);
+  // Quitting here leaves the other tab's game alone.
+  await button(page, 'QUIT').click();
+  await page
+    .getByRole('dialog', { name: 'Quit this game?' })
+    .getByText('Quit', { exact: true })
+    .click();
+  await expect(button(page, 'Resume')).toBeVisible();
 });
 
 for (const motion of ['no-preference', 'reduce'] as const)

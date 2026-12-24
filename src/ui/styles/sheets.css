@@ -64,7 +64,8 @@
 
 /* The menu keeps its size, whichever page is open, so that the tabs never move. */
 .menu {
-  overflow: hidden;
+  /* Not hidden: a hidden box can still be scrolled by script, and then its top is gone for good. */
+  overflow: clip;
   width: min(1080px, calc(100vw - 32px));
 }
 
@@ -127,13 +128,18 @@
   color: var(--ink-strong);
 }
 
+.menu-exits {
+  display: grid;
+  gap: 12px;
+}
+
+.menu-save,
 .menu-quit {
-  min-height: 72px;
+  min-height: 60px;
   padding: var(--space-2) var(--space-3);
   border: 2px solid var(--outline);
   border-radius: 10px;
   margin-right: var(--space-4);
-  background: #8f2418;
   box-shadow: 0 4px 0 var(--outline);
   color: #fff;
   cursor: pointer;
@@ -141,18 +147,65 @@
   font-weight: var(--weight-bold);
 }
 
-.menu-quit:hover {
-  background: #a92d1f;
+.menu-save {
+  background: #1a6a70;
 }
 
-.menu-quit small {
-  display: block;
-  font-size: var(--size-sm);
-  font-weight: var(--weight-regular);
-  line-height: 1.2;
+.menu-save:hover {
+  background: #23868d;
+}
+
+.menu-quit {
+  background: #8f2418;
+}
+
+.menu-quit:hover {
+  background: #b83222;
+}
+
+/* The way back is the one bright thing in the head of the menu. */
+.menu .modal-head h2 {
+  flex: 1;
+}
+
+.menu .modal-head .button {
+  min-height: 56px;
+  padding: 0 28px;
+  background: var(--accent);
+  box-shadow:
+    inset 0 2px 0 rgb(255 255 255 / 0.4),
+    0 4px 0 #9a6a17;
+  color: var(--accent-ink);
+  font-size: var(--size-lg);
+  transition:
+    transform 90ms,
+    box-shadow 90ms;
+}
+
+.menu .modal-head .button:is(:hover, :focus-visible) {
+  background: #ffd36b;
+  box-shadow:
+    0 0 0 4px #fff3d3,
+    0 0 22px 6px rgb(255 211 107 / 0.6);
+  transform: scale(1.03);
+}
+
+.menu .modal-head .button:active {
+  background: #fff3d3;
+  transform: translateY(3px);
+}
+
+.modal-note {
+  padding: 4px 12px;
+  border-radius: 20px;
+  background: var(--wood-900);
+  color: var(--text-strong);
+  font-weight: var(--weight-medium);
 }
 
 .menu-page {
+  /* Holds the hidden words for screen readers, which would stretch the menu itself. */
+  position: relative;
   display: flex;
   flex-direction: column;
   gap: var(--space-4);
@@ -404,6 +457,16 @@
   border-top: 3px solid var(--line);
 }
 
+/* Room for the last topic to come up to the top like the others. */
+.lesson:last-child {
+  align-content: start;
+  min-height: calc(100vh - 260px);
+}
+
+.menu .lesson:last-child {
+  min-height: min(570px, calc(100vh - 270px));
+}
+
 .lesson h3 {
   color: var(--text-strong);
   font: 700 1.9rem / 1.1 var(--font-display);
@@ -565,5 +628,9 @@
 
   .how-to {
     scroll-padding-top: 200px;
+  }
+
+  .menu-page {
+    scroll-padding-top: 116px;
   }
 }

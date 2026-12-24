@@ -67,6 +67,15 @@ export const saveGame = (saved: SavedGame, owner: string): SaveStatus => {
   }
 };
 
+/** Removes the autosave, unless it belongs to a game opened since. */
+export const forgetGame = (owner: string): void => {
+  try {
+    if (localStorage.getItem(OWNER_KEY) === owner) localStorage.removeItem(KEY);
+  } catch {
+    // Then there was nothing saved either.
+  }
+};
+
 export type LoadResult = { ok: true; game: RestoredGame } | { ok: false; message: string } | null;
 
 /** null when there is nothing saved. */

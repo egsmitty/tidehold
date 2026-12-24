@@ -113,7 +113,7 @@ test('skipping lands everything at once, and leaving halfway leaves nothing behi
     .click()
     .catch(() => undefined);
   await page.getByRole('button', { name: 'Menu' }).click();
-  await page.getByRole('button', { name: /^Quit to home/ }).click();
+  await page.getByRole('button', { name: 'Save For Later' }).click();
   await expect(page.getByRole('heading', { name: 'New game' })).toBeVisible();
   await expect(page.locator('.flying')).toHaveCount(0);
   await expect(page.getByRole('button', { name: 'Resume' })).toBeVisible();

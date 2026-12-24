@@ -32,3 +32,31 @@ export const ReplaceGame = ({
     </div>
   </Modal>
 );
+
+/** Asked before a game is given up for good. */
+export const QuitGame = ({
+  over,
+  onQuit,
+  onKeep,
+}: {
+  /** The game has ended, so only its result would be lost. */
+  over: boolean;
+  onQuit: () => void;
+  onKeep: () => void;
+}) => (
+  <Modal title="Quit this game?" className="ask" closeLabel={null} onClose={onKeep}>
+    <p>
+      {over
+        ? 'You will not be able to see its result again.'
+        : 'It ends here, and you cannot come back to it. To play on another time, choose Save For Later.'}
+    </p>
+    <div className="ask-answers">
+      <button type="button" className="block block-primary" data-first onClick={onKeep}>
+        {over ? 'Go back' : 'Keep playing'}
+      </button>
+      <button type="button" className="block" onClick={onQuit}>
+        Quit
+      </button>
+    </div>
+  </Modal>
+);

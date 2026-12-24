@@ -145,6 +145,10 @@ export const App = () => {
     setSheet(null);
     setSaved(loadSavedGame());
   };
+  const quit = () => {
+    controller?.abandon();
+    leave();
+  };
   const close = () => setSheet(null);
 
   return (
@@ -190,6 +194,7 @@ export const App = () => {
             resume(game);
           }}
           onLeave={leave}
+          onQuit={quit}
           onClose={close}
         />
       )}

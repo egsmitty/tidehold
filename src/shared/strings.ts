@@ -103,7 +103,7 @@ export const SHORTCUTS: { title: string; keys: [key: string, does: string][] }[]
     keys: [
       ['Arrows', 'Move between legal spots'],
       ['Enter', 'Choose a spot, then confirm it'],
-      ['Esc', 'Cancel'],
+      ['Esc', 'Cancel, or open the menu and pause'],
     ],
   },
   {
