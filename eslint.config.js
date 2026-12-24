@@ -46,7 +46,7 @@ const deterministic = {
 };
 
 export default tseslint.config(
-  { ignores: ['dist', 'node_modules', '.cache', 'test-results', 'playwright-report'] },
+  { ignores: ['dist', 'node_modules', '.cache', 'test-results', 'playwright-report', 'release'] },
   js.configs.recommended,
   ...tseslint.configs.recommended,
   {
@@ -66,6 +66,10 @@ export default tseslint.config(
   {
     files: ['scripts/**', '*.config.*'],
     languageOptions: { globals: { process: 'readonly', console: 'readonly' } },
+  },
+  {
+    files: ['app/**'],
+    languageOptions: { globals: { process: 'readonly', URL: 'readonly', Response: 'readonly' } },
   },
   forbid(['src/engine/**'], ['bots', 'worker', 'ui', 'shared', 'sim'], {
     packages: [noReact, noNode],

@@ -1,9 +1,28 @@
 # Tidehold
 
-A hex-island trading and building game for one person against two or three computer players. It runs
-entirely in the browser: no server, no account, nothing sent anywhere.
+A hex-island trading and building game, alone against computer players or online with friends. It
+runs as a desktop app or in the browser, without accounts or a game server.
 
-## Play
+## The desktop app
+
+`npm run app` makes `release/Tidehold-Setup.exe`, one file that installs the game on Windows. Send it
+to friends as it is. It is not signed, so Windows warns the first time: _More info_, _Run anyway_.
+F11 switches to full screen.
+
+## Play with friends
+
+Everyone needs a copy of the game. One person chooses _Play online_, _Create a room_ and reads out the
+five-letter code; the others type it in and join. Bots fill the empty seats.
+
+- The game runs on the host's computer, so the host keeps it open. _Save For Later_ keeps the room:
+  the host reopens it and the others join with the same code.
+- Whoever loses the connection keeps their seat and gets back in by themselves. Meanwhile the host can
+  let a bot play for them.
+- Two computers find each other through the free public service of [PeerJS](https://peerjs.com). It
+  sees the room code and network addresses. Names and moves go straight between the players, encrypted.
+  Some strict office or school networks block that.
+
+## Play in the browser
 
 You need Node 20.19 or newer.
 
@@ -18,7 +37,7 @@ game**. _How to play_ on the first screen explains the rules, and `?` during a g
 - **Opponents:** two or three, each Easy, Medium or Hard.
 - **Boards:** Classic, random tiles, random tiles and numbers, or one you make in the editor.
 - **House rules:** friendly robber, event deck, market day.
-- **Settings:** computer speed, sound, reduced motion, hints and study mode, which shows how the
+- **Settings:** computer speed, sound, reduced motion, the tutorial or the coach, and study mode, which shows how the
   computer players judged their moves.
 
 The game saves itself after every move. Close the tab and press _Resume_ when you come back. _Menu_
@@ -32,6 +51,7 @@ computer players, can know a roll in advance.
 | Command                                          | What it does                                                                   |
 | ------------------------------------------------ | ------------------------------------------------------------------------------ |
 | `npm run verify`                                 | Types, lint, tests and build. Run before every commit                          |
+| `npm run app`                                    | The Windows installer, in `release/`                                           |
 | `npm run test:browser`                           | Plays the real game in Chromium. First time: `npx playwright install chromium` |
 | `npm run sim -- --games 1000 --check`            | Random games, with every rule invariant checked after every move               |
 | `npm run bench -- --quick`                       | How strong the computer players are; `--full` takes about 25 minutes           |

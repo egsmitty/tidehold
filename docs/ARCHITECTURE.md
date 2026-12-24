@@ -77,6 +77,19 @@ one action. [AI.md](AI.md) explains how they think. In the browser they run in a
 bot crashes or takes too long, `client.ts` restarts the worker and plays a legal fallback, so the
 game never freezes.
 
+## Online rooms (`src/ui/online`)
+
+`GameTable` in `controller.ts` is what the screens need from a game. Alone, `GameController` provides
+it; online, `OnlineGame` does, from what the host sends.
+
+- `host.ts` (`RoomHost`) is the referee: seats, rules, bots and saving. It knows nothing about screens.
+- `client.ts` (`RoomClient`) holds one player's place and gets back in after a lost connection.
+- `protocol.ts` lists every message. `peer.ts` carries them between computers, `localLink.ts` within
+  the host's own. Tests use `localLink` too.
+- `seats.ts` turns views, events and moves so that every player is seat 0 on their own screen.
+
+`app/main.js` is the desktop app: a window around the built game.
+
 ## Saving
 
 A save is a replay: the options, the seed and the list of actions. Loading one plays it through the

@@ -19,7 +19,8 @@
     "sim": "node sim/run.mjs sim",
     "bench": "node sim/run.mjs bench",
     "tune": "node sim/run.mjs tune",
-    "learn": "node sim/run.mjs learn"
+    "learn": "node sim/run.mjs learn",
+    "app": "vite build && electron-builder --publish never"
   },
   "dependencies": {
     "@fontsource/atkinson-hyperlegible-next": "^5.3.1",
@@ -35,7 +36,6 @@
     "@types/react": "^19.3.4",
     "@types/react-dom": "^19.3.0",
     "@vitejs/plugin-react": "^6.4.0",
-    "electron": "^41.7.1",
     "electron-builder": "^26.18.0",
     "esbuild": "^0.28.2",
     "eslint": "^10.17.0",
@@ -47,5 +47,37 @@
     "typescript-eslint": "^8.77.0",
     "vite": "^8.4.5",
     "vitest": "^4.1.12"
+  },
+  "description": "A hex-island trading and building game for one to four players.",
+  "main": "app/main.js",
+  "build": {
+    "appId": "app.tidehold.game",
+    "productName": "Tidehold",
+    "electronVersion": "45.8.2",
+    "electronLanguages": [
+      "en-US"
+    ],
+    "directories": {
+      "output": "release"
+    },
+    "files": [
+      "app/**",
+      "dist/**",
+      "package.json",
+      "!node_modules"
+    ],
+    "icon": "app/icon.png",
+    "win": {
+      "target": [
+        "nsis"
+      ],
+      "artifactName": "Tidehold-Setup.${ext}"
+    },
+    "nsis": {
+      "oneClick": true,
+      "perMachine": false,
+      "createDesktopShortcut": true
+    },
+    "npmRebuild": false
   }
 }
