@@ -16,7 +16,7 @@ import { RoomClient } from './client.ts';
 import { RoomHost, type RoomOptions, type SavedRoom } from './host.ts';
 import { localLink } from './localLink.ts';
 import { nameProblem } from './names.ts';
-import { cleanCode, cleanName, newCode, type ToHost, type ToPlayer } from './protocol.ts';
+import { PROTOCOL, cleanCode, cleanName, newCode, type ToHost, type ToPlayer } from './protocol.ts';
 import { turnTable } from './seats.ts';
 
 const options: RoomOptions = {
@@ -27,7 +27,7 @@ const options: RoomOptions = {
     houseRules: { friendlyRobber: false, eventDeck: false, marketDay: true },
   },
   botLevel: 'easy',
-  coach: true,
+  speed: 'instant',
 };
 /** Builds whatever it can, so that games come to an end; the safe move otherwise. */
 const simpleMove = (input: DecideInput): Action | null => {
@@ -71,7 +71,6 @@ const openRoom = (restored?: ConstructorParameters<typeof RoomHost>[4]) => {
     (saved) => saves.push(structuredClone(saved)),
     restored,
   );
-  host.setSpeed('instant');
   const lines: (() => void)[] = [];
   const join = (name: string, key = name) => {
     const heard: ToPlayer[] = [];
@@ -90,7 +89,6 @@ const openRoom = (restored?: ConstructorParameters<typeof RoomHost>[4]) => {
         };
       },
       { name, key },
-      quickBots,
     );
     return { client, heard, cut: () => lines.at(-1)!() };
   };
@@ -239,6 +237,21 @@ describe('an online room', () => {
     await vi.waitFor(() => expect(stranger.client.getSnapshot().status).toBe('refused'));
   }, 30_000);
 
+  it('gives everyone the speed the host chose, before and during a game', async () => {
+    const { host, join, saves } = openRoom();
+    const players = [join('Robin'), join('Sam')];
+    await Promise.all(players.map(joined));
+    const speeds = () => players.map(({ client }) => client.getSnapshot().room?.speed);
+    host.setSpeed('fast');
+    await vi.waitFor(() => expect(speeds()).toEqual(['fast', 'fast']));
+    host.start();
+    await vi.waitFor(() => expect(gameOf(players[1]!)).not.toBeNull());
+    host.setSpeed('slow');
+    await vi.waitFor(() => expect(speeds()).toEqual(['slow', 'slow']));
+    expect(saves.at(-1)!.options.speed).toBe('slow');
+    host.close();
+  });
+
   it('refuses moves for someone else, and moves that make no sense', async () => {
     const { host, join, saves } = openRoom();
     await joined(join('Robin'));
@@ -249,7 +262,7 @@ describe('an online room', () => {
       (m) => heard.push(m),
       () => undefined,
     );
-    mine.send({ type: 'hello', protocol: 1, name: 'Mallory', key: 'm' });
+    mine.send({ type: 'hello', protocol: PROTOCOL, name: 'Mallory', key: 'm' });
     await vi.waitFor(() => expect(heard.length).toBeGreaterThan(0));
     host.start();
     await vi.waitFor(() => expect(heard.some((m) => m.type === 'game')).toBe(true));
@@ -264,6 +277,15 @@ describe('an online room', () => {
     for (const action of bad) mine.send({ type: 'act', action: action as never });
     await vi.waitFor(() =>
       expect(heard.filter((m) => m.type === 'turnedDown')).toHaveLength(bad.length),
+    );
+    // The host itself keeps the limits on offers, whatever a player's own copy lets through.
+    const cards = (count: number) => ({ wood: 0, brick: 0, sheep: 0, wheat: count, rock: 0 });
+    const terms = { give: cards(0), want: cards(10) };
+    mine.send({ type: 'act', action: { player: 0, type: 'offerTrade', terms } });
+    await vi.waitFor(() =>
+      expect(heard.at(-1)).toMatchObject({
+        message: expect.stringContaining('at most 4') as string,
+      }),
     );
     expect(saves.at(-1)!.replay.actions.length).toBe(before);
   });

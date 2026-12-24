@@ -24,6 +24,7 @@ import { PERSONALITY_ORDER, type OpponentLevel } from '../game/saves.ts';
 import { freshEntropy, randomSeed } from '../game/seeds.ts';
 import type { Speed } from '../game/settings.ts';
 import { nameProblem } from './names.ts';
+import { offerProblem } from './offers.ts';
 import {
   PROTOCOL,
   cleanName,
@@ -54,7 +55,7 @@ interface Member {
 export interface RoomOptions {
   config: GameConfig;
   botLevel: OpponentLevel;
-  coach: boolean;
+  speed: Speed;
 }
 
 /** Enough to open the room again after the host's copy was closed. */
@@ -99,7 +100,6 @@ export class RoomHost {
   private games = 0;
   private running = false;
   private closed = false;
-  private speed: Speed = 'medium';
   private endPause: (() => void) | null = null;
   private readonly bots: BotClient;
   private readonly onSave: (saved: SavedRoom | null) => void;
@@ -117,13 +117,19 @@ export class RoomHost {
     this.onSave = onSave;
     if (!restored) return;
     const { saved, state, events } = restored;
+    // Rooms saved by an older copy have no speed.
+    this.options = { ...options, speed: options.speed ?? 'medium' };
     const { actions, ...replay } = saved.replay;
     this.members = saved.members.map((m) => ({ ...m, link: null, emoted: 0, replaced: false }));
     this.game = { id: ++this.games, state, events, actions: [...actions], replay };
   }
 
+  /** Unlike the other options, the speed can change during a game. */
   setSpeed(speed: Speed): void {
-    this.speed = speed;
+    if (speed === this.options.speed) return;
+    this.options = { ...this.options, speed };
+    if (this.game) this.save();
+    this.tellRoom();
   }
 
   /** Takes in a new connection. Who it is follows from its first message. */
@@ -377,7 +383,10 @@ export class RoomHost {
       // Turned back to the host's seating. What a player sends could be anything at all.
       const count = this.playerCount;
       const action = turnTable((count - seat) % count, count).action(sent);
-      problem = action.player === seat ? this.apply(action) : 'You can only move for yourself.';
+      problem =
+        action.player === seat
+          ? (offerProblem(this.game.events, this.game.state.phase, action) ?? this.apply(action))
+          : 'You can only move for yourself.';
     } catch {
       problem = 'That move could not be read.';
     }
@@ -454,9 +463,10 @@ export class RoomHost {
   }
 
   private pauseAfter(last: Action | undefined): number {
-    if (!last) return PAUSE[this.speed];
-    const show = last.type === 'roll' ? ROLL_MS[this.speed] : 0;
-    return show + PAUSE[this.speed] * (PAUSE_SCALE[last.type] ?? 1);
+    const { speed } = this.options;
+    if (!last) return PAUSE[speed];
+    const show = last.type === 'roll' ? ROLL_MS[speed] : 0;
+    return show + PAUSE[speed] * (PAUSE_SCALE[last.type] ?? 1);
   }
 
   private pause(milliseconds: number): Promise<void> {

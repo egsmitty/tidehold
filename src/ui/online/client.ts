@@ -1,5 +1,4 @@
 import { seatPlayers, type Look } from '../../shared/seating.ts';
-import type { BotClient } from '../game/controller.ts';
 import type { EmoteId } from '../emotes/emotes.ts';
 import { OnlineGame } from './game.ts';
 import {
@@ -45,12 +44,10 @@ export class RoomClient {
   private retry: ReturnType<typeof setTimeout> | undefined;
   private readonly connect: () => Promise<PlayerLink>;
   private readonly me: Me;
-  private readonly makeAdviser: () => BotClient;
 
-  constructor(connect: () => Promise<PlayerLink>, me: Me, makeAdviser: () => BotClient) {
+  constructor(connect: () => Promise<PlayerLink>, me: Me) {
     this.connect = connect;
     this.me = me;
-    this.makeAdviser = makeAdviser;
     void this.open();
   }
 
@@ -144,7 +141,7 @@ export class RoomClient {
           this.link?.send({ type: 'act', action });
         const emote = (id: EmoteId) => this.link?.send({ type: 'emote', emote: id });
         this.update({
-          game: new OnlineGame(message, room!, message.fresh, { send, emote }, this.makeAdviser),
+          game: new OnlineGame(message, room!, message.fresh, { send, emote }),
         });
         return;
       }

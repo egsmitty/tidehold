@@ -145,21 +145,29 @@ export const App = () => {
   const [sound] = useState(createSound);
   const systemReduced = useSyncExternalStore(watchMotion, () => matchMedia(MOTION_QUERY).matches);
   const reducedMotion = settings.reducedMotion || systemReduced;
-  const online = useOnline(settings.speed);
+  const online = useOnline();
   const [atDoor, setAtDoor] = useState(false);
   const room = useRoomState(online.session);
   const controller: GameTable | null = room?.game ?? solo;
+  /** Among people the host's choice counts for everyone, so that they all see the same game. */
+  const speed = room?.room?.speed ?? settings.speed;
+  const changeSettings = (next: Settings) => {
+    if (!room) return setSettings(next);
+    online.session?.host?.setSpeed(next.speed);
+    // The speed of games against the computer stays as it was.
+    setSettings({ ...next, speed: settings.speed });
+  };
   /** How long things take; without motion, results are still shown for a while. */
-  const pace = PACE[settings.speed];
+  const pace = PACE[speed];
   /** The same for movement, which reduced motion turns off. */
   const tempo = reducedMotion ? 0 : pace;
 
   useEffect(() => {
     saveSettings(settings);
     sound.setEnabled(settings.sound);
-    controller?.setSpeed(settings.speed);
+    controller?.setSpeed(speed);
     controller?.setNoTrades(settings.noTrades);
-  }, [settings, sound, controller]);
+  }, [settings, speed, sound, controller]);
 
   // The computer players wait while something lies over the table.
   const reading = sheet !== null;
@@ -268,8 +276,8 @@ export const App = () => {
           controller={controller}
           tab={sheet}
           onTab={setSheet}
-          settings={settings}
-          onSettings={setSettings}
+          settings={{ ...settings, speed }}
+          onSettings={changeSettings}
           onImport={(game) => {
             close();
             resume(game);

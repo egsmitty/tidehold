@@ -1,6 +1,6 @@
 import { expect, test, type Browser, type Page } from '@playwright/test';
 import { PeerServer } from 'peer';
-import { watchForErrors } from './player.ts';
+import { playUntil, watchForErrors } from './player.ts';
 
 /** A meeting service of our own, so that the tests need no internet. */
 const PORT = 9217;
@@ -34,10 +34,14 @@ const person = async (browser: Browser, name: string, settings: object = {}) => 
 type Person = Awaited<ReturnType<typeof person>>;
 
 const codeOf = async (page: Page) => (await page.locator('.room-code b').innerText()).trim();
-const create = async ({ page, name }: Person) => {
+/** Animations are off unless a test is about them. */
+const create = async ({ page, name }: Person, speed = 'Instant') => {
   await page.getByRole('button', { name: 'Create a room' }).click();
   await page.getByLabel('Your name').fill(name);
   await page.getByRole('button', { name: 'Create', exact: true }).click();
+  const speeds = page.getByRole('group', { name: 'Game speed for everyone' });
+  await expect(speeds.getByRole('radio', { name: 'Medium' })).toBeChecked();
+  await speeds.getByRole('radio', { name: speed }).check({ force: true });
 };
 const join = async ({ page, name }: Person, code: string) => {
   await page.getByRole('button', { name: 'Join a room' }).click();
@@ -51,28 +55,23 @@ const start = async (page: Page) => {
   if (await placing.count()) await placing.click();
 };
 
-/** Does whatever the coach says in every window until `done` holds. */
-const followCoach = async (pages: Page[], done: () => Promise<boolean>) => {
-  for (let i = 0; i < 900 && !(await done()); i++)
-    for (const page of pages) {
-      const advice = page.getByRole('button', { name: 'Do this' });
-      if (await advice.isVisible()) await advice.click({ timeout: 1000 }).catch(() => undefined);
-    }
-  expect(await done()).toBe(true);
+/** Plays every window at once until `done` holds. */
+const playOn = async (pages: Page[], done: () => Promise<boolean>) => {
+  await Promise.all(pages.map((page) => playUntil(page, done)));
 };
 const turnOf = (page: Page) => page.locator('.log-turn').count();
 
 test('friends join by code, play, drop out and come back', async ({ browser }) => {
-  const host = await person(browser, 'Robin', { guide: 'coach' });
+  const host = await person(browser, 'Robin');
   await create(host);
   await expect(host.page.getByRole('heading', { name: 'Your room' })).toBeVisible();
   const code = await codeOf(host.page);
   expect(code).toMatch(/^[A-Z]{5}$/);
 
-  const sam = await person(browser, 'Sam', { guide: 'coach' });
+  const sam = await person(browser, 'Sam');
   await join(sam, code);
   await expect(sam.page.getByRole('heading', { name: 'Robin’s room' })).toBeVisible();
-  const ana = await person(browser, 'Ana', { guide: 'coach' });
+  const ana = await person(browser, 'Ana');
   await join(ana, code);
   for (const { page } of [host, sam, ana])
     await expect(page.locator('.room-seats')).toContainText(/Robin.*Sam.*Ana.*Bot/s);
@@ -97,7 +96,7 @@ test('friends join by code, play, drop out and come back', async ({ browser }) =
   await sam.page.getByRole('button', { name: 'Good luck!' }).click();
   await expect(host.page.locator('.emote-bubble')).toContainText('Sam: Good luck!');
   await expect(sam.page.locator('.emote-bubble')).toContainText('You: Good luck!');
-  await followCoach(pages, async () => (await turnOf(host.page)) > 8);
+  await playOn(pages, async () => (await turnOf(host.page)) > 8);
   // They all see the same island with the same pieces on it.
   await expect
     .poll(async () => {
@@ -116,7 +115,7 @@ test('friends join by code, play, drop out and come back', async ({ browser }) =
   await letBot.click();
   await expect(host.page.locator('.player-panel h3').nth(1)).toHaveText('Sam (bot)');
   const before = await turnOf(host.page);
-  await followCoach([host.page, ana.page], async () => (await turnOf(host.page)) > before + 3);
+  await playOn([host.page, ana.page], async () => (await turnOf(host.page)) > before + 3);
 
   expect(samsState.origins[0]!.localStorage.some(({ name }) => name === 'tidehold.player')).toBe(
     true,
@@ -150,10 +149,8 @@ test('friends join by code, play, drop out and come back', async ({ browser }) =
   for (const { errors } of [host, sam, ana]) expect(errors).toEqual([]);
 });
 
-test('a wrong code is explained, and the host can rule out the coach and remove a player', async ({
-  browser,
-}) => {
-  const guest = await person(browser, 'Kim', { guide: 'coach' });
+test('a wrong code is explained, and the host can remove a player', async ({ browser }) => {
+  const guest = await person(browser, 'Kim');
   await join(guest, 'QQQQQ');
   // The island keeps building itself until the answer comes.
   await expect(guest.page.getByRole('heading', { name: 'Joining room QQQQQ…' })).toBeVisible();
@@ -173,12 +170,52 @@ test('a wrong code is explained, and the host can rule out the coach and remove 
   await expect(guest.page.getByText('The host removed you from the room.')).toBeVisible();
   await guest.page.getByRole('button', { name: 'Back' }).click();
   await join(guest, code);
-  await host.page.getByRole('checkbox', { name: /Allow the coach/ }).uncheck({ force: true });
-  await expect(guest.page.getByText('No coach.')).toBeVisible();
   await host.page.getByRole('button', { name: 'Start game' }).click();
   await start(guest.page);
   await expect(guest.page.locator('.tray')).toBeVisible();
-  await expect(guest.page.getByRole('region', { name: 'Coach' })).toHaveCount(0);
+  for (const { errors } of [guest, host]) expect(errors).toEqual([]);
+});
+
+test('nobody gets help online, even with every learning aid switched on', async ({ browser }) => {
+  const host = await person(browser, 'Robin', {
+    guide: 'coach',
+    showPips: true,
+    studyMode: true,
+  });
+  const guest = await person(browser, 'Kim', { guide: 'tutorial', showPips: true });
+  await create(host);
+  await expect(host.page.locator('.room-code')).toBeVisible();
+  await expect(host.page.getByText(/coach/i)).toHaveCount(0);
+  await join(guest, await codeOf(host.page));
+  await expect(guest.page.locator('.room-seats')).toBeVisible();
+  await host.page.getByRole('button', { name: 'Start game' }).click();
+  for (const { page } of [host, guest]) await start(page);
+
+  let placed = 0;
+  const lookedAt = async () => {
+    for (const { page } of [host, guest]) {
+      await expect(page.locator('.guide, .tutor, .coach-button, .coach-mark')).toHaveCount(0);
+      await expect(page.getByText('Study mode')).toHaveCount(0);
+      const spots = await page
+        .locator('[data-target]')
+        .evaluateAll((all) => all.map((spot) => spot.getAttribute('aria-label') ?? ''));
+      expect(spots.filter((label) => label.includes('pips'))).toEqual([]);
+      placed += spots.length;
+    }
+    return (await turnOf(host.page)) > 2;
+  };
+  await playOn([host.page, guest.page], lookedAt);
+  expect(placed).toBeGreaterThan(0);
+
+  // Neither the key nor the menu brings the coach back.
+  await host.page.keyboard.press('s');
+  await host.page.locator('.menu-button').click();
+  await expect(host.page.getByText(/learning aids are off in online games/)).toBeVisible();
+  await expect(host.page.getByRole('radio', { name: 'Coach' })).toHaveCount(0);
+  await expect(host.page.getByRole('checkbox', { name: /Study mode|how good/ })).toHaveCount(0);
+  await host.page.getByRole('tab', { name: 'Shortcuts' }).click();
+  await expect(host.page.getByText('Turn the coach on or off')).toHaveCount(0);
+  for (const { errors } of [host, guest]) expect(errors).toEqual([]);
 });
 
 test('creating and joining have a screen each, and a name has to be a proper one', async ({
@@ -226,4 +263,45 @@ test('creating and joining have a screen each, and a name has to be a proper one
   await page.getByRole('button', { name: 'Play solo' }).click();
   await expect(page.getByRole('heading', { name: 'Play solo' })).toBeVisible();
   expect(errors).toEqual([]);
+});
+
+test('the host alone sets the speed, and dice, pieces and signs move on every screen', async ({
+  browser,
+}) => {
+  // What each chose for games against the computer does not count here.
+  const host = await person(browser, 'Robin', { speed: 'instant' });
+  const guest = await person(browser, 'Kim', { speed: 'instant' });
+  await create(host, 'Fast');
+  await join(guest, await codeOf(host.page));
+  await expect(guest.page.getByText(/Speed: fast/)).toBeVisible();
+  await expect(guest.page.getByRole('radio', { name: 'Slow' })).toHaveCount(0);
+  await host.page.getByRole('button', { name: 'Start game' }).click();
+  const pages = [host.page, guest.page];
+  for (const page of pages) {
+    await start(page);
+    await page.evaluate(() => {
+      const seen = new Set<string>();
+      (window as unknown as { seen: Set<string> }).seen = seen;
+      const look = () => {
+        for (const name of ['throws', 'flying', 'banner-plank'])
+          if (document.querySelector(`.${name}`)) seen.add(name);
+        requestAnimationFrame(look);
+      };
+      look();
+    });
+  }
+  await playOn(pages, async () => (await turnOf(host.page)) > 2);
+  for (const page of pages) {
+    const seen = () =>
+      page.evaluate(() => [...(window as unknown as { seen: Set<string> }).seen].sort());
+    await expect.poll(seen).toEqual(['banner-plank', 'flying', 'throws']);
+  }
+
+  await guest.page.locator('.menu-button').click();
+  await expect(guest.page.getByText('The host sets it for everyone.')).toContainText('Fast');
+  await expect(guest.page.getByRole('radio', { name: 'Slow' })).toHaveCount(0);
+  await host.page.locator('.menu-button').click();
+  await host.page.getByRole('radio', { name: 'Slow' }).check({ force: true });
+  await expect(guest.page.getByText('The host sets it for everyone.')).toContainText('Slow');
+  for (const { errors } of [host, guest]) expect(errors).toEqual([]);
 });

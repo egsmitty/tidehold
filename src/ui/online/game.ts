@@ -1,4 +1,3 @@
-import type { BotInput } from '../../bots/index.ts';
 import {
   applyInPlace,
   checkAction,
@@ -14,7 +13,6 @@ import {
   PAUSE,
   PAUSE_SCALE,
   newTableId,
-  type BotClient,
   type EmoteWatcher,
   type EventWatcher,
   type GameSnapshot,
@@ -23,6 +21,7 @@ import {
 import type { EmoteId } from '../emotes/emotes.ts';
 import type { GameSetup } from '../game/saves.ts';
 import type { Speed } from '../game/settings.ts';
+import { offerProblem } from './offers.ts';
 import type { Position, RoomInfo } from './protocol.ts';
 
 /** What goes to the host. */
@@ -64,25 +63,14 @@ export class OnlineGame implements GameTable {
   private busyUntil = 0;
   private endPause: (() => void) | null = null;
   private noTrades = false;
-  /** Counts positions, to tell whether an answer still belongs to the one on the screen. */
-  private moves = 0;
   private likely: GameState | null = null;
-  private adviser: BotClient | null = null;
   private readonly watchers = new Set<() => void>();
   private readonly eventWatchers = new Set<EventWatcher>();
   private readonly emoteWatchers = new Set<EmoteWatcher>();
   private readonly out: Outbox;
-  private readonly makeAdviser: () => BotClient;
 
-  constructor(
-    first: Step,
-    room: RoomInfo,
-    fresh: boolean,
-    out: Outbox,
-    makeAdviser: () => BotClient,
-  ) {
+  constructor(first: Step, room: RoomInfo, fresh: boolean, out: Outbox) {
     this.out = out;
-    this.makeAdviser = makeAdviser;
     this.setup = setupOf(room);
     this.snapshot = {
       setup: this.setup,
@@ -133,7 +121,6 @@ export class OnlineGame implements GameTable {
   /** The whole game again, after a lost connection. */
   catchUp(step: Step): void {
     this.queue.length = 0;
-    this.moves++;
     this.likely = null;
     this.update({ ...this.positionOf(step), events: step.events, suggestion: null });
     this.answerOffers();
@@ -173,6 +160,9 @@ export class OnlineGame implements GameTable {
   }
 
   whyNot(action: Action): string | null {
+    const { events, view } = this.snapshot;
+    const rude = offerProblem(events, view.phase, action);
+    if (rude !== null) return rude;
     // What the others hold is only a guess here, so the host's own list goes first.
     const listed = JSON.stringify(action);
     if (this.snapshot.legal.some((legal) => JSON.stringify(legal) === listed)) return null;
@@ -188,28 +178,16 @@ export class OnlineGame implements GameTable {
 
   act(action: Action): string | null {
     const problem = this.whyNot(action);
-    if (problem === null) this.out.send(action);
-    return problem;
+    if (problem !== null) return problem;
+    // Your own move shows at once, like against the computer, not after the last scene.
+    this.skip();
+    this.out.send(action);
+    return null;
   }
 
-  async suggest(): Promise<void> {
-    const { view, events, legal, suggestion } = this.snapshot;
-    if (suggestion !== null || !playersToAct(view.phase, view.activePlayer).includes(HUMAN)) return;
-    const askedAt = this.moves;
-    this.update({ suggestion: 'thinking' });
-    this.adviser ??= this.makeAdviser();
-    const input: Omit<BotInput, 'rng' | 'budget'> = {
-      view,
-      history: [...events],
-      legal: [...legal],
-      personality: 'balanced',
-    };
-    const answer = await this.adviser.decide('advisor', input, `online/${askedAt}`);
-    if (this.disposed || this.moves !== askedAt) return;
-    const { action, explanation = [], alternatives = [], error } = answer;
-    this.update({
-      suggestion: error === undefined ? { action, explanation, alternatives } : 'failed',
-    });
+  /** Against people, everyone thinks for themselves. */
+  suggest(): Promise<void> {
+    return Promise.resolve();
   }
 
   clearProblems(): void {
@@ -235,7 +213,6 @@ export class OnlineGame implements GameTable {
   dispose(): void {
     this.disposed = true;
     this.skip();
-    this.adviser?.dispose();
     this.watchers.clear();
     this.eventWatchers.clear();
     this.emoteWatchers.clear();
@@ -276,7 +253,6 @@ export class OnlineGame implements GameTable {
     // Bots are already paced by the host. This only keeps scenes from running into each other.
     const breath = scene > 0 && rolled && !ended ? PAUSE[this.speed] * BREATH : 0;
     this.busyUntil = performance.now() + scene + breath * (PAUSE_SCALE.endTurn ?? 1);
-    this.moves++;
     this.likely = null;
     this.update({
       ...position,

@@ -1,13 +1,20 @@
 import { useState, useSyncExternalStore } from 'react';
 import { createBoard } from '../../engine/index.ts';
 import { BOARD_TYPES, type HouseRules } from '../../engine/types.ts';
-import { BOARD_TYPE_TEXT, GAME_TITLE, HOUSE_RULE_TEXT, LEVEL_NAMES } from '../../shared/strings.ts';
+import {
+  BOARD_TYPE_TEXT,
+  GAME_TITLE,
+  HOUSE_RULE_TEXT,
+  LEVEL_NAMES,
+  SPEED_NAMES,
+} from '../../shared/strings.ts';
 import { COLORS, EMBLEMS } from '../../shared/playerStyle.ts';
 import type { Look } from '../../shared/seating.ts';
 import { Emblem, Token } from '../art/index.ts';
 import { BoardView } from '../board/BoardView.tsx';
 import { Choice, Stepper, Toggle } from '../components/controls.tsx';
 import { loadCustomBoard, type OpponentLevel } from '../game/saves.ts';
+import { SPEEDS } from '../game/settings.ts';
 import { BoardArt } from '../screens/BoardArt.tsx';
 import type { RoomClient } from './client.ts';
 import type { RoomHost } from './host.ts';
@@ -169,6 +176,15 @@ const HostOptions = ({ room, host }: { room: RoomInfo; host: RoomHost }) => {
         )}
       </div>
       <div className="setup-group">
+        <Choice
+          className="speeds"
+          legend="Game speed for everyone"
+          value={room.speed}
+          options={SPEEDS}
+          onChange={(speed) => host.setSpeed(speed)}
+        />
+      </div>
+      <div className="setup-group">
         <fieldset className="board-types">
           <legend>Board</legend>
           {boards.map((boardType) => (
@@ -210,18 +226,12 @@ const HostOptions = ({ room, host }: { room: RoomInfo; host: RoomHost }) => {
             onChange={(on) => change({ houseRules: { ...config.houseRules, [rule]: on } })}
           />
         ))}
-        <Toggle
-          label="Allow the coach"
-          detail="Players may ask the coach what to do. Turn this off for an even match."
-          checked={room.coach}
-          onChange={(coach) => host.change({ coach })}
-        />
       </fieldset>
     </>
   );
 };
 
-const optionsText = ({ config, coach }: RoomInfo): string => {
+const optionsText = ({ config, speed }: RoomInfo): string => {
   const rules = (Object.keys(HOUSE_RULE_TEXT) as (keyof HouseRules)[])
     .filter((rule) => config.houseRules[rule])
     .map((rule) => HOUSE_RULE_TEXT[rule].name.toLowerCase());
@@ -229,7 +239,7 @@ const optionsText = ({ config, coach }: RoomInfo): string => {
     config.boardType === 'custom' ? "The host's own board" : BOARD_TYPE_TEXT[config.boardType].name;
   return `${board}, first to ${config.targetPoints} points. ${
     rules.length > 0 ? `House rules: ${rules.join(', ')}.` : 'No house rules.'
-  } ${coach ? 'The coach is allowed.' : 'No coach.'}`;
+  } Speed: ${SPEED_NAMES[speed].toLowerCase()}.`;
 };
 
 const Lobby = ({

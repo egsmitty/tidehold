@@ -3,9 +3,10 @@ import type { Action, GameConfig, GameEvent, PlayerId, PlayerView } from '../../
 import type { Look } from '../../shared/seating.ts';
 import type { EmoteId } from '../emotes/emotes.ts';
 import type { OpponentLevel } from '../game/saves.ts';
+import type { Speed } from '../game/settings.ts';
 
 /** Goes up whenever copies of the game stop understanding each other. */
-export const PROTOCOL = 1;
+export const PROTOCOL = 2;
 
 export type Seat =
   /** `here` is false while their connection is down. */
@@ -18,8 +19,8 @@ export interface RoomInfo {
   config: GameConfig;
   /** Fills the seats that nobody takes. */
   botLevel: OpponentLevel;
-  /** Whether players may turn on the coach. */
-  coach: boolean;
+  /** How fast the game goes on every screen. Only the host sets it. */
+  speed: Speed;
   playing: boolean;
   /** In seat order, starting with the reader. */
   seats: Seat[];

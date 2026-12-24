@@ -1,7 +1,6 @@
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import type { GameConfig } from '../../engine/types.ts';
 import { createBotClient } from '../../worker/client.ts';
-import type { Speed } from '../game/settings.ts';
 import { RoomClient, type RoomState } from './client.ts';
 import { RoomHost, type RoomOptions } from './host.ts';
 import { localLink } from './localLink.ts';
@@ -24,7 +23,7 @@ const FIRST_OPTIONS: RoomOptions = {
     houseRules: { friendlyRobber: false, eventDeck: false, marketDay: false },
   } satisfies GameConfig,
   botLevel: 'medium',
-  coach: true,
+  speed: 'medium',
 };
 const CODE_TRIES = 5;
 
@@ -57,7 +56,7 @@ const hostRoom = async ({ name, look }: Player, reopen: boolean): Promise<Sessio
     host.connect(theirs);
     return mine;
   };
-  const client = new RoomClient(connect, { name, key, ...(look && { look }) }, createBotClient);
+  const client = new RoomClient(connect, { name, key, ...(look && { look }) });
   return {
     client,
     host,
@@ -72,7 +71,7 @@ const hostRoom = async ({ name, look }: Player, reopen: boolean): Promise<Sessio
 
 const enterRoom = (code: string, me: Player): Session => {
   saveLastCode(code);
-  const client = new RoomClient(() => joinRoom(code), me, createBotClient);
+  const client = new RoomClient(() => joinRoom(code), me);
   return { client, host: null, end: () => client.leave() };
 };
 
@@ -87,7 +86,7 @@ export const useRoomState = (session: Session | null): RoomState | null =>
   );
 
 /** The online room this copy of the game is in, if any. */
-export const useOnline = (speed: Speed) => {
+export const useOnline = () => {
   const [session, setSession] = useState<Session | null>(null);
   const [opening, setOpening] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -99,7 +98,6 @@ export const useOnline = (speed: Speed) => {
     setSession(next);
   }, []);
   useEffect(() => () => current.current?.end(), []);
-  useEffect(() => session?.host?.setSpeed(speed), [session, speed]);
 
   return {
     session,

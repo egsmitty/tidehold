@@ -239,8 +239,8 @@ export const Game = ({
     else if (card !== 'victoryPoint') toggleTool(card);
   };
   const canChoose = snapshot.yourMove && !waiting;
-  /** The host of an online room may rule the coach out. */
-  const coachAllowed = snapshot.online?.coach ?? true;
+  /** Nobody gets help against other people. */
+  const coachAllowed = snapshot.online === null;
   const coaching = coachAllowed && settings.guide === 'coach';
   const wantsAdvice =
     coaching &&
@@ -352,7 +352,7 @@ export const Game = ({
             onSelect={(spot) => {
               if (placement.choose(spot)) confirm();
             }}
-            showPips={settings.showPips}
+            showPips={coachAllowed && settings.showPips}
             advised={advised}
             highlightNumber={scene.highlight}
             litRoad={scene.litRoad}
@@ -445,7 +445,7 @@ export const Game = ({
             onOff={() => onGuide('off')}
           />
         )}
-        {settings.guide === 'tutorial' && (
+        {coachAllowed && settings.guide === 'tutorial' && (
           <Tutorial
             controller={controller}
             snapshot={snapshot}
@@ -454,7 +454,7 @@ export const Game = ({
             onOff={() => onGuide('off')}
           />
         )}
-        {settings.studyMode && !snapshot.online && <StudyPanel snapshot={snapshot} />}
+        {coachAllowed && settings.studyMode && <StudyPanel snapshot={snapshot} />}
         <Record
           view={shownView}
           tempo={tempo}

@@ -1,4 +1,5 @@
 import { useId, useRef, type ReactNode } from 'react';
+import { MOST_CARDS, OFFERS_PER_TURN } from '../online/offers.ts';
 import {
   COSTS,
   createBoard,
@@ -251,6 +252,10 @@ export const Rules = () => {
               <p>
                 You can also ask an open question: “What would you take for a rock?” Each opponent
                 names a price or declines, and nothing changes hands until you pick one.
+              </p>
+              <p>
+                Online you get {OFFERS_PER_TURN} offers a turn, with up to {MOST_CARDS} cards on
+                each side.
               </p>
             </div>
             <div>

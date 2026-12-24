@@ -1,6 +1,10 @@
-import type { SPEED_NAMES } from '../../shared/strings.ts';
+import { SPEED_NAMES } from '../../shared/strings.ts';
 
 export type Speed = keyof typeof SPEED_NAMES;
+export const SPEEDS = (Object.keys(SPEED_NAMES) as Speed[]).map((value) => ({
+  value,
+  label: SPEED_NAMES[value],
+}));
 
 /** Help at the table: the tutorial explains the game, the coach how to play it well. */
 export type Guide = 'off' | 'tutorial' | 'coach';
@@ -38,7 +42,6 @@ export const DEFAULT_SETTINGS: Settings = {
 
 const KEY = 'tidehold.settings';
 const GUIDES: Guide[] = ['off', 'tutorial', 'coach'];
-const SPEEDS: Speed[] = ['slow', 'medium', 'fast', 'instant'];
 
 /** Stored settings may be missing, damaged or from an older version, so each field is checked. */
 export const loadSettings = (): Settings => {
@@ -60,7 +63,8 @@ export const loadSettings = (): Settings => {
     }
     // Medium used to be called normal.
     if (stored.speed === 'normal') stored.speed = 'medium';
-    if (SPEEDS.includes(stored.speed as Speed)) result.speed = stored.speed as Speed;
+    const speed = SPEEDS.find(({ value }) => value === stored.speed);
+    if (speed) result.speed = speed.value;
     if (GUIDES.includes(stored.guide as Guide)) result.guide = stored.guide as Guide;
     return result;
   } catch {

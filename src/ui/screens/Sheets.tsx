@@ -6,14 +6,9 @@ import { Modal } from '../components/Modal.tsx';
 import type { GameTable } from '../game/controller.ts';
 import { downloadJson } from '../game/download.ts';
 import { readReplay, type RestoredGame } from '../game/saves.ts';
-import type { Guide, Settings, Speed } from '../game/settings.ts';
+import { SPEEDS, type Guide, type Settings } from '../game/settings.ts';
 import { Rules } from './HowToPlay.tsx';
 import { LeaveRoom, QuitGame, ReplaceGame } from './ReplaceGame.tsx';
-
-const SPEEDS = (Object.keys(SPEED_NAMES) as Speed[]).map((value) => ({
-  value,
-  label: SPEED_NAMES[value],
-}));
 
 const GUIDES: { value: Guide; label: string }[] = [
   { value: 'off', label: 'Off' },
@@ -29,19 +24,27 @@ const GUIDE_TEXT: Record<Guide, string> = {
 interface SettingsProps {
   settings: Settings;
   onChange: (settings: Settings) => void;
+  /** Among people there are no learning aids, and the speed is the host's. */
+  online?: 'host' | 'guest' | null;
 }
 
-const SettingsForm = ({ settings, onChange }: SettingsProps) => {
+const SettingsForm = ({ settings, onChange, online = null }: SettingsProps) => {
   const set = (change: Partial<Settings>) => onChange({ ...settings, ...change });
   return (
     <div className="settings">
-      <Choice
-        className="speeds"
-        legend="Game speed"
-        value={settings.speed}
-        options={SPEEDS}
-        onChange={(speed) => set({ speed })}
-      />
+      {online === 'guest' ? (
+        <p className="note">
+          Game speed: <b>{SPEED_NAMES[settings.speed]}</b>. The host sets it for everyone.
+        </p>
+      ) : (
+        <Choice
+          className="speeds"
+          legend={online ? 'Game speed for everyone' : 'Game speed'}
+          value={settings.speed}
+          options={SPEEDS}
+          onChange={(speed) => set({ speed })}
+        />
+      )}
       <div className="toggles">
         <Toggle
           label="Sound"
@@ -74,28 +77,36 @@ const SettingsForm = ({ settings, onChange }: SettingsProps) => {
           onChange={(reducedMotion) => set({ reducedMotion })}
         />
       </div>
-      <h3>Learning aids</h3>
-      <Choice
-        legend="Help at the table"
-        value={settings.guide}
-        options={GUIDES}
-        onChange={(guide) => set({ guide })}
-      />
-      <p className="note">{GUIDE_TEXT[settings.guide]}</p>
-      <div className="toggles">
-        <Toggle
-          label="Show how good each corner is"
-          detail="While you place a settlement, each spot shows its pips. More pips means more cards."
-          checked={settings.showPips}
-          onChange={(showPips) => set({ showPips })}
-        />
-        <Toggle
-          label="Study mode"
-          detail="Spoiler: shows the scores behind each opponent's last move, which can give away their cards."
-          checked={settings.studyMode}
-          onChange={(studyMode) => set({ studyMode })}
-        />
-      </div>
+      {online ? (
+        <p className="note">
+          The coach, the tutorial and the other learning aids are off in online games.
+        </p>
+      ) : (
+        <>
+          <h3>Learning aids</h3>
+          <Choice
+            legend="Help at the table"
+            value={settings.guide}
+            options={GUIDES}
+            onChange={(guide) => set({ guide })}
+          />
+          <p className="note">{GUIDE_TEXT[settings.guide]}</p>
+          <div className="toggles">
+            <Toggle
+              label="Show how good each corner is"
+              detail="While you place a settlement, each spot shows its pips. More pips means more cards."
+              checked={settings.showPips}
+              onChange={(showPips) => set({ showPips })}
+            />
+            <Toggle
+              label="Study mode"
+              detail="Spoiler: shows the scores behind each opponent's last move, which can give away their cards."
+              checked={settings.studyMode}
+              onChange={(studyMode) => set({ studyMode })}
+            />
+          </div>
+        </>
+      )}
     </div>
   );
 };
@@ -107,20 +118,25 @@ export const SettingsSheet = ({ onClose, ...rest }: SettingsProps & { onClose: (
   </Modal>
 );
 
-const Shortcuts = () => (
+/** Turns the coach on, so it does nothing online. */
+const COACH_KEY = 'S';
+
+const Shortcuts = ({ online }: { online: boolean }) => (
   <div className="shortcut-groups">
     {SHORTCUTS.map(({ title, keys }) => (
       <section key={title}>
         <h3>{title}</h3>
         <dl>
-          {keys.map(([key, does]) => (
-            <div key={key}>
-              <dt>
-                <kbd>{key}</kbd>
-              </dt>
-              <dd>{does}</dd>
-            </div>
-          ))}
+          {keys
+            .filter(([key]) => !(online && key === COACH_KEY))
+            .map(([key, does]) => (
+              <div key={key}>
+                <dt>
+                  <kbd>{key}</kbd>
+                </dt>
+                <dd>{does}</dd>
+              </div>
+            ))}
         </dl>
       </section>
     ))}
@@ -293,9 +309,11 @@ export const GameMenu = ({
             {saveStatus !== 'saved' && (
               <p className="notice">{SAVE_TROUBLE[saveStatus]} Export the replay to keep it.</p>
             )}
-            {tab === 'settings' && <SettingsForm settings={settings} onChange={onSettings} />}
+            {tab === 'settings' && (
+              <SettingsForm settings={settings} onChange={onSettings} online={online} />
+            )}
             {tab === 'rules' && <Rules />}
-            {tab === 'keys' && <Shortcuts />}
+            {tab === 'keys' && <Shortcuts online={online !== null} />}
             {tab === 'game' && (
               <>
                 <dl className="game-facts">
