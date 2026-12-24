@@ -14,7 +14,8 @@ const app = await _electron.launch({
 const page = await app.firstWindow();
 const errors = [];
 page.on('pageerror', (error) => errors.push(error.message));
-await page.evaluate(() =>
+// Before the page's own code runs: the game saves its settings when it starts, over any set later.
+await page.addInitScript(() =>
   globalThis.localStorage.setItem('tidehold.settings', '{"speed":"instant","guide":"coach"}'),
 );
 await page.reload();
