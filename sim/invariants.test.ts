@@ -9,7 +9,7 @@ const newGame = (): GameState =>
       playerCount: 4,
       boardType: 'randomAll',
       targetPoints: 10,
-      houseRules: { friendlyRobber: false, eventDeck: false, marketDay: false },
+      houseRules: { friendlyRobber: false, eventDeck: false, marketDay: false, tradeFirst: false },
     },
     'invariants',
   ).state;

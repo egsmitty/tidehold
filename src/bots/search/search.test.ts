@@ -32,7 +32,7 @@ const BASE: GameConfig = {
   playerCount: 4,
   boardType: 'randomAll',
   targetPoints: 10,
-  houseRules: { friendlyRobber: false, eventDeck: false, marketDay: false },
+  houseRules: { friendlyRobber: false, eventDeck: false, marketDay: false, tradeFirst: false },
 };
 
 /** Plays Hard against three weighted-random bots and shows each of Hard's decisions to `visit`. */
@@ -116,7 +116,12 @@ describe('the Hard bot', () => {
     'only plays legal moves with every house rule on (game %s)',
     (seed) => {
       const phases = new Set<string>();
-      const houseRules = { friendlyRobber: true, eventDeck: true, marketDay: true };
+      const houseRules = {
+        friendlyRobber: true,
+        eventDeck: true,
+        marketDay: true,
+        tradeFirst: true,
+      };
       const playerCount = seed === 'b' ? 3 : 4;
       const visit = (_: GameState, __: BotInput, phase: string) => phases.add(phase);
       playHard({ houseRules, playerCount }, seed, 24, 120, visit);
@@ -187,7 +192,12 @@ describe('guesses and playouts', () => {
   it('know which results are still in the event deck', () => {
     const rng: Rng = { state: 5 };
     const sorted = (cards: number[]) => [...cards].sort((x, y) => x - y);
-    const houseRules = { friendlyRobber: false, eventDeck: true, marketDay: false };
+    const houseRules = {
+      friendlyRobber: false,
+      eventDeck: true,
+      marketDay: false,
+      tradeFirst: false,
+    };
     const sizes = new Set<number>();
     playHard({ houseRules }, 'deck', 2, 90, (state, input) => {
       sizes.add(state.eventDeck.length);

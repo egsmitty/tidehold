@@ -11,7 +11,7 @@ const configWith = (boardType: 'classic' | 'randomAll'): GameConfig => ({
   playerCount: 4,
   boardType,
   targetPoints: 8,
-  houseRules: { friendlyRobber: false, eventDeck: false, marketDay: false },
+  houseRules: { friendlyRobber: false, eventDeck: false, marketDay: false, tradeFirst: false },
 });
 
 /** A save of a game that is over, played to its end at random with a fixed seed. */

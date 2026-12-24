@@ -49,7 +49,12 @@ it.each(['a', 'b', 'c', 'd'])(
   'lists exactly the legal actions in game %s',
   (seed) => {
     const sorted = (actions: Action[]) => actions.map((a) => JSON.stringify(a)).sort();
-    const houseRules = { friendlyRobber: true, eventDeck: false, marketDay: true };
+    const houseRules = {
+      friendlyRobber: true,
+      eventDeck: false,
+      marketDay: true,
+      tradeFirst: false,
+    };
     playRandomly({ ...CONFIG, houseRules }, seed, 500, (state) => {
       checkInvariants(state);
       for (const player of [0, 1, 2, 3]) {

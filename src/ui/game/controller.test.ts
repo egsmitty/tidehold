@@ -11,7 +11,7 @@ const config: GameConfig = {
   playerCount: 3,
   boardType: 'randomAll',
   targetPoints: 10,
-  houseRules: { friendlyRobber: false, eventDeck: false, marketDay: false },
+  houseRules: { friendlyRobber: false, eventDeck: false, marketDay: false, tradeFirst: false },
 };
 const setup: GameSetup = { config, seed: 'test-cove-1', opponents: ['easy', 'easy'] };
 

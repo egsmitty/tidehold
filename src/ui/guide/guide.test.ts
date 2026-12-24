@@ -30,7 +30,7 @@ const playGame = (seed: string): Moment[] => {
       playerCount: 4,
       boardType: 'randomAll',
       targetPoints: 10,
-      houseRules: { friendlyRobber: false, eventDeck: false, marketDay: true },
+      houseRules: { friendlyRobber: false, eventDeck: false, marketDay: true, tradeFirst: false },
     },
     seed,
   );

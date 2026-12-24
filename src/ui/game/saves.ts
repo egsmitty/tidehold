@@ -97,7 +97,8 @@ const LEVELS: OpponentLevel[] = ['easy', 'medium', 'hard'];
 const readConfig = (value: unknown): GameConfig | null => {
   if (!isObject(value) || !isObject(value.houseRules)) return null;
   const { playerCount, boardType, targetPoints, houseRules } = value;
-  const { friendlyRobber, eventDeck, marketDay } = houseRules;
+  // Games saved before there was a Trade first rule were played without it.
+  const { friendlyRobber, eventDeck, marketDay, tradeFirst = false } = houseRules;
   if (playerCount !== 3 && playerCount !== 4) return null;
   if (!BOARD_TYPES.includes(boardType as BoardType)) return null;
   if (typeof targetPoints !== 'number' || !Number.isInteger(targetPoints)) return null;
@@ -105,7 +106,8 @@ const readConfig = (value: unknown): GameConfig | null => {
   if (
     typeof friendlyRobber !== 'boolean' ||
     typeof eventDeck !== 'boolean' ||
-    typeof marketDay !== 'boolean'
+    typeof marketDay !== 'boolean' ||
+    typeof tradeFirst !== 'boolean'
   )
     return null;
   return {
@@ -113,7 +115,7 @@ const readConfig = (value: unknown): GameConfig | null => {
     boardType: boardType as BoardType,
     ...(boardType === 'custom' && { customBoard: value.customBoard as Board }),
     targetPoints,
-    houseRules: { friendlyRobber, eventDeck, marketDay },
+    houseRules: { friendlyRobber, eventDeck, marketDay, tradeFirst },
   };
 };
 

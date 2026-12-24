@@ -184,7 +184,7 @@ export const BoardEditor = ({
       playerCount: 4,
       boardType,
       targetPoints: 10,
-      houseRules: { friendlyRobber: false, eventDeck: false, marketDay: false },
+      houseRules: { friendlyRobber: false, eventDeck: false, marketDay: false, tradeFirst: false },
     };
     change(createBoard(config, randomSeed()));
   };

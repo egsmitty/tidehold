@@ -43,7 +43,7 @@ const config = {
   playerCount: 3,
   boardType: 'randomAll',
   targetPoints: 10,
-  houseRules: { friendlyRobber: false, eventDeck: false, marketDay: false },
+  houseRules: { friendlyRobber: false, eventDeck: false, marketDay: false, tradeFirst: false },
 } as const;
 
 const inputFor = (state: GameState, player: PlayerId): DecideInput => ({

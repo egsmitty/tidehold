@@ -34,8 +34,8 @@ import { createBotClient, type BotWorker } from '../src/worker/client.ts';
 import { fallbackAction } from '../src/worker/legality.ts';
 import type { DecideRequest } from '../src/worker/protocol.ts';
 
-const OFF = { friendlyRobber: false, eventDeck: false, marketDay: false };
-const ALL = { friendlyRobber: true, eventDeck: true, marketDay: true };
+const OFF = { friendlyRobber: false, eventDeck: false, marketDay: false, tradeFirst: false };
+const ALL = { friendlyRobber: true, eventDeck: true, marketDay: true, tradeFirst: true };
 const CONFIG: GameConfig = {
   playerCount: 3,
   boardType: 'classic',

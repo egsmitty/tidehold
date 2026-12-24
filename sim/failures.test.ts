@@ -18,7 +18,7 @@ it('saves a replay that leads straight to the violation', () => {
       playerCount: 3,
       boardType: 'classic',
       targetPoints: 10,
-      houseRules: { friendlyRobber: false, eventDeck: false, marketDay: false },
+      houseRules: { friendlyRobber: false, eventDeck: false, marketDay: false, tradeFirst: false },
     },
     seed: 'broken',
     seats: [{ level: 'random' }, { level: 'random' }, { level: 'random' }],

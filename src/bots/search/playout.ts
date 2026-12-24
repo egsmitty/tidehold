@@ -23,6 +23,7 @@ import {
   roadSpots,
   robberSpots,
   supplyRates,
+  tradingOver,
   touchesOwnRoad,
 } from '../../engine/index.ts';
 import { boardInfo } from '../boardInfo.ts';
@@ -118,6 +119,7 @@ const bestRoad = (state: GameState, player: PlayerId): EdgeId => {
 
 /** A supply trade that gets the player nearer to `cost`, if spare cards can cover all of it. */
 const tradeToward = (state: GameState, player: PlayerId, cost: ResourceCounts): Action | null => {
+  if (tradingOver(state)) return null;
   const { hand } = state.players[player]!;
   let missing = 0;
   let want: Resource | null = null;

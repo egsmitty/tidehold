@@ -93,6 +93,7 @@ export const createGame = (
       turn: 0,
       setupPlaced: 0,
       devPlayedThisTurn: false,
+      builtThisTurn: false,
       dice: null,
       longestRoad: null,
       largestArmy: null,

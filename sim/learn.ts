@@ -52,7 +52,7 @@ const playAndNote = (game: number): Sample[] => {
       playerCount: SEATS,
       boardType: 'randomAll',
       targetPoints: 10,
-      houseRules: { friendlyRobber: false, eventDeck: false, marketDay: false },
+      houseRules: { friendlyRobber: false, eventDeck: false, marketDay: false, tradeFirst: false },
     },
     `learn-${game}`,
   );

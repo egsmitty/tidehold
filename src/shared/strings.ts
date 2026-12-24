@@ -73,6 +73,10 @@ export const HOUSE_RULE_TEXT = {
     name: 'Market day',
     detail: 'After a 12, everyone may make one trade offer to anyone.',
   },
+  tradeFirst: {
+    name: 'Trade first, then build',
+    detail: 'Once you build or buy something, you can’t trade for the rest of your turn.',
+  },
 } as const;
 
 /** The keyboard cheat sheet. Handlers live in src/ui/screens/useShortcuts.ts. */

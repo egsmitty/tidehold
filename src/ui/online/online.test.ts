@@ -26,7 +26,7 @@ const options: RoomOptions = {
     playerCount: 4,
     boardType: 'randomAll',
     targetPoints: 8,
-    houseRules: { friendlyRobber: false, eventDeck: false, marketDay: true },
+    houseRules: { friendlyRobber: false, eventDeck: false, marketDay: true, tradeFirst: false },
   },
   botLevel: 'easy',
   speed: 'instant',

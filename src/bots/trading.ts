@@ -6,6 +6,7 @@ import {
   isOpenRequest,
   nextFloat,
   RESOURCES,
+  tradingOver,
 } from '../engine/index.ts';
 import type {
   Action,
@@ -389,6 +390,7 @@ const hasOffered = (history: GameEvent[], me: PlayerId, turn: number): boolean =
  */
 export const chooseOffer = (position: Position): TradeDecision<TradeTerms> | null => {
   const { state, me, input, profile, rng } = position;
+  if (state.phase.kind === 'actions' && tradingOver(state)) return null;
   if (hasOffered(input.history, me, state.turn)) return null;
   if (nextFloat(rng) >= profile.offerChance) return null;
 

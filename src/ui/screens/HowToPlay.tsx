@@ -30,7 +30,7 @@ const EXAMPLE_BOARD = createBoard(
     playerCount: 4,
     boardType: 'classic',
     targetPoints: 10,
-    houseRules: { friendlyRobber: false, eventDeck: false, marketDay: false },
+    houseRules: { friendlyRobber: false, eventDeck: false, marketDay: false, tradeFirst: false },
   },
   'example',
 );
@@ -344,6 +344,10 @@ export const Rules = () => {
             <li>
               <b>Market day.</b> After the cards for a 12 are paid, each player in turn may make one
               offer to all the others.
+            </li>
+            <li>
+              <b>Trade first, then build.</b> Once you build or buy something on your turn, you
+              can’t trade any more until your next one.
             </li>
           </ul>
         </Lesson>

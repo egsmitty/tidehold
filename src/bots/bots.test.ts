@@ -36,9 +36,9 @@ const BASE: GameConfig = {
   playerCount: 4,
   boardType: 'randomAll',
   targetPoints: 10,
-  houseRules: { friendlyRobber: false, eventDeck: false, marketDay: false },
+  houseRules: { friendlyRobber: false, eventDeck: false, marketDay: false, tradeFirst: false },
 };
-const HOUSE_RULES = { friendlyRobber: true, eventDeck: true, marketDay: true };
+const HOUSE_RULES = { friendlyRobber: true, eventDeck: true, marketDay: true, tradeFirst: true };
 
 /** Two resources only, a cluster of deserts, and a single harbor. */
 const oddBoard = (): Board => ({

@@ -7,6 +7,7 @@ import {
   createGame,
   playersToAct,
   robberSpots,
+  getLegalActions,
 } from './index.ts';
 import {
   CONFIG,
@@ -186,4 +187,35 @@ it('accepts targets from 8 to 12 only', () => {
     );
   for (const targetPoints of [7, 13, 9.5])
     expect(() => createGame({ ...CONFIG, targetPoints }, 'x')).toThrow();
+});
+
+describe('trade first, then build', () => {
+  const open = (on: boolean) => {
+    const state = emptyIsland(rules({ tradeFirst: on }));
+    state.phase = { kind: 'actions' };
+    give(state, 0, { wood: 8, sheep: 1, wheat: 1, rock: 1 });
+    return state;
+  };
+  const supply = { player: 0, type: 'supplyTrade', give: 'wood', want: 'brick' } as const;
+  const offer = {
+    player: 0,
+    type: 'offerTrade',
+    terms: { give: cards({ wood: 1 }), want: cards({ rock: 1 }) },
+  } as const;
+
+  it('ends all trading for the turn with the first thing you pay for', () => {
+    const traded = run(open(true), supply).state;
+    expect(traded.builtThisTurn).toBe(false);
+    const bought = run(traded, { player: 0, type: 'buyDevCard' }).state;
+    expect(refused(bought, supply)).toContain('no more trading');
+    expect(refused(bought, offer)).toContain('no more trading');
+    expect(getLegalActions(bought, 0).some(({ type }) => type === 'supplyTrade')).toBe(false);
+    // The next player starts afresh.
+    expect(run(bought, { player: 0, type: 'endTurn' }).state.builtThisTurn).toBe(false);
+  });
+
+  it('changes nothing when it is off', () => {
+    const bought = run(open(false), { player: 0, type: 'buyDevCard' }).state;
+    expect(run(bought, supply).state.players[0]!.hand.brick).toBe(1);
+  });
 });

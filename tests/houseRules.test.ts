@@ -30,11 +30,23 @@ import { randomCustomBoard } from '../sim/customBoards.ts';
 // These play whole games. Seconds are enough, but not when the machine is busy.
 vi.setConfig({ testTimeout: 60_000 });
 
-const OFF: HouseRules = { friendlyRobber: false, eventDeck: false, marketDay: false };
-const ALL: HouseRules = { friendlyRobber: true, eventDeck: true, marketDay: true };
+const OFF: HouseRules = {
+  friendlyRobber: false,
+  eventDeck: false,
+  marketDay: false,
+  tradeFirst: false,
+};
+const ALL: HouseRules = {
+  friendlyRobber: true,
+  eventDeck: true,
+  marketDay: true,
+  tradeFirst: true,
+};
 const COMBINATIONS: HouseRules[] = [false, true].flatMap((friendlyRobber) =>
   [false, true].flatMap((eventDeck) =>
-    [false, true].map((marketDay) => ({ friendlyRobber, eventDeck, marketDay })),
+    [false, true].flatMap((marketDay) =>
+      [false, true].map((tradeFirst) => ({ friendlyRobber, eventDeck, marketDay, tradeFirst })),
+    ),
   ),
 );
 const BOARDS = ['classic', 'randomTiles', 'randomAll', 'custom'] as const;

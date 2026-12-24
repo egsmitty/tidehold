@@ -109,6 +109,12 @@ export const supplyRates = (state: PublicState, player: PlayerId): ResourceCount
   return rates;
 };
 
+/** House rule: why this turn's trading is over, or null while it is open. */
+export const tradingOver = (state: PublicState): string | null =>
+  state.config.houseRules.tradeFirst && state.builtThisTurn
+    ? 'House rule: no more trading this turn once you have built or bought something.'
+    : null;
+
 /** Hexes the robber may move to, including the friendly robber house rule. */
 export const robberSpots = (state: PublicState, player: PlayerId): HexId[] => {
   const others = HEXES.flatMap((_, hex) => (hex === state.robber ? [] : [hex]));

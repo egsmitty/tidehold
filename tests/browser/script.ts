@@ -57,7 +57,7 @@ export const winningGame = (): { save: string; action: Action } => {
     playerCount: 4 as const,
     boardType: 'classic' as const,
     targetPoints: 8,
-    houseRules: { friendlyRobber: false, eventDeck: false, marketDay: false },
+    houseRules: { friendlyRobber: false, eventDeck: false, marketDay: false, tradeFirst: false },
   };
   let random = 7;
   const pick = <T>(items: T[]): T => {

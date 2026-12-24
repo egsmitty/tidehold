@@ -11,7 +11,12 @@ const wins = (single: BotLevel, others: BotLevel, boards: number): number => {
         playerCount: 4,
         boardType: 'randomAll',
         targetPoints: 10,
-        houseRules: { friendlyRobber: false, eventDeck: false, marketDay: false },
+        houseRules: {
+          friendlyRobber: false,
+          eventDeck: false,
+          marketDay: false,
+          tradeFirst: false,
+        },
       },
       seed: `levels-${Math.floor(game / 4)}`,
       seats: [0, 1, 2, 3].map((seat) => ({ level: seat === game % 4 ? single : others })),

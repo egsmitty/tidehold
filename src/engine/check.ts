@@ -8,6 +8,7 @@ import {
   roadSpots,
   robberSpots,
   supplyRates,
+  tradingOver,
   touchesOwnRoad,
 } from './queries.ts';
 import { isEntropy } from './rng.ts';
@@ -206,7 +207,7 @@ const problem = (state: GameState, action: Action): string | null => {
     }
 
     case 'supplyTrade': {
-      const wrongTime = inActions(state);
+      const wrongTime = inActions(state) ?? tradingOver(state);
       if (wrongTime) return wrongTime;
       const { give, want } = action;
       if (!isResource(give) || !isResource(want)) return 'Choose what to trade.';
@@ -218,7 +219,7 @@ const problem = (state: GameState, action: Action): string | null => {
 
     case 'offerTrade': {
       if (phase.kind !== 'marketDay') {
-        const wrongTime = inActions(state);
+        const wrongTime = inActions(state) ?? tradingOver(state);
         if (wrongTime) return wrongTime;
       }
       return (

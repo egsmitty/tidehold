@@ -1,4 +1,4 @@
-import { emptyCounts, nextFloat, nextInt, RESOURCES } from '../src/engine/index.ts';
+import { emptyCounts, nextFloat, nextInt, RESOURCES, tradingOver } from '../src/engine/index.ts';
 import type { Action, PlayerView, ResourceCounts, Rng, TradeTerms } from '../src/engine/index.ts';
 
 const OFFER_CHANCE = 0.15;
@@ -24,7 +24,7 @@ const randomSwap = (hand: ResourceCounts, rng: Rng) => {
 export const fuzzTrade = (view: PlayerView, rng: Rng): Action | null => {
   const { phase, viewer, own } = view;
   const mayOffer =
-    (phase.kind === 'actions' && view.activePlayer === viewer) ||
+    (phase.kind === 'actions' && view.activePlayer === viewer && !tradingOver(view)) ||
     (phase.kind === 'marketDay' && phase.queue[0] === viewer);
   const mayCounter =
     phase.kind === 'tradePending' && phase.offerer !== viewer && phase.responses[viewer] === null;

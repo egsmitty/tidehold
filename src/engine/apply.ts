@@ -248,6 +248,7 @@ const startTurn = (state: GameState, player: PlayerId, log: Log) => {
   state.turn += 1;
   state.dice = null;
   state.devPlayedThisTurn = false;
+  state.builtThisTurn = false;
   state.phase = { kind: 'beforeRoll' };
   log?.push({ type: 'turnStarted', player, turn: state.turn });
 };
@@ -295,11 +296,16 @@ const afterTrade = (state: GameState, marketQueue: PlayerId[] | null, log: Log) 
   state.phase = { kind: 'actions' };
 };
 
+/** What a player pays for on their turn. */
+const BUILDING: Action['type'][] = ['buildRoad', 'buildSettlement', 'buildCity', 'buyDevCard'];
+
 /** Assumes the action has passed `checkAction`. */
 const perform = (state: GameState, action: Action, log: Log): void => {
   const { player } = action;
   const { phase } = state;
   const own = state.players[player]!;
+  // Setup and the free roads of a card are not building in this sense.
+  if (phase.kind === 'actions' && BUILDING.includes(action.type)) state.builtThisTurn = true;
 
   switch (action.type) {
     case 'roll':

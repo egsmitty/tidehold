@@ -21,6 +21,7 @@ export interface HouseRules {
   friendlyRobber: boolean;
   eventDeck: boolean;
   marketDay: boolean;
+  tradeFirst: boolean;
 }
 
 export const BOARD_TYPES = ['classic', 'randomTiles', 'randomAll', 'custom'] as const;
@@ -132,6 +133,8 @@ export interface PublicState {
   /** Settlements placed so far during setup. */
   setupPlaced: number;
   devPlayedThisTurn: boolean;
+  /** Something was built or bought this turn, which ends trading under the Trade first rule. */
+  builtThisTurn: boolean;
   /** This turn's dice, or null before the roll. */
   dice: [number, number] | null;
   longestRoad: PlayerId | null;

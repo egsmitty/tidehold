@@ -26,6 +26,7 @@ const publicPart = (s: PublicState): PublicState => ({
   turn: s.turn,
   setupPlaced: s.setupPlaced,
   devPlayedThisTurn: s.devPlayedThisTurn,
+  builtThisTurn: s.builtThisTurn,
   dice: s.dice,
   longestRoad: s.longestRoad,
   largestArmy: s.largestArmy,

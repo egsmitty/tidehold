@@ -23,7 +23,7 @@ export const CONFIG: GameConfig = {
   playerCount: 4,
   boardType: 'randomAll',
   targetPoints: 10,
-  houseRules: { friendlyRobber: false, eventDeck: false, marketDay: false },
+  houseRules: { friendlyRobber: false, eventDeck: false, marketDay: false, tradeFirst: false },
 };
 
 export const cards = (part: Partial<ResourceCounts>): ResourceCounts => ({

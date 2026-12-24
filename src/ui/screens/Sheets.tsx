@@ -180,6 +180,7 @@ const HOUSE_RULES: [keyof GameConfig['houseRules'], string][] = [
   ['friendlyRobber', 'Friendly robber'],
   ['eventDeck', 'Event deck'],
   ['marketDay', 'Market day'],
+  ['tradeFirst', 'Trade first'],
 ];
 
 /** Everything about a running game in one window: what can be changed, looked up or left. */

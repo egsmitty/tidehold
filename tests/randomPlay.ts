@@ -34,6 +34,7 @@ export const configs: fc.Arbitrary<GameConfig> = fc.record({
     friendlyRobber: fc.boolean(),
     eventDeck: fc.boolean(),
     marketDay: fc.boolean(),
+    tradeFirst: fc.boolean(),
   }),
 });
 

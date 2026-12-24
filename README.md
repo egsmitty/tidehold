@@ -37,7 +37,7 @@ game**. _How to play_ on the first screen explains the rules, and `?` during a g
 
 - **Opponents:** two or three, each Easy, Medium or Hard.
 - **Boards:** Classic, random tiles, random tiles and numbers, or one you make in the editor.
-- **House rules:** friendly robber, event deck, market day.
+- **House rules:** friendly robber, event deck, market day, trade first then build.
 - **Settings:** computer speed, sound, big moments, emotes, reduced motion, the tutorial or the coach, and study mode, which shows how the
   computer players judged their moves.
 

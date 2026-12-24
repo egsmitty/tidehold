@@ -17,7 +17,7 @@ const snapshotWith = (tradeReasons: (TradeReason | null)[]): GameSnapshot => {
       playerCount: 3,
       boardType: 'classic',
       targetPoints: 10,
-      houseRules: { friendlyRobber: false, eventDeck: false, marketDay: false },
+      houseRules: { friendlyRobber: false, eventDeck: false, marketDay: false, tradeFirst: false },
     },
     'screens',
   );

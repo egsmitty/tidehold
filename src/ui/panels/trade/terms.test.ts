@@ -41,7 +41,12 @@ describe('words about a trade', () => {
         playerCount: 3,
         boardType: 'classic',
         targetPoints: 10,
-        houseRules: { friendlyRobber: false, eventDeck: false, marketDay: false },
+        houseRules: {
+          friendlyRobber: false,
+          eventDeck: false,
+          marketDay: false,
+          tradeFirst: false,
+        },
       },
       'remarks',
     );
@@ -99,7 +104,12 @@ describe('words about a trade', () => {
         playerCount: 3,
         boardType: 'classic',
         targetPoints: 10,
-        houseRules: { friendlyRobber: false, eventDeck: false, marketDay: false },
+        houseRules: {
+          friendlyRobber: false,
+          eventDeck: false,
+          marketDay: false,
+          tradeFirst: false,
+        },
       },
       'remarks',
     );

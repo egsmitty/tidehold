@@ -1,3 +1,4 @@
+import { tradingOver } from '../../engine/index.ts';
 import type { Action, DevCard } from '../../engine/types.ts';
 import { whyNotBuild, type Buildable } from './availability.ts';
 import { HUMAN, type GameTable, type GameSnapshot } from './controller.ts';
@@ -32,8 +33,8 @@ export const findReasons = (snapshot: GameSnapshot, controller: GameTable): Reas
   return {
     roll: why({ player: HUMAN, type: 'roll' }),
     endTurn: why({ player: HUMAN, type: 'endTurn' }),
-    // Trading is open exactly when a turn could also be ended: during the action phase.
-    trade: why({ player: HUMAN, type: 'endTurn' }),
+    // Trading is open when a turn could also be ended, unless a house rule has closed it.
+    trade: why({ player: HUMAN, type: 'endTurn' }) ?? tradingOver(snapshot.view),
     build:
       snapshot.view.phase.kind === 'roadBuilding'
         ? allFor('Place your free roads first.').build

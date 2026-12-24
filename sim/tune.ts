@@ -78,7 +78,12 @@ const specsFor = (weights: Weights, seeds: string[]): GameSpec[] =>
         playerCount: 4 as const,
         boardType: 'randomAll' as const,
         targetPoints: 10,
-        houseRules: { friendlyRobber: false, eventDeck: false, marketDay: false },
+        houseRules: {
+          friendlyRobber: false,
+          eventDeck: false,
+          marketDay: false,
+          tradeFirst: false,
+        },
       },
       seed,
       seats: Array.from({ length: SEATS }, (_, seat) =>

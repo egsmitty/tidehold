@@ -34,7 +34,7 @@ const PREVIEW = createBoard(
     playerCount: 4,
     boardType: 'classic',
     targetPoints: 10,
-    houseRules: { friendlyRobber: false, eventDeck: false, marketDay: false },
+    houseRules: { friendlyRobber: false, eventDeck: false, marketDay: false, tradeFirst: false },
   },
   'online',
 );

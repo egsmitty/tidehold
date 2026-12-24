@@ -23,7 +23,7 @@ const { values } = parseArgs({
 
 const TURN_CAP = 2000;
 
-/** Steps through all 320 combinations of players, board type, house rules and target points. */
+/** Steps through all 640 combinations of players, board type, house rules and target points. */
 const configFor = (game: number, seed: string): GameConfig => {
   const boardType = BOARD_TYPES[(game >> 1) % 4]!;
   return {
@@ -37,6 +37,7 @@ const configFor = (game: number, seed: string): GameConfig => {
       friendlyRobber: (game & 8) !== 0,
       eventDeck: (game & 16) !== 0,
       marketDay: (game & 32) !== 0,
+      tradeFirst: (game & 64) !== 0,
     },
   };
 };

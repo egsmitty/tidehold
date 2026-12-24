@@ -34,7 +34,7 @@ test('a whole game with three players, random tiles and every house rule', async
   await page.getByRole('radio', { name: '2', exact: true }).check();
   for (const easy of await page.getByRole('radio', { name: 'Easy' }).all()) await easy.check();
   await page.getByRole('radio', { name: 'Random tiles', exact: true }).check();
-  for (const rule of [/^Friendly robber/, /^Event deck/, /^Market day/])
+  for (const rule of [/^Friendly robber/, /^Event deck/, /^Market day/, /^Trade first/])
     await page.getByRole('checkbox', { name: rule }).check();
   for (let points = 10; points > 8; points--)
     await page.getByRole('button', { name: 'Less points to win' }).click();
@@ -45,7 +45,7 @@ test('a whole game with three players, random tiles and every house rule', async
     playerCount: 3,
     boardType: 'randomTiles',
     targetPoints: 8,
-    houseRules: { friendlyRobber: true, eventDeck: true, marketDay: true },
+    houseRules: { friendlyRobber: true, eventDeck: true, marketDay: true, tradeFirst: true },
   });
 
   const victory = page.getByRole('heading', { level: 1, name: /won$/ });
@@ -66,7 +66,7 @@ const friendlySeven = () => {
     playerCount: 4,
     boardType: 'classic',
     targetPoints: 10,
-    houseRules: { friendlyRobber: true, eventDeck: false, marketDay: false },
+    houseRules: { friendlyRobber: true, eventDeck: false, marketDay: false, tradeFirst: false },
   };
   const rng = { state: 3 };
   for (let game = 0; ; game++) {

@@ -25,7 +25,7 @@ const config: GameConfig = {
   playerCount: 4,
   boardType: 'classic',
   targetPoints: 12,
-  houseRules: { friendlyRobber: false, eventDeck: false, marketDay: true },
+  houseRules: { friendlyRobber: false, eventDeck: false, marketDay: true, tradeFirst: false },
 };
 
 interface Move {
