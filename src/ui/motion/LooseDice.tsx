@@ -97,7 +97,7 @@ export const LooseDice = ({
     clearTimeout(giveUp.current);
     const table = event.currentTarget.closest('.sea')!.getBoundingClientRect();
     const box = event.currentTarget.getBoundingClientRect();
-    const edge = EDGE_PX + box.height * 0.45;
+    const edge = EDGE_PX + box.height * 0.62;
     Object.assign(grip.current, {
       x: event.clientX,
       y: event.clientY,

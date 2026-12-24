@@ -82,8 +82,15 @@ export const discardAnything = async (page: Page): Promise<void> => {
 };
 
 const answerPanel = async (panel: Locator): Promise<void> => {
-  const title = await panel.getByRole('heading').first().innerText();
-  if (title.startsWith('Discard')) {
+  const title = await panel.getByRole('heading').first().innerText({ timeout: 3000 });
+  // A card to read has the same title as the panel in which it is played.
+  if (await panel.locator('.card-face').isVisible()) {
+    const play = panel
+      .getByRole('button', { name: /^Play/ })
+      .and(panel.locator(':not([aria-disabled])'));
+    if ((await play.count()) > 0) await play.click();
+    else await panel.getByRole('button', { name: /^Close/ }).click();
+  } else if (title.startsWith('Discard')) {
     await discardAnything(panel.page());
   } else if (title === 'Steal from') {
     await panel.locator('.victim').first().click();
@@ -112,12 +119,6 @@ const answerPanel = async (panel: Locator): Promise<void> => {
   } else if (title === 'Monopoly') {
     await panel.locator('.pick').first().click();
     await panel.getByRole('button', { name: /^Collect/ }).click();
-  } else if (await panel.locator('.card-face').isVisible()) {
-    const play = panel
-      .getByRole('button', { name: /^Play/ })
-      .and(panel.locator(':not([aria-disabled])'));
-    if ((await play.count()) > 0) await play.click();
-    else await panel.getByRole('button', { name: /^Close/ }).click();
   } else {
     throw new Error(`The test player does not know the panel "${title}"`);
   }
@@ -133,7 +134,16 @@ export const playUntil = async (page: Page, done: () => Promise<boolean>): Promi
   while (!(await done())) {
     const panel = page.getByRole('dialog');
     if (await panel.isVisible()) {
-      await answerPanel(panel);
+      const text = () => panel.innerText({ timeout: 500 }).catch(() => null);
+      const before = await text();
+      try {
+        await answerPanel(panel);
+      } catch (error) {
+        // Online, someone else's move can close or change a window in the middle of an answer.
+        // One that still says the same is stuck.
+        const after = await text();
+        if (after !== null && after === before) throw error;
+      }
     } else if ((await page.locator('[data-target]').count()) > 0) {
       await confirmBestSpot(page);
     } else if (await usable(page, 'Roll dice').isVisible()) {

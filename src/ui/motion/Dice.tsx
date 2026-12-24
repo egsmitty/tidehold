@@ -87,6 +87,10 @@ const HALF_WIDTH = 0.7;
 const GATHER_MS = 300;
 /** How much larger a die looks at the top of a hop. */
 const HOP = 0.3;
+/** Half of a turning die at its widest, corners and perspective included. */
+const HALF_CORNERS = 0.76;
+/** The outline around the table, in pixels from its edge: see motion.css. */
+const OUTLINE_PX = 12;
 
 /**
  * Lets the dice in `group` roll as they were thrown, inside the box around them, and brings them
@@ -133,10 +137,13 @@ const rollByHand = (
       transform: `translate(${(frame.x - home.x).toFixed(1)}px, ${(frame.y - home.y).toFixed(1)}px)`,
       ...(step === path.length - 1 && { easing: 'cubic-bezier(0.5, 0, 0.3, 1)' }),
     }));
-    const hop = path.map(({ lift }, step): Keyframe => {
+    const hop = path.map(({ x, y, lift }, step): Keyframe => {
       // They grow from the size they had in the hand.
       const grown = Math.min(1, inHand + (1 - inHand) * (step / (path.length * 0.12)));
-      return { transform: `scale(${(grown + lift * HOP * grown).toFixed(3)})` };
+      // Near the rim they hop lower, so that no corner sticks out over the outline.
+      const room = Math.min(table.width / 2 - Math.abs(x), table.height / 2 - Math.abs(y));
+      const most = (room - OUTLINE_PX) / (HALF_CORNERS * die);
+      return { transform: `scale(${Math.min(grown + lift * HOP * grown, most).toFixed(3)})` };
     });
     const turn = path.map(({ turnX, turnY, turnZ }): Keyframe => ({
       transform: `translateZ(calc(-1 * var(--half))) rotateX(${turnX.toFixed(1)}deg) rotateY(${turnY.toFixed(1)}deg) rotateZ(${turnZ.toFixed(1)}deg)`,
