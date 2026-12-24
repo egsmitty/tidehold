@@ -5,7 +5,8 @@ import { GameController } from './game/controller.ts';
 import { downloadJson } from './game/download.ts';
 import { loadSavedGame, type GameSetup, type RestoredGame } from './game/saves.ts';
 import { randomSeed } from './game/seeds.ts';
-import { loadSettings, saveSettings, type Settings } from './game/settings.ts';
+import { loadSettings, saveSettings, type Guide, type Settings } from './game/settings.ts';
+import { saveSeen } from './guide/seen.ts';
 import { Game } from './screens/Game.tsx';
 import { HowToPlay } from './screens/HowToPlay.tsx';
 import { NewGame } from './screens/NewGame.tsx';
@@ -23,6 +24,17 @@ const watchMotion = (onChange: () => void) => {
   return () => query.removeEventListener('change', onChange);
 };
 
+const FIRST_GAME = (): GameSetup => ({
+  config: {
+    playerCount: 4,
+    boardType: 'classic',
+    targetPoints: 10,
+    houseRules: { friendlyRobber: false, eventDeck: false, marketDay: false },
+  },
+  seed: randomSeed(),
+  opponents: ['easy', 'easy', 'easy'],
+});
+
 interface TableProps {
   controller: GameController;
   settings: Settings;
@@ -32,6 +44,7 @@ interface TableProps {
   pace: number;
   onMenu: (tab: MenuTab) => void;
   onNoTrades: (noTrades: boolean) => void;
+  onGuide: (guide: Guide) => void;
   onPlay: (setup: GameSetup) => void;
   onLeave: () => void;
 }
@@ -150,6 +163,13 @@ export const App = () => {
     leave();
   };
   const close = () => setSheet(null);
+  const guideBy = (guide: Guide) => setSettings((old) => ({ ...old, guide }));
+  /** A first game: an easy table on the beginner island, with every lesson still to come. */
+  const learn = () => {
+    saveSeen([]);
+    guideBy('tutorial');
+    open(FIRST_GAME());
+  };
 
   return (
     <>
@@ -164,6 +184,7 @@ export const App = () => {
           pace={pace}
           onMenu={setSheet}
           onNoTrades={(noTrades) => setSettings((old) => ({ ...old, noTrades }))}
+          onGuide={guideBy}
           onPlay={open}
           onLeave={leave}
         />
@@ -174,6 +195,7 @@ export const App = () => {
           reducedMotion={reducedMotion}
           onStart={open}
           onResume={resume}
+          onLearn={learn}
           onRules={() => setSheet('rules')}
           onSettings={() => setSheet('settings')}
         />

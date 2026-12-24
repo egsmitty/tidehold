@@ -7,6 +7,8 @@ import type { Bot, BotLevel } from './types.ts';
 import type { Weights } from './weights.ts';
 
 export { PERSONALITIES } from './personalities.ts';
+export { boardInfo } from './boardInfo.ts';
+export { unseenDevCards } from './counting.ts';
 export { TRADE_REASONS } from './trading.ts';
 export type { TradeReason } from './trading.ts';
 export { FEATURES, WEIGHTS } from './weights.ts';

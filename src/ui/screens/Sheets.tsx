@@ -6,7 +6,7 @@ import { Modal } from '../components/Modal.tsx';
 import type { GameController } from '../game/controller.ts';
 import { downloadJson } from '../game/download.ts';
 import { readReplay, type RestoredGame } from '../game/saves.ts';
-import type { Settings, Speed } from '../game/settings.ts';
+import type { Guide, Settings, Speed } from '../game/settings.ts';
 import { Rules } from './HowToPlay.tsx';
 import { QuitGame, ReplaceGame } from './ReplaceGame.tsx';
 
@@ -14,6 +14,17 @@ const SPEEDS = (Object.keys(SPEED_NAMES) as Speed[]).map((value) => ({
   value,
   label: SPEED_NAMES[value],
 }));
+
+const GUIDES: { value: Guide; label: string }[] = [
+  { value: 'off', label: 'Off' },
+  { value: 'tutorial', label: 'Tutorial' },
+  { value: 'coach', label: 'Coach' },
+];
+const GUIDE_TEXT: Record<Guide, string> = {
+  off: 'You play without help.',
+  tutorial: 'For new players. Explains what things mean and why, the first time each one matters.',
+  coach: 'For players who know the rules. Suggests every move and explains the strategy behind it.',
+};
 
 interface SettingsProps {
   settings: Settings;
@@ -51,18 +62,19 @@ const SettingsForm = ({ settings, onChange }: SettingsProps) => {
         />
       </div>
       <h3>Learning aids</h3>
+      <Choice
+        legend="Help at the table"
+        value={settings.guide}
+        options={GUIDES}
+        onChange={(guide) => set({ guide })}
+      />
+      <p className="note">{GUIDE_TEXT[settings.guide]}</p>
       <div className="toggles">
         <Toggle
           label="Show how good each corner is"
           detail="While you place a settlement, each spot shows its pips. More pips means more cards."
           checked={settings.showPips}
           onChange={(showPips) => set({ showPips })}
-        />
-        <Toggle
-          label="Suggest a move"
-          detail="Adds a button that asks the strongest player what it would do with your cards."
-          checked={settings.suggestMoves}
-          onChange={(suggestMoves) => set({ suggestMoves })}
         />
         <Toggle
           label="Study mode"

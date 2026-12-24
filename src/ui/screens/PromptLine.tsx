@@ -1,5 +1,4 @@
 import type { PlayerId } from '../../engine/types.ts';
-import { ActionButton } from '../components/ActionButton.tsx';
 import { HUMAN, type GameSnapshot } from '../game/controller.ts';
 import { nameOf } from '../text/describe.ts';
 import { promptFor } from './prompt.ts';
@@ -18,10 +17,8 @@ interface PromptLineProps {
   refusal: string | null;
   /** Something that just happened to you; it goes before everything else. */
   news: string | null;
-  suggestMoves: boolean;
   onConfirm: () => void;
   onCancel: () => void;
-  onSuggest: () => void;
   onSkip?: () => void;
 }
 
@@ -34,14 +31,11 @@ export const PromptLine = ({
   roller,
   refusal,
   news,
-  suggestMoves,
   onConfirm,
   onCancel,
-  onSuggest,
   onSkip,
 }: PromptLineProps) => {
   const count = placement.chosen.length;
-  const thinking = snapshot.suggestion === 'thinking';
   return (
     <div className={canChoose ? 'prompt is-yours' : 'prompt'}>
       <p role="status">
@@ -61,15 +55,6 @@ export const PromptLine = ({
         <button type="button" className="button" onClick={onCancel}>
           Cancel <kbd aria-hidden="true">Esc</kbd>
         </button>
-      )}
-      {count === 0 && suggestMoves && canChoose && (
-        <ActionButton
-          shortcut="S"
-          reason={thinking ? 'Thinking it over.' : null}
-          onClick={onSuggest}
-        >
-          {thinking ? 'Thinking' : 'Suggest a move'}
-        </ActionButton>
       )}
       {onSkip && (
         <button type="button" className="button" onClick={onSkip}>

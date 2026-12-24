@@ -8,6 +8,7 @@ import './styles/tray.css';
 import './styles/table.css';
 import './styles/table-sizes.css';
 import './styles/panels.css';
+import './styles/guide.css';
 import './styles/sheets.css';
 import './styles/victory.css';
 import './styles/motion.css';

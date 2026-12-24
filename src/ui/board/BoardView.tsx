@@ -1,6 +1,7 @@
 import { useEffect, useId, useState } from 'react';
 import { VERTICES } from '../../engine/geometry.ts';
 import './board.css';
+import { CoachMark } from './CoachMark.tsx';
 import { Island } from './Island.tsx';
 import { MissingNumber, NumberChip } from './NumberChip.tsx';
 import { House, LitRoad, Road, Robber } from './Pieces.tsx';
@@ -26,6 +27,7 @@ export const BoardView = ({
   picked = NONE,
   onSelect,
   showPips = false,
+  advised = null,
   highlightNumber = null,
   litRoad = NONE,
   cheering = null,
@@ -150,6 +152,7 @@ export const BoardView = ({
           />
         )}
         {targets?.kind === 'vertex' && spots}
+        {advised && <CoachMark key={`${advised.kind}-${advised.id}`} spot={advised} />}
       </svg>
     </div>
   );

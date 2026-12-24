@@ -19,14 +19,16 @@ const lastMove = (page: Page) =>
     SAVE_KEY,
   );
 
-test('asking for advice keeps the cards already chosen for a discard', async ({ page }) => {
-  await openWith(page, savedPositions().discard, 'fast', { suggestMoves: true });
+test('turning on the coach keeps the cards already chosen for a discard', async ({ page }) => {
+  await openWith(page, savedPositions().discard, 'fast');
   await resume(page);
   const panel = page.getByRole('dialog', { name: /^Discard/ });
   await page.locator('.slot-pick:not([aria-disabled])').first().click();
   await expect(panel).toContainText('1 chosen');
   await page.keyboard.press('s');
-  await expect(page.getByRole('dialog').nth(1)).toBeVisible({ timeout: 20_000 });
+  await expect(page.getByRole('region', { name: 'Coach' })).toContainText('Do this', {
+    timeout: 20_000,
+  });
   await expect(panel).toContainText('1 chosen');
 });
 

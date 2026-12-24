@@ -291,7 +291,7 @@ export const describeEvents = (
   return lines;
 };
 
-/** Says what a move would do, for "Suggest a move" and study mode. */
+/** Says what a move would do, for the coach and study mode. */
 export const describeAction = (action: Action, board: Board): string => {
   const list = (resources: Resource[]) => joinWords(resources.map((r) => RESOURCE_NAMES[r]));
   switch (action.type) {

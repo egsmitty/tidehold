@@ -234,27 +234,6 @@ test('the same game moved on in a second tab is not set back by the first', asyn
   expect(await stored(page)).toEqual(ahead);
 });
 
-test('a suggestion can be asked for, explained and played', async ({ page }) => {
-  const errors = watchForErrors(page);
-  await openWith(page, savedPositions().richTurn, 'instant');
-  await page.getByRole('button', { name: 'Settings' }).click();
-  await page.getByRole('checkbox', { name: /^Suggest a move/ }).check();
-  await page.getByRole('button', { name: 'Close' }).click();
-  await resume(page);
-  const before = await savedMoves(page);
-  await page.getByRole('button', { name: /^Suggest a move/ }).click();
-  const advice = page.getByRole('dialog', { name: 'Suggested move' });
-  await expect(advice).toBeVisible({ timeout: 15_000 });
-  await expect(advice.locator('.suggested')).toHaveText(/\w+/);
-  // Asking is free: nothing is played until the player says so.
-  expect(await savedMoves(page)).toBe(before);
-  await advice.getByRole('button', { name: 'Play this move' }).click();
-  await expect(advice).toHaveCount(0);
-  await expect.poll(() => savedMoves(page)).toBeGreaterThan(before);
-  expect((await movesAfter(page, before))[0]!.player).toBe(HUMAN);
-  expect(errors).toEqual([]);
-});
-
 test('a counteroffer reaches the bot with the terms on screen, and is answered', async ({
   page,
 }) => {

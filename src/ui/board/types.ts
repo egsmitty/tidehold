@@ -11,6 +11,11 @@ export interface BoardTargets {
   player: PlayerId;
 }
 
+export interface BoardSpot {
+  kind: BoardTargets['kind'];
+  id: number;
+}
+
 export interface BoardViewProps {
   board: Board;
   /** null while there is no robber to show, as in a board preview. */
@@ -27,6 +32,8 @@ export interface BoardViewProps {
   onSelect?: (id: number) => void;
   /** Show the pip total on each vertex target. */
   showPips?: boolean;
+  /** Where the coach would go. */
+  advised?: BoardSpot | null;
   /** The number just rolled; its hexes light up. */
   highlightNumber?: number | null;
   /** Roads to light up one after another, in order. */

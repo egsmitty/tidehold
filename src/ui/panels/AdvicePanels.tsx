@@ -1,11 +1,10 @@
 import type { TradeReason } from '../../bots/index.ts';
 import { LEVEL_NAMES } from '../../shared/strings.ts';
 import { Emblem } from '../art/index.ts';
-import { Panel } from '../components/Panel.tsx';
-import type { BotMove, GameSnapshot, OpponentInfo, Suggestion } from '../game/controller.ts';
+import type { BotMove, GameSnapshot, OpponentInfo } from '../game/controller.ts';
 import { describeAction, nameOf } from '../text/describe.ts';
 
-type Part = Suggestion['explanation'][number];
+type Part = BotMove['explanation'][number];
 
 /** The bots' codes for why they traded or refused, in words. */
 const TRADE_REASON_TEXT: Record<TradeReason, string> = {
@@ -58,7 +57,7 @@ const ScoreParts = ({ parts, largest }: { parts: Part[]; largest: number }) => (
 /** Enough to see what matters. The rest is there for the curious. */
 const MAIN_PARTS = 5;
 
-const Reasoning = ({ explanation, mine }: { explanation: Part[]; mine: boolean }) => {
+const Reasoning = ({ explanation }: { explanation: Part[] }) => {
   const { reason, worth, position } = splitTrade(explanation);
   const largest = Math.max(...position.map((part) => Math.abs(part.value)), 0.001);
   const rest = position.slice(MAIN_PARTS);
@@ -68,7 +67,7 @@ const Reasoning = ({ explanation, mine }: { explanation: Part[]; mine: boolean }
       {worth && (
         <dl className="trade-worth">
           <div>
-            <dt>{mine ? 'Worth to you' : 'Worth to them'}</dt>
+            <dt>Worth to them</dt>
             <dd>{signed(worth[0]!)}</dd>
           </div>
           <div>
@@ -80,7 +79,7 @@ const Reasoning = ({ explanation, mine }: { explanation: Part[]; mine: boolean }
       {position.length > 0 && (
         <>
           <p className="note">
-            How {mine ? 'your' : 'their'} position scores after this move. Plus helps, minus hurts.
+            How their position scores after this move. Plus helps, minus hurts.
           </p>
           <ScoreParts parts={position.slice(0, MAIN_PARTS)} largest={largest} />
           {rest.length > 0 && (
@@ -96,37 +95,6 @@ const Reasoning = ({ explanation, mine }: { explanation: Part[]; mine: boolean }
     </div>
   );
 };
-
-export const SuggestionPanel = ({
-  suggestion,
-  board,
-  onPlay,
-  onClose,
-}: {
-  suggestion: Suggestion;
-  board: GameSnapshot['view']['board'];
-  onPlay: () => void;
-  onClose: () => void;
-}) => (
-  <Panel title="Suggested move" onClose={onClose}>
-    <p className="suggested">{describeAction(suggestion.action, board)}</p>
-    {suggestion.explanation.length > 0 && (
-      <details>
-        <summary>Why this move</summary>
-        <Reasoning explanation={suggestion.explanation} mine />
-      </details>
-    )}
-    <div className="choice-foot">
-      <button
-        type="button"
-        className="button button-primary button-big button-wide"
-        onClick={onPlay}
-      >
-        Play this move
-      </button>
-    </div>
-  </Panel>
-);
 
 const StudyMove = ({
   move,
@@ -145,7 +113,7 @@ const StudyMove = ({
         <span className="study-action">{describeAction(move.action, board)}</span>
       </span>
     </summary>
-    <Reasoning explanation={move.explanation} mine={false} />
+    <Reasoning explanation={move.explanation} />
   </details>
 );
 

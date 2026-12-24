@@ -49,6 +49,8 @@ export interface BotMove {
 export interface Suggestion {
   action: Action;
   explanation: NonNullable<BotDecision['explanation']>;
+  /** Other moves worth a look, best first. */
+  alternatives: readonly Action[];
 }
 
 /**
@@ -70,7 +72,8 @@ export interface GameSnapshot {
   /** True until the roll-off has been seen. */
   introOpen: boolean;
   lastMoves: readonly (BotMove | null)[];
-  suggestion: Suggestion | 'thinking' | null;
+  /** The coach's advice for this position, once asked for. */
+  suggestion: Suggestion | 'thinking' | 'failed' | null;
   /**
    * Why each computer player made, answered or refused the trade now on the table, where known.
    * Only these fixed labels: the numbers behind them could give away a hand.
@@ -122,7 +125,8 @@ export class GameController {
   private busyUntil = 0;
   private running = false;
   private disposed = false;
-  private paused = false;
+  /** Everything that wants the computer players to hold still. */
+  private readonly pausedBy = new Set<string>();
   private noTrades = false;
   private resume: (() => void) | null = null;
   /** Tells this game from one opened in another tab. */
@@ -227,9 +231,10 @@ export class GameController {
   }
 
   /** Computer players hold still while paused, for example behind an open menu. */
-  setPaused(paused: boolean): void {
-    this.paused = paused;
-    if (!paused) this.resume?.();
+  setPaused(paused: boolean, by = 'menu'): void {
+    if (paused) this.pausedBy.add(by);
+    else this.pausedBy.delete(by);
+    if (this.pausedBy.size === 0) this.resume?.();
   }
 
   /** Cuts the current pause short. */
@@ -262,23 +267,28 @@ export class GameController {
     return problem;
   }
 
+  /** Asks a strong player what it would do here. The answer appears in the snapshot. */
   async suggest(): Promise<void> {
-    if (!this.snapshot.yourMove || this.snapshot.suggestion === 'thinking') return;
+    if (!playersToAct(this.state.phase, this.state.activePlayer).includes(HUMAN)) return;
+    if (this.snapshot.suggestion !== null) return;
     const askedAt = this.actions.length;
     this.update({ suggestion: 'thinking' });
-    const { action, explanation, error } = await this.ask(HUMAN, 'advisor', 'balanced', 'suggest');
+    const { action, explanation, alternatives, error } = await this.ask(
+      HUMAN,
+      'advisor',
+      'balanced',
+      'suggest',
+    );
     if (this.disposed || this.actions.length !== askedAt) return;
     // A fallback move is only there to keep a game going. It isn't advice.
     if (error !== undefined) {
-      this.update({ suggestion: null });
-      this.report(`No suggestion this time: ${error}`);
+      this.update({ suggestion: 'failed' });
+      this.report(`No advice this time: ${error}`);
       return;
     }
-    this.update({ suggestion: { action, explanation: explanation ?? [] } });
-  }
-
-  clearSuggestion(): void {
-    if (this.snapshot.suggestion !== 'thinking') this.update({ suggestion: null });
+    this.update({
+      suggestion: { action, explanation: explanation ?? [], alternatives: alternatives ?? [] },
+    });
   }
 
   clearProblems(): void {
@@ -423,7 +433,7 @@ export class GameController {
     const decision = await this.ask(player, level, personality, 'move');
     if (this.disposed) return;
     await this.pause(this.busyUntil - performance.now());
-    if (this.paused) await new Promise<void>((resolve) => (this.resume = resolve));
+    if (this.pausedBy.size > 0) await new Promise<void>((resolve) => (this.resume = resolve));
     if (this.disposed) return;
     // The human can act meanwhile, by discarding or withdrawing an offer. The answer then belongs
     // to an old position, so the loop asks again.

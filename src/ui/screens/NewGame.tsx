@@ -28,6 +28,8 @@ interface NewGameProps {
   reducedMotion: boolean;
   onStart: (setup: GameSetup) => void;
   onResume: (game: RestoredGame) => void;
+  /** Starts a first game with the tutorial. */
+  onLearn: () => void;
   onRules: () => void;
   onSettings: () => void;
 }
@@ -98,6 +100,7 @@ export const NewGame = ({
   reducedMotion,
   onStart,
   onResume,
+  onLearn,
   onRules,
   onSettings,
 }: NewGameProps) => {
@@ -347,6 +350,13 @@ export const NewGame = ({
             </p>
           )}
           <nav className="setup-links" aria-label="More">
+            <button
+              type="button"
+              className="block block-small"
+              onClick={() => replaceWith(onLearn)}
+            >
+              Learn to play
+            </button>
             <button type="button" className="block block-small" onClick={onRules}>
               How to play
             </button>

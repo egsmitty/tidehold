@@ -118,7 +118,8 @@ export const createSearchBot = (profile: Profile, options: SearchOptions = SEARC
       // Ask the table before ending the turn or paying the supply's price.
       const settling = action.type === 'endTurn' || action.type === 'supplyTrade';
       if (offering && settling) return instinct;
-      return { action, explanation: explainAction(position, action) };
+      const alternatives = [usual, ...others].filter((move) => move !== action).slice(0, 2);
+      return { action, explanation: explainAction(position, action), alternatives };
     },
   };
 };

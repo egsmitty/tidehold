@@ -10,6 +10,13 @@ export const MenuButton = ({ onClick }: { onClick: () => void }) => (
   </button>
 );
 
+/** Turns the coach on. Once it is on, its panel has the button to turn it off. */
+export const CoachButton = ({ onClick }: { onClick: () => void }) => (
+  <button type="button" className="coach-button" onClick={onClick}>
+    Coach
+  </button>
+);
+
 /** Things that went wrong and that the player should know about. */
 export const Notices = ({
   snapshot,

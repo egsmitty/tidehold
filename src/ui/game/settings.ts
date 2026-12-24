@@ -2,6 +2,9 @@ import type { SPEED_NAMES } from '../../shared/strings.ts';
 
 export type Speed = keyof typeof SPEED_NAMES;
 
+/** Help at the table: the tutorial explains the game, the coach how to play it well. */
+export type Guide = 'off' | 'tutorial' | 'coach';
+
 export interface Settings {
   speed: Speed;
   sound: boolean;
@@ -10,7 +13,7 @@ export interface Settings {
   /** Turns down every offer from a computer player without asking. */
   noTrades: boolean;
   showPips: boolean;
-  suggestMoves: boolean;
+  guide: Guide;
   studyMode: boolean;
 }
 
@@ -20,11 +23,12 @@ export const DEFAULT_SETTINGS: Settings = {
   reducedMotion: false,
   noTrades: false,
   showPips: false,
-  suggestMoves: false,
+  guide: 'off',
   studyMode: false,
 };
 
 const KEY = 'tidehold.settings';
+const GUIDES: Guide[] = ['off', 'tutorial', 'coach'];
 const SPEEDS: Speed[] = ['slow', 'medium', 'fast', 'instant'];
 
 /** Stored settings may be missing, damaged or from an older version, so each field is checked. */
@@ -33,19 +37,13 @@ export const loadSettings = (): Settings => {
     const stored = JSON.parse(localStorage.getItem(KEY) ?? '{}') as Record<string, unknown> | null;
     const result = { ...DEFAULT_SETTINGS };
     if (!stored) return result;
-    for (const key of [
-      'sound',
-      'noTrades',
-      'reducedMotion',
-      'showPips',
-      'suggestMoves',
-      'studyMode',
-    ] as const) {
+    for (const key of ['sound', 'noTrades', 'reducedMotion', 'showPips', 'studyMode'] as const) {
       if (typeof stored[key] === 'boolean') result[key] = stored[key];
     }
     // Medium used to be called normal.
     if (stored.speed === 'normal') stored.speed = 'medium';
     if (SPEEDS.includes(stored.speed as Speed)) result.speed = stored.speed as Speed;
+    if (GUIDES.includes(stored.guide as Guide)) result.guide = stored.guide as Guide;
     return result;
   } catch {
     return DEFAULT_SETTINGS;

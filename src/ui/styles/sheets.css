@@ -617,13 +617,23 @@
 }
 
 @media (width < 1000px) {
-  .lesson-board {
+  .lesson-board,
+  .lesson-columns {
     grid-template-columns: 1fr;
   }
 
   .lesson-nav {
     display: grid;
-    grid-template-columns: repeat(4, 1fr);
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+
+  .menu .lesson-nav {
+    margin-inline: 0;
+  }
+
+  .menu .lesson-nav button {
+    padding: 0 2px;
+    font-size: var(--size-sm);
   }
 
   .how-to {

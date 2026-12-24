@@ -2,15 +2,18 @@ import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'reac
 import type { Action, DevCard, GameEvent } from '../../engine/types.ts';
 import { RESOURCE_NAMES } from '../../shared/strings.ts';
 import { BoardView } from '../board/BoardView.tsx';
+import type { BoardSpot } from '../board/types.ts';
 import { HUMAN, type GameController } from '../game/controller.ts';
 import { allFor, findReasons } from '../game/reasons.ts';
-import type { Settings } from '../game/settings.ts';
+import type { Guide, Settings } from '../game/settings.ts';
+import { CoachPanel } from '../guide/CoachPanel.tsx';
+import { TutorialPanel } from '../guide/TutorialPanel.tsx';
 import { DicePair, ThrownDice } from '../motion/Dice.tsx';
 import { Flights } from '../motion/Flights.tsx';
 import { finishAnimations } from '../motion/finish.ts';
 import { Stage, tableSoFar } from '../motion/stage.ts';
 import { TurnBanner } from '../motion/TurnBanner.tsx';
-import { StudyPanel, SuggestionPanel } from '../panels/AdvicePanels.tsx';
+import { StudyPanel } from '../panels/AdvicePanels.tsx';
 import { HarvestPanel, MonopolyPanel, StealPanel } from '../panels/ChoicePanels.tsx';
 import { DiscardBar } from '../panels/DiscardBar.tsx';
 import { Log } from '../panels/Log.tsx';
@@ -26,7 +29,7 @@ import { CardView, whenPlayable } from './CardView.tsx';
 import { Players } from './Players.tsx';
 import { PromptLine } from './PromptLine.tsx';
 import type { MenuTab } from './Sheets.tsx';
-import { MenuButton, Notices } from './SideMenu.tsx';
+import { CoachButton, MenuButton, Notices } from './SideMenu.tsx';
 import { Tray, type Tool } from './Tray.tsx';
 import { useInspected } from './useInspected.ts';
 import { usePlacement } from './usePlacement.ts';
@@ -46,9 +49,25 @@ interface GameProps {
   pace: number;
   onMenu: (tab?: MenuTab) => void;
   onNoTrades: (noTrades: boolean) => void;
+  onGuide: (guide: Guide) => void;
   /** The win has been celebrated on the board. Not called for a game that was already over. */
   onWinShown?: () => void;
 }
+
+/** Where on the board a move happens. */
+const spotOf = (action: Action): BoardSpot | null => {
+  switch (action.type) {
+    case 'buildSettlement':
+    case 'buildCity':
+      return { kind: 'vertex', id: action.vertex };
+    case 'buildRoad':
+      return { kind: 'edge', id: action.edge };
+    case 'moveRobber':
+      return { kind: 'hex', id: action.hex };
+    default:
+      return null;
+  }
+};
 
 const NO_EVENTS: readonly GameEvent[] = [];
 
@@ -66,6 +85,7 @@ export const Game = ({
   tempo,
   pace,
   onNoTrades,
+  onGuide,
   onMenu,
   onWinShown,
 }: GameProps) => {
@@ -162,7 +182,6 @@ export const Game = ({
       setTool(null);
       desk.clear();
     } else if (desk.countering) desk.clear();
-    else if (suggestion) controller.clearSuggestion();
     else onMenu();
   };
   const confirm = () => {
@@ -205,6 +224,17 @@ export const Game = ({
     else if (card === 'roadBuilder') act({ player: HUMAN, type: 'playRoadBuilder' });
     else if (card !== 'victoryPoint') toggleTool(card);
   };
+  const canChoose = snapshot.yourMove && !waiting;
+  const coaching = settings.guide === 'coach';
+  const wantsAdvice = coaching && canChoose && snapshot.waitingFor === null && suggestion === null;
+  useEffect(() => {
+    if (wantsAdvice) void controller.suggest();
+  }, [controller, wantsAdvice]);
+  const advised =
+    coaching && canChoose && suggestion && typeof suggestion === 'object'
+      ? spotOf(suggestion.action)
+      : null;
+
   /** Shortcuts obey the same reasons as the buttons. */
   const when = (reason: string | null, run: () => void) => (reason === null ? run : undefined);
 
@@ -229,7 +259,7 @@ export const Game = ({
     a: canAccept ? () => act(respond({ kind: 'accept' })) : undefined,
     d: incoming ? () => act(respond({ kind: 'decline' })) : undefined,
     c: incoming ? desk.counter : undefined,
-    s: settings.suggestMoves && snapshot.yourMove ? () => void controller.suggest() : undefined,
+    s: () => onGuide(coaching ? 'off' : 'coach'),
     l: () => document.getElementById('log')?.focus(),
     '?': () => onMenu('keys'),
     ' ': skip,
@@ -238,16 +268,6 @@ export const Game = ({
   });
 
   const panelProps = { snapshot, controller, act };
-  const canChoose = snapshot.yourMove && !waiting;
-  // Beside the board, because it talks about spots on it.
-  const advice = canChoose && suggestion && suggestion !== 'thinking' && (
-    <SuggestionPanel
-      suggestion={suggestion}
-      board={view.board}
-      onPlay={() => act(suggestion.action)}
-      onClose={() => controller.clearSuggestion()}
-    />
-  );
   const discarding = canChoose && discard.owed > 0;
   /** Lies over the near half of the sea, like the trading table. */
   const choice = (() => {
@@ -305,6 +325,7 @@ export const Game = ({
               if (placement.choose(spot)) confirm();
             }}
             showPips={settings.showPips}
+            advised={advised}
             highlightNumber={scene.highlight}
             litRoad={scene.litRoad}
             cheering={victory && victory.act !== 'coming' ? victory.winner : null}
@@ -351,10 +372,8 @@ export const Game = ({
           roller={tumbling ? scene.toss!.player : null}
           refusal={refusal}
           news={news}
-          suggestMoves={settings.suggestMoves}
           onConfirm={confirm}
           onCancel={cancel}
-          onSuggest={() => void controller.suggest()}
           // The window with the answers covers this line and has a Skip button of its own.
           onSkip={showSkip && desk.stage !== 'answers' ? skip : undefined}
         />
@@ -382,9 +401,29 @@ export const Game = ({
       )}
 
       <aside className="side">
-        <MenuButton onClick={() => onMenu()} />
+        <div className="side-top">
+          <MenuButton onClick={() => onMenu()} />
+          {settings.guide === 'off' && <CoachButton onClick={() => onGuide('coach')} />}
+        </div>
         <Notices snapshot={snapshot} controller={controller} />
-        {advice}
+        {coaching && (
+          <CoachPanel
+            snapshot={snapshot}
+            canChoose={canChoose}
+            onPlay={act}
+            onOff={() => onGuide('off')}
+          />
+        )}
+        {settings.guide === 'tutorial' && (
+          <TutorialPanel
+            controller={controller}
+            snapshot={snapshot}
+            waiting={waiting}
+            onRules={() => onMenu('rules')}
+            onCoach={() => onGuide('coach')}
+            onOff={() => onGuide('off')}
+          />
+        )}
         {settings.studyMode && <StudyPanel snapshot={snapshot} />}
         <Log
           events={introOpen ? NO_EVENTS : shownEvents}

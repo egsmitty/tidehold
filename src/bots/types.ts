@@ -25,6 +25,8 @@ export interface BotDecision {
   action: Action;
   /** The score breakdown shown in study mode. */
   explanation?: { label: string; value: number }[];
+  /** Other moves the search looked at, best first by the plain evaluation. */
+  alternatives?: Action[];
 }
 
 export interface Bot {
