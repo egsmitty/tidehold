@@ -13,6 +13,7 @@ F11 switches to full screen.
 
 Everyone needs a copy of the game. One person chooses _Play online_, _Create a room_ and reads out the
 five-letter code; the others type it in and join. Bots fill the empty seats.
+Everyone picks a color and a logo; what someone has taken is locked for the others.
 
 - The game runs on the host's computer, so the host keeps it open. _Save For Later_ keeps the room:
   the host reopens it and the others join with the same code.
@@ -37,7 +38,7 @@ game**. _How to play_ on the first screen explains the rules, and `?` during a g
 - **Opponents:** two or three, each Easy, Medium or Hard.
 - **Boards:** Classic, random tiles, random tiles and numbers, or one you make in the editor.
 - **House rules:** friendly robber, event deck, market day.
-- **Settings:** computer speed, sound, reduced motion, the tutorial or the coach, and study mode, which shows how the
+- **Settings:** computer speed, sound, big moments, emotes, reduced motion, the tutorial or the coach, and study mode, which shows how the
   computer players judged their moves.
 
 The game saves itself after every move. Close the tab and press _Resume_ when you come back. _Menu_

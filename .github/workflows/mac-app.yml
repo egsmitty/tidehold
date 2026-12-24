@@ -1,0 +1,34 @@
+# Builds the Mac app on one of GitHub's Macs. Started by hand: gh workflow run mac-app.yml
+name: Mac app
+on: workflow_dispatch
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: macos-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run app
+        env:
+          CSC_IDENTITY_AUTO_DISCOVERY: 'false'
+      - name: Check the signature and both kinds of chip
+        run: |
+          codesign --verify --deep --strict release/mac-universal/Tidehold.app
+          lipo -archs release/mac-universal/Tidehold.app/Contents/MacOS/Tidehold
+      - name: Start it and play a little
+        run: node scripts/tryApp.mjs release/mac-universal/Tidehold.app/Contents/MacOS/Tidehold app-try.png
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: tidehold-mac
+          path: |
+            release/*.dmg
+            app-try.png
+          retention-days: 14
+          if-no-files-found: warn
