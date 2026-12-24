@@ -11,15 +11,11 @@ import {
   type ResourceCounts,
   type VertexId,
 } from '../../engine/types.ts';
-import {
-  DEV_CARD_NAMES,
-  PLAYER_NAMES,
-  RESOURCE_NAMES,
-  TERRAIN_NAMES,
-} from '../../shared/strings.ts';
+import { seatName } from '../../shared/seating.ts';
+import { DEV_CARD_NAMES, RESOURCE_NAMES, TERRAIN_NAMES } from '../../shared/strings.ts';
 
 /** Seat 0 is the reader, so it is "You" at the start of a sentence and "you" inside one. */
-export const nameOf = (player: PlayerId): string => PLAYER_NAMES[player] ?? `Player ${player + 1}`;
+export const nameOf = seatName;
 export const nameInside = (player: PlayerId): string => (player === 0 ? 'you' : nameOf(player));
 
 export const joinWords = (words: string[]): string =>

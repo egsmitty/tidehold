@@ -211,6 +211,8 @@ interface VictoryProps {
   onExport: () => string;
   onViewBoard: () => void;
   onNewGame: () => void;
+  /** Online: takes everyone back to the room. Only the host can. */
+  onRoom?: (() => void) | undefined;
 }
 
 export const Victory = ({
@@ -221,8 +223,9 @@ export const Victory = ({
   onExport,
   onViewBoard,
   onNewGame,
+  onRoom,
 }: VictoryProps) => {
-  const { events, view } = snapshot;
+  const { events, view, online } = snapshot;
   const stats = useMemo(
     () => collectStats(events, view.config.playerCount),
     [events, view.config.playerCount],
@@ -267,13 +270,26 @@ export const Victory = ({
         </div>
       </header>
       <nav className="victory-actions" aria-label="What next">
-        <button type="button" className="block block-primary" onClick={onRematch}>
-          <span>
-            Rematch
-            <small>{seeded ? 'Same opponents, new island' : 'Same opponents, same island'}</small>
-          </span>
-        </button>
-        {seeded && (
+        {online && onRoom && (
+          <button type="button" className="block block-primary" onClick={onRoom}>
+            <span>
+              Back to the room
+              <small>Everyone goes along, for another game</small>
+            </span>
+          </button>
+        )}
+        {online && !onRoom && (
+          <p role="status">The host can take everyone back to the room for another game.</p>
+        )}
+        {!online && (
+          <button type="button" className="block block-primary" onClick={onRematch}>
+            <span>
+              Rematch
+              <small>{seeded ? 'Same opponents, new island' : 'Same opponents, same island'}</small>
+            </span>
+          </button>
+        )}
+        {seeded && !online && (
           <button type="button" className="block" onClick={onSameBoard}>
             <span>
               Same board
@@ -283,8 +299,8 @@ export const Victory = ({
         )}
         <button type="button" className="block" onClick={onNewGame}>
           <span>
-            New game
-            <small>Change the settings</small>
+            {online ? 'Leave' : 'New game'}
+            <small>{online ? 'Back to the start screen' : 'Change the settings'}</small>
           </span>
         </button>
         <button type="button" className="block" onClick={onViewBoard}>
@@ -293,16 +309,18 @@ export const Victory = ({
             <small>See how it ended</small>
           </span>
         </button>
-        <button
-          type="button"
-          className="block"
-          onClick={() => setMessage(`Saved ${onExport()} to your downloads.`)}
-        >
-          <span>
-            Export replay
-            <small>Save this game to a file</small>
-          </span>
-        </button>
+        {!online && (
+          <button
+            type="button"
+            className="block"
+            onClick={() => setMessage(`Saved ${onExport()} to your downloads.`)}
+          >
+            <span>
+              Export replay
+              <small>Save this game to a file</small>
+            </span>
+          </button>
+        )}
       </nav>
       <p className="victory-message" role="status">
         {message}

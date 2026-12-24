@@ -1,9 +1,11 @@
-import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
+import { useEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
+import { playersToAct } from '../../engine/index.ts';
 import type { Action, DevCard, GameEvent } from '../../engine/types.ts';
+import { seatColor } from '../../shared/seating.ts';
 import { RESOURCE_NAMES } from '../../shared/strings.ts';
 import { BoardView } from '../board/BoardView.tsx';
 import type { BoardSpot } from '../board/types.ts';
-import { HUMAN, type GameController } from '../game/controller.ts';
+import { HUMAN, type GameTable } from '../game/controller.ts';
 import { allFor, findReasons } from '../game/reasons.ts';
 import type { Guide, Settings } from '../game/settings.ts';
 import { CoachPanel } from '../guide/CoachPanel.tsx';
@@ -39,7 +41,7 @@ import { BANNER_TASKS, useTurnCues } from './useTurnCues.ts';
 import { useWinningMoment } from './useWinningMoment.ts';
 
 interface GameProps {
-  controller: GameController;
+  controller: GameTable;
   settings: Settings;
   sound: Sound;
   reducedMotion: boolean;
@@ -50,6 +52,8 @@ interface GameProps {
   onMenu: (tab?: MenuTab) => void;
   onNoTrades: (noTrades: boolean) => void;
   onGuide: (guide: Guide) => void;
+  /** News about the people in an online room. */
+  roomNotice?: ReactNode;
   /** The win has been celebrated on the board. Not called for a game that was already over. */
   onWinShown?: () => void;
 }
@@ -84,6 +88,7 @@ export const Game = ({
   reducedMotion,
   tempo,
   pace,
+  roomNotice,
   onNoTrades,
   onGuide,
   onMenu,
@@ -225,8 +230,14 @@ export const Game = ({
     else if (card !== 'victoryPoint') toggleTool(card);
   };
   const canChoose = snapshot.yourMove && !waiting;
-  const coaching = settings.guide === 'coach';
-  const wantsAdvice = coaching && canChoose && snapshot.waitingFor === null && suggestion === null;
+  /** The host of an online room may rule the coach out. */
+  const coachAllowed = snapshot.online?.coach ?? true;
+  const coaching = coachAllowed && settings.guide === 'coach';
+  const wantsAdvice =
+    coaching &&
+    canChoose &&
+    suggestion === null &&
+    playersToAct(phase, view.activePlayer).includes(HUMAN);
   useEffect(() => {
     if (wantsAdvice) void controller.suggest();
   }, [controller, wantsAdvice]);
@@ -259,7 +270,7 @@ export const Game = ({
     a: canAccept ? () => act(respond({ kind: 'accept' })) : undefined,
     d: incoming ? () => act(respond({ kind: 'decline' })) : undefined,
     c: incoming ? desk.counter : undefined,
-    s: () => onGuide(coaching ? 'off' : 'coach'),
+    s: coachAllowed ? () => onGuide(coaching ? 'off' : 'coach') : undefined,
     l: () => document.getElementById('log')?.focus(),
     '?': () => onMenu('keys'),
     ' ': skip,
@@ -287,12 +298,16 @@ export const Game = ({
     : victory?.act === 'coming'
       ? ''
       : null;
-  const canSkip = scene.toss !== null || snapshot.waitingFor !== null;
+  const { waitingFor, online } = snapshot;
+  // A person takes as long as they need: there is nothing to skip while they think.
+  const botsTurn = waitingFor !== null && online?.seats[waitingFor]?.kind !== 'person';
+  const canSkip = scene.toss !== null || botsTurn;
   const showSkip = canSkip && !introOpen && settings.speed !== 'instant';
 
   return (
     <main
       className="game"
+      data-color={seatColor(HUMAN)}
       data-seven={scene.seven}
       data-won={victory !== null && victory.act !== 'coming'}
     >
@@ -403,9 +418,12 @@ export const Game = ({
       <aside className="side">
         <div className="side-top">
           <MenuButton onClick={() => onMenu()} />
-          {settings.guide === 'off' && <CoachButton onClick={() => onGuide('coach')} />}
+          {coachAllowed && settings.guide === 'off' && (
+            <CoachButton onClick={() => onGuide('coach')} />
+          )}
         </div>
         <Notices snapshot={snapshot} controller={controller} />
+        {roomNotice}
         {coaching && (
           <CoachPanel
             snapshot={snapshot}
@@ -424,7 +442,7 @@ export const Game = ({
             onOff={() => onGuide('off')}
           />
         )}
-        {settings.studyMode && <StudyPanel snapshot={snapshot} />}
+        {settings.studyMode && !snapshot.online && <StudyPanel snapshot={snapshot} />}
         <Log
           events={introOpen ? NO_EVENTS : shownEvents}
           board={view.board}

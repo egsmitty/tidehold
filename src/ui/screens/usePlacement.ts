@@ -4,7 +4,7 @@ import { VERTICES } from '../../engine/geometry.ts';
 import type { Action, Board, VertexId } from '../../engine/types.ts';
 import { vertexPips } from '../board/labels.ts';
 import type { BoardTargets } from '../board/types.ts';
-import { HUMAN, type GameController, type GameSnapshot } from '../game/controller.ts';
+import { HUMAN, type GameTable, type GameSnapshot } from '../game/controller.ts';
 import { RESOURCE_NAMES } from '../../shared/strings.ts';
 import { describeAction } from '../text/describe.ts';
 import type { Tool } from './Tray.tsx';
@@ -67,7 +67,7 @@ const questionFor = (action: Action, board: Board): string => {
 /** Where something can be placed now, and which of those spots are chosen but not yet confirmed. */
 export const usePlacement = (
   snapshot: GameSnapshot,
-  controller: GameController,
+  controller: GameTable,
   tool: Tool | null,
   /** Nothing can be placed for the moment. */
   waiting: boolean,

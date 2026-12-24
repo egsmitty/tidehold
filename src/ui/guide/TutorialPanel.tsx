@@ -1,11 +1,11 @@
 import { useEffect, useMemo, useState } from 'react';
-import type { GameController, GameSnapshot } from '../game/controller.ts';
+import type { GameTable, GameSnapshot } from '../game/controller.ts';
 import { LAST_LESSON, LESSONS, nextLesson, whatNow } from './lessons.ts';
 import { loadSeen, saveSeen } from './seen.ts';
 import { usePointer } from './usePointer.ts';
 
 interface TutorialPanelProps {
-  controller: GameController;
+  controller: GameTable;
   snapshot: GameSnapshot;
   /** Dice or cards are still moving: wait before explaining the result. */
   waiting: boolean;

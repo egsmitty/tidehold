@@ -6,6 +6,7 @@ import { LEVEL_NAMES, RESOURCE_NAMES } from '../../shared/strings.ts';
 import { AwardIcon, CardBack, DevCardIcon, Emblem, PieceIcon, ResourceIcon } from '../art/index.ts';
 import type { PlayerId, PlayerView } from '../../engine/types.ts';
 import { HUMAN, type GameSnapshot } from '../game/controller.ts';
+import type { Seat } from '../online/protocol.ts';
 import { Count, Tally } from '../motion/Tally.tsx';
 import { nameOf } from '../text/describe.ts';
 
@@ -105,9 +106,16 @@ const Holdings = ({
   );
 };
 
+const PersonStatus = ({ seat, isHost }: { seat: Seat; isHost: boolean }) =>
+  seat.kind === 'person' && !seat.here ? (
+    <p className="is-away">Disconnected</p>
+  ) : (
+    <p>{isHost ? 'Host' : 'Online'}</p>
+  );
+
 /** Everyone at the table, you first, with what the others can see too. Whose turn it is stands out. */
 export const Players = memo(({ snapshot, view, turnOf, turnMoving, tempo }: PlayersProps) => {
-  const { opponents } = snapshot;
+  const { opponents, online } = snapshot;
   // The table's seating: after you comes the player on your left.
   return (
     <section className="players" aria-label="Players">
@@ -132,6 +140,8 @@ export const Players = memo(({ snapshot, view, turnOf, turnMoving, tempo }: Play
                   <p title={PERSONALITIES[info.personality].blurb}>
                     {LEVEL_NAMES[info.level]}, {PERSONALITIES[info.personality].name.toLowerCase()}
                   </p>
+                ) : online && !you ? (
+                  <PersonStatus seat={online.seats[id]!} isHost={id === online.host} />
                 ) : (
                   <p>First to {view.config.targetPoints} wins</p>
                 )}

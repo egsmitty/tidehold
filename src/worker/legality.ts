@@ -26,7 +26,7 @@ const sameData = (a: unknown, b: unknown): boolean => {
  * Any full state that fits the view, so that the engine can judge the actions it does not list.
  * Their legality depends only on what the viewer can see, so it does not matter which one.
  */
-const someStateFor = (view: PlayerView) => {
+export const someStateFor = (view: PlayerView) => {
   const cards: Resource[] = RESOURCES.flatMap((resource) =>
     Array<Resource>(SUPPLY_PER_RESOURCE - view.supply[resource] - view.own.hand[resource]).fill(
       resource,

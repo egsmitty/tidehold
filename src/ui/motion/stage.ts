@@ -1,5 +1,5 @@
 import type { EdgeId, GameEvent, PlayerId, PlayerView } from '../../engine/types.ts';
-import { HUMAN, type GameController } from '../game/controller.ts';
+import { HUMAN, type GameTable } from '../game/controller.ts';
 import type { Speed } from '../game/settings.ts';
 import type { Sound, SoundName } from '../sound/index.ts';
 import {
@@ -132,14 +132,14 @@ export class Stage {
   private nextId = 1;
   /** The move whose lines the log is telling. */
   private telling = 0;
-  private readonly controller: GameController;
+  private readonly controller: GameTable;
   private readonly sound: Sound;
   /** One of PACE, set by the owner. */
   pace = 1;
   /** Reduced motion: results are still shown for a while, but nothing travels. */
   still = false;
 
-  constructor(controller: GameController, sound: Sound) {
+  constructor(controller: GameTable, sound: Sound) {
     this.controller = controller;
     this.sound = sound;
   }

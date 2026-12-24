@@ -12,6 +12,8 @@ import './styles/guide.css';
 import './styles/sheets.css';
 import './styles/victory.css';
 import './styles/motion.css';
+import './styles/game-start.css';
+import './styles/online.css';
 import { GAME_TITLE } from '../shared/strings.ts';
 import { App } from './App.tsx';
 import { ErrorBoundary } from './ErrorBoundary.tsx';

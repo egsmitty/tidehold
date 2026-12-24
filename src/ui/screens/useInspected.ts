@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { DevCard, PlayerId, PlayerView } from '../../engine/types.ts';
-import { HUMAN, type GameController } from '../game/controller.ts';
+import { HUMAN, type GameTable } from '../game/controller.ts';
 import type { Stage } from '../motion/stage.ts';
 
 type PhaseKind = PlayerView['phase']['kind'];
@@ -17,7 +17,7 @@ const NEEDS_ANSWER = new Set<PhaseKind>(['discarding', 'stealing', 'tradePending
 const DRAWN_MS = 560;
 
 /** The development card held up to read, if any. */
-export const useInspected = (controller: GameController, stage: Stage, phaseKind: PhaseKind) => {
+export const useInspected = (controller: GameTable, stage: Stage, phaseKind: PhaseKind) => {
   const [inspected, setInspected] = useState<Inspected | null>(null);
   // A bought card is held up to read once it has been drawn. Any other move puts it away.
   const showing = useRef<ReturnType<typeof setTimeout>>(undefined);

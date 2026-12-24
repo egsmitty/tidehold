@@ -2,7 +2,7 @@ import { canAfford, COSTS, EDGES, emptyCounts, VERTICES } from '../../engine/ind
 import { RESOURCES, type Action, type ResourceCounts } from '../../engine/types.ts';
 import { RESOURCE_NAMES } from '../../shared/strings.ts';
 import { joinWords } from '../text/describe.ts';
-import { HUMAN, type GameController, type GameSnapshot } from './controller.ts';
+import { HUMAN, type GameTable, type GameSnapshot } from './controller.ts';
 
 export type Buildable = keyof typeof COSTS;
 
@@ -42,7 +42,7 @@ const missingText = (hand: ResourceCounts, cost: ResourceCounts): string => {
 export const whyNotBuild = (
   kind: Buildable,
   { view }: GameSnapshot,
-  controller: GameController,
+  controller: GameTable,
 ): string | null => {
   const reasons = new Set<string | null>();
   for (const action of attempts[kind]()) reasons.add(controller.whyNot(action));

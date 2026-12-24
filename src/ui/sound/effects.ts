@@ -3,7 +3,8 @@
  * each with a fast attack and a fading tail. No audio files are needed.
  */
 
-export type SoundName = 'dice' | 'build' | 'trade' | 'robber' | 'victory' | 'card';
+export type SoundName =
+  'dice' | 'build' | 'trade' | 'robber' | 'victory' | 'card' | 'shuffle' | 'start';
 
 /** Where an effect is drawn: a context, the node to play into and the moment to start. */
 interface Stage {
@@ -79,6 +80,9 @@ const noise = (stage: Stage, { delay = 0, band, length, volume }: Noise) => {
 const DICE_LANDINGS = [0.29, 0.61, 0.83];
 const SECOND_DIE = 0.045;
 const QUICKEST_DICE = 0.3;
+/** One card of a riffle after another, in seconds. */
+const PURR = 0.02;
+const CARDS_HEARD = 28;
 
 /** `pace` is how long movement takes compared with normal. Only effects with a rhythm use it. */
 export const EFFECTS: Record<SoundName, (stage: Stage, pace: number) => void> = {
@@ -119,6 +123,24 @@ export const EFFECTS: Record<SoundName, (stage: Stage, pace: number) => void> = 
       tone(stage, { delay: i * 0.13, from, length, volume: 0.3, wave: 'triangle' });
       tone(stage, { delay: i * 0.13, from: from / 2, length, volume: 0.15 });
     });
+  },
+  /** Cards falling on each other in a quick purr. */
+  shuffle: (stage, pace) => {
+    for (let i = 0; i < CARDS_HEARD; i++)
+      noise(stage, {
+        delay: i * PURR * Math.max(pace, 0.5),
+        band: 2400 + (i % 4) * 260,
+        length: 0.03,
+        volume: 0.25 + 0.2 * (i / CARDS_HEARD),
+      });
+  },
+  /** A bright call that the game begins. */
+  start: (stage) => {
+    [392, 587.33, 783.99].forEach((from, i) => {
+      const length = i === 2 ? 0.8 : 0.16;
+      tone(stage, { delay: i * 0.1, from, length, volume: 0.3, wave: 'triangle' });
+    });
+    noise(stage, { delay: 0.2, band: 6000, length: 0.5, volume: 0.12 });
   },
   /** A card sliding across the table. */
   card: (stage) => {

@@ -30,6 +30,7 @@ interface NewGameProps {
   onResume: (game: RestoredGame) => void;
   /** Starts a first game with the tutorial. */
   onLearn: () => void;
+  onOnline: () => void;
   onRules: () => void;
   onSettings: () => void;
 }
@@ -101,6 +102,7 @@ export const NewGame = ({
   onStart,
   onResume,
   onLearn,
+  onOnline,
   onRules,
   onSettings,
 }: NewGameProps) => {
@@ -208,6 +210,41 @@ export const NewGame = ({
         {saved && !saved.ok && (
           <p className="notice" role="alert">
             The last saved game could not be opened. {saved.message}
+          </p>
+        )}
+
+        <nav className="start-links" aria-label="More">
+          <button type="button" className="block is-large" onClick={onOnline}>
+            Play online
+          </button>
+          <button type="button" className="block is-large" onClick={() => replaceWith(onLearn)}>
+            Learn to play
+          </button>
+          <button type="button" className="block" onClick={onRules}>
+            How to play
+          </button>
+          <button type="button" className="block" onClick={onSettings}>
+            Settings
+          </button>
+          <button type="button" className="block" onClick={() => file.current!.click()}>
+            Import a replay
+          </button>
+          <input
+            ref={file}
+            type="file"
+            accept=".json,application/json"
+            hidden
+            data-testid="import-file"
+            onChange={(event) => {
+              setImportError(null);
+              void importFile(event.target.files?.[0]);
+              event.target.value = '';
+            }}
+          />
+        </nav>
+        {importError && (
+          <p className="notice" role="alert">
+            {importError}
           </p>
         )}
 
@@ -344,45 +381,6 @@ export const NewGame = ({
           >
             Start game
           </button>
-          {importError && (
-            <p className="notice" role="alert">
-              {importError}
-            </p>
-          )}
-          <nav className="setup-links" aria-label="More">
-            <button
-              type="button"
-              className="block block-small"
-              onClick={() => replaceWith(onLearn)}
-            >
-              Learn to play
-            </button>
-            <button type="button" className="block block-small" onClick={onRules}>
-              How to play
-            </button>
-            <button type="button" className="block block-small" onClick={onSettings}>
-              Settings
-            </button>
-            <button
-              type="button"
-              className="block block-small"
-              onClick={() => file.current!.click()}
-            >
-              Import a replay
-            </button>
-            <input
-              ref={file}
-              type="file"
-              accept=".json,application/json"
-              hidden
-              data-testid="import-file"
-              onChange={(event) => {
-                setImportError(null);
-                void importFile(event.target.files?.[0]);
-                event.target.value = '';
-              }}
-            />
-          </nav>
         </div>
       </form>
       {replacing && unfinished && (

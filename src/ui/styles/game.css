@@ -49,7 +49,7 @@
 }
 
 .player-panel.is-you {
-  background: linear-gradient(90deg, #6e2015, #3d1610);
+  background: var(--my-panel, linear-gradient(90deg, #6e2015, #3d1610));
 }
 
 .player-panel header {

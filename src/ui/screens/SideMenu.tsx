@@ -1,4 +1,4 @@
-import type { GameController, GameSnapshot } from '../game/controller.ts';
+import type { GameTable, GameSnapshot } from '../game/controller.ts';
 
 /** One large way in to everything that isn't part of the turn. */
 export const MenuButton = ({ onClick }: { onClick: () => void }) => (
@@ -23,7 +23,7 @@ export const Notices = ({
   controller,
 }: {
   snapshot: GameSnapshot;
-  controller: GameController;
+  controller: GameTable;
 }) => (
   <>
     {snapshot.problems.length > 0 && (

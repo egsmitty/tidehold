@@ -1,0 +1,69 @@
+/* The entrance and the lobby of an online room. They share the start screen's layout. */
+.code-input {
+  font-size: 1.75rem;
+  font-weight: var(--weight-bold);
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+}
+
+.field .code-input {
+  height: 60px;
+}
+
+.room-code {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: var(--space-3) var(--space-4);
+  border: 3px solid var(--accent);
+  border-radius: var(--radius-lg);
+  background: var(--wood-900);
+}
+
+.room-code div {
+  display: grid;
+}
+
+.room-code b {
+  color: var(--accent);
+  font-size: 3.4rem;
+  letter-spacing: 0.16em;
+  line-height: 1.05;
+  user-select: all;
+}
+
+.room-seats li {
+  grid-template-columns: auto 1fr auto;
+}
+
+.online .setup-foot p {
+  font-weight: var(--weight-bold);
+  text-align: center;
+}
+
+.player-name .is-away {
+  color: var(--text-warn);
+  font-weight: var(--weight-bold);
+}
+
+/* Online your color is not always red, so the paint of your turn follows it. */
+.game[data-color='1'] {
+  --my-paint: #75684c;
+  --my-edge: var(--player-1-light);
+  --my-glow: rgb(255 240 205 / 0.5);
+  --my-panel: linear-gradient(90deg, #6d6148, #3a3225);
+}
+
+.game[data-color='2'] {
+  --my-paint: #1b3f78;
+  --my-edge: var(--player-2-light);
+  --my-glow: rgb(98 156 238 / 0.55);
+  --my-panel: linear-gradient(90deg, #1d4484, #14294b);
+}
+
+.game[data-color='3'] {
+  --my-paint: #43304f;
+  --my-edge: var(--player-3-light);
+  --my-glow: rgb(178 138 204 / 0.5);
+  --my-panel: linear-gradient(90deg, #4a3558, #281c30);
+}

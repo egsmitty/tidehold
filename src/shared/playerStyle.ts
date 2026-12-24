@@ -1,3 +1,5 @@
+import { seatColor } from './seating.ts';
+
 export type EmblemName = 'anchor' | 'fish' | 'star' | 'shell';
 
 export interface PlayerStyle {
@@ -21,7 +23,7 @@ const style = (player: number, name: string, emblem: EmblemName): PlayerStyle =>
   emblem,
 });
 
-/** Indexed by PlayerId. */
+/** The four colors, in the order the seats have them against the computer. */
 export const PLAYER_STYLES: readonly [PlayerStyle, PlayerStyle, PlayerStyle, PlayerStyle] = [
   style(0, 'Red', 'anchor'),
   style(1, 'Ivory', 'fish'),
@@ -29,4 +31,4 @@ export const PLAYER_STYLES: readonly [PlayerStyle, PlayerStyle, PlayerStyle, Pla
   style(3, 'Black', 'shell'),
 ];
 
-export const playerStyle = (player: number): PlayerStyle => PLAYER_STYLES[player % 4]!;
+export const playerStyle = (player: number): PlayerStyle => PLAYER_STYLES[seatColor(player) % 4]!;

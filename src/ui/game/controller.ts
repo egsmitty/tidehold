@@ -17,6 +17,7 @@ import {
 } from '../../engine/index.ts';
 import type { Action, GameEvent, GameState, PlayerId, PlayerView } from '../../engine/types.ts';
 import type { createBotClient } from '../../worker/client.ts';
+import type { RoomInfo } from '../online/protocol.ts';
 import {
   PERSONALITY_ORDER,
   claimSave,
@@ -83,15 +84,17 @@ export interface GameSnapshot {
   problems: readonly string[];
   /** Whether the last position is safe. */
   saveStatus: SaveStatus;
+  /** The room this game is played in, or null against the computer. */
+  online: RoomInfo | null;
 }
 
 /** How long each computer move stays on screen at least before the next, in milliseconds. */
-const PAUSE: Record<Speed, number> = { slow: 4000, medium: 2500, fast: 1400, instant: 0 };
+export const PAUSE: Record<Speed, number> = { slow: 4000, medium: 2500, fast: 1400, instant: 0 };
 /** After a long scene there is still a moment to take in the result, as a share of the pause. */
-const BREATH = 0.5;
+export const BREATH = 0.5;
 
 /** A played card takes longer to read. Answers and the end of a turn should not hold the game up. */
-const PAUSE_SCALE: Partial<Record<Action['type'], number>> = {
+export const PAUSE_SCALE: Partial<Record<Action['type'], number>> = {
   playKnight: 1.4,
   playMonopoly: 1.6,
   playHarvest: 1.4,
@@ -107,11 +110,48 @@ const PAUSE_SCALE: Partial<Record<Action['type'], number>> = {
  */
 export type EventWatcher = (events: GameEvent[], after: PlayerView) => number | void;
 
-let nextControllerId = 1;
+let nextId = 1;
+/** Tells one game from the next, so that React starts each with a clean screen. */
+export const newTableId = (): number => nextId++;
 
-export class GameController {
-  /** Tells one game from the next, so that React starts each with a clean screen. */
-  readonly id = nextControllerId++;
+/**
+ * What the screens need from a game, whoever the others at the table are: GameController plays
+ * against the computer, OnlineGame with people.
+ */
+export interface GameTable {
+  readonly id: number;
+  readonly setup: GameSetup;
+  readonly subscribe: (watcher: () => void) => () => void;
+  readonly getSnapshot: () => GameSnapshot;
+  /** Reports new visible events once each, for sound and animation. */
+  onEvents(watcher: EventWatcher): () => void;
+  setSpeed(speed: Speed): void;
+  /** Closes the roll-off and lets play begin. Also starts a resumed game. */
+  begin(): void;
+  /** While on, offers from others are turned down at once, also one already open. */
+  setNoTrades(noTrades: boolean): void;
+  /** Computer players hold still while paused. `by` names who asks, as several may. */
+  setPaused(paused: boolean, by?: string): void;
+  /** Cuts the current pause short. */
+  skip(): void;
+  /** Why the human can't do this now, or null when they can. */
+  whyNot(action: Action): string | null;
+  /** What the human could do next if they made these moves first. Nothing is played. */
+  legalAfter(actions: readonly Action[]): readonly Action[];
+  /** Plays a human move. Returns the reason if it is refused. */
+  act(action: Action): string | null;
+  /** Asks a strong player what it would do here. The answer appears in the snapshot. */
+  suggest(): Promise<void>;
+  clearProblems(): void;
+  exportReplay(): string;
+  bugReport(): string;
+  /** Gives the game up: it can't be resumed. */
+  abandon(): void;
+  dispose(): void;
+}
+
+export class GameController implements GameTable {
+  readonly id = newTableId();
   private state: GameState;
   /** Full record, secrets included. Each player only ever gets getVisibleEvents of it. */
   private events: GameEvent[];
@@ -181,6 +221,7 @@ export class GameController {
       tradeReasons: opponents.map(() => null),
       problems: [],
       saveStatus: 'saved',
+      online: null,
     };
     // Saved before the first move too, so that a reload keeps the roll-off or an imported game.
     claimSave(this.owner);

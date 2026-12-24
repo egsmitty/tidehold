@@ -1,13 +1,18 @@
-import { useCallback, useEffect, useState, useSyncExternalStore } from 'react';
+import { useCallback, useEffect, useState, useSyncExternalStore, type ReactNode } from 'react';
 import { createBotClient } from '../worker/client.ts';
 import { quietTipsAfterUse } from './components/tips.ts';
-import { GameController } from './game/controller.ts';
+import { GameController, type GameTable } from './game/controller.ts';
 import { downloadJson } from './game/download.ts';
 import { loadSavedGame, type GameSetup, type RestoredGame } from './game/saves.ts';
 import { randomSeed } from './game/seeds.ts';
 import { loadSettings, saveSettings, type Guide, type Settings } from './game/settings.ts';
 import { saveSeen } from './guide/seen.ts';
+import { OnlineScreen } from './online/OnlineScreen.tsx';
+import { RoomEnded, RoomNotice } from './online/RoomNotice.tsx';
+import { useOnline, useRoomState } from './online/useOnline.ts';
+import { seatComputers } from '../shared/seating.ts';
 import { Game } from './screens/Game.tsx';
+import { GameStart } from './screens/GameStart.tsx';
 import { HowToPlay } from './screens/HowToPlay.tsx';
 import { NewGame } from './screens/NewGame.tsx';
 import { RollOff } from './screens/RollOff.tsx';
@@ -36,7 +41,7 @@ const FIRST_GAME = (): GameSetup => ({
 });
 
 interface TableProps {
-  controller: GameController;
+  controller: GameTable;
   settings: Settings;
   sound: Sound;
   reducedMotion: boolean;
@@ -47,16 +52,25 @@ interface TableProps {
   onGuide: (guide: Guide) => void;
   onPlay: (setup: GameSetup) => void;
   onLeave: () => void;
+  /** Online, the host brings everyone back to the room after a game. */
+  onRoom?: (() => void) | undefined;
+  roomNotice?: ReactNode;
 }
 
 /** One game from the roll-off to the result. */
-const Table = ({ controller, onMenu, onPlay, onLeave, ...rest }: TableProps) => {
+const Table = ({ controller, onMenu, onPlay, onLeave, onRoom, ...rest }: TableProps) => {
   const snapshot = useSyncExternalStore(controller.subscribe, controller.getSnapshot);
   const [viewingBoard, setViewingBoard] = useState(false);
   const over = snapshot.view.phase.kind === 'gameOver';
   /** A game that was over when it was opened goes straight to its result. */
   const [ending, setEnding] = useState<'moment' | 'plank' | 'results'>(over ? 'results' : 'moment');
   const [arriving] = useState(!over);
+  /** The deck is being shuffled, after the roll-off and before the first move. */
+  const [starting, setStarting] = useState(false);
+  const begin = useCallback(() => {
+    setStarting(false);
+    controller.begin();
+  }, [controller]);
   const showResults = useCallback(() => setEnding('results'), []);
   const won = snapshot.events.findLast((event) => event.type === 'gameWon');
   const { pace, reducedMotion } = rest;
@@ -66,6 +80,7 @@ const Table = ({ controller, onMenu, onPlay, onLeave, ...rest }: TableProps) => 
       <Victory
         snapshot={snapshot}
         arriving={arriving}
+        onRoom={onRoom}
         onRematch={() => onPlay({ ...controller.setup, seed: randomSeed() })}
         onSameBoard={() => onPlay(controller.setup)}
         onExport={() =>
@@ -86,13 +101,21 @@ const Table = ({ controller, onMenu, onPlay, onLeave, ...rest }: TableProps) => 
       {won && ending === 'plank' && (
         <WinPlank won={won} events={snapshot.events} still={reducedMotion} onDone={showResults} />
       )}
-      {snapshot.introOpen && (
+      {snapshot.introOpen && !starting && (
         <RollOff
           events={snapshot.events}
           pace={rest.pace}
           still={rest.reducedMotion}
           sound={rest.sound}
-          onBegin={() => controller.begin()}
+          onBegin={() => (pace === 0 ? controller.begin() : setStarting(true))}
+        />
+      )}
+      {starting && (
+        <GameStart
+          pace={pace / PACE.medium}
+          still={reducedMotion}
+          sound={rest.sound}
+          onDone={begin}
         />
       )}
       {over && ending === 'results' && (
@@ -109,7 +132,8 @@ const Table = ({ controller, onMenu, onPlay, onLeave, ...rest }: TableProps) => 
 };
 
 export const App = () => {
-  const [controller, setController] = useState<GameController | null>(null);
+  /** A game against the computer. */
+  const [solo, setSolo] = useState<GameTable | null>(null);
   const [saved, setSaved] = useState(loadSavedGame);
   const [previous, setPrevious] = useState<GameSetup | null>(null);
   const [settings, setSettings] = useState(loadSettings);
@@ -117,6 +141,10 @@ export const App = () => {
   const [sound] = useState(createSound);
   const systemReduced = useSyncExternalStore(watchMotion, () => matchMedia(MOTION_QUERY).matches);
   const reducedMotion = settings.reducedMotion || systemReduced;
+  const online = useOnline(settings.speed);
+  const [atDoor, setAtDoor] = useState(false);
+  const room = useRoomState(online.session);
+  const controller: GameTable | null = room?.game ?? solo;
   /** How long things take; without motion, results are still shown for a while. */
   const pace = PACE[settings.speed];
   /** The same for movement, which reduced motion turns off. */
@@ -133,6 +161,12 @@ export const App = () => {
   const reading = sheet !== null;
   useEffect(() => controller?.setPaused(reading), [controller, reading]);
 
+  // A menu left open must not lie over the lobby when the host ends the game.
+  const playing = controller !== null;
+  useEffect(() => {
+    if (!playing) setSheet(null);
+  }, [playing]);
+
   useEffect(quietTipsAfterUse, []);
 
   useEffect(() => {
@@ -141,11 +175,11 @@ export const App = () => {
   }, [reducedMotion, tempo]);
 
   const open = (setup: GameSetup, restored?: RestoredGame) => {
-    controller?.dispose();
+    solo?.dispose();
     const next = new GameController(setup, createBotClient(), restored, createBotClient);
     next.setSpeed(settings.speed);
     setPrevious(next.setup);
-    setController(next);
+    setSolo(next);
     if (!next.getSnapshot().introOpen) next.begin();
   };
   const resume = (game: RestoredGame) => {
@@ -153,12 +187,17 @@ export const App = () => {
     open({ config, seed, opponents, ...(personalities && { personalities }) }, game);
   };
   const leave = () => {
-    controller?.dispose();
-    setController(null);
+    if (online.session) {
+      online.leave();
+      seatComputers();
+    }
+    solo?.dispose();
+    setSolo(null);
     setSheet(null);
     setSaved(loadSavedGame());
   };
   const quit = () => {
+    online.session?.host?.close(true);
     controller?.abandon();
     leave();
   };
@@ -170,6 +209,11 @@ export const App = () => {
     guideBy('tutorial');
     open(FIRST_GAME());
   };
+
+  const isHost = Boolean(online.session?.host);
+  const ended = room?.status === 'closed' || room?.status === 'refused';
+  /** A finished game stays open to look at, even when the room has gone. */
+  const gameOver = controller?.getSnapshot().view.phase.kind === 'gameOver';
 
   return (
     <>
@@ -187,6 +231,15 @@ export const App = () => {
           onGuide={guideBy}
           onPlay={open}
           onLeave={leave}
+          onRoom={isHost ? () => online.session!.host!.backToRoom() : undefined}
+          roomNotice={room && <RoomNotice room={room} host={online.session!.host} />}
+        />
+      ) : online.session || atDoor ? (
+        <OnlineScreen
+          online={online}
+          reducedMotion={reducedMotion}
+          onBack={() => setAtDoor(false)}
+          onLeave={leave}
         />
       ) : (
         <NewGame
@@ -196,6 +249,7 @@ export const App = () => {
           onStart={open}
           onResume={resume}
           onLearn={learn}
+          onOnline={() => setAtDoor(true)}
           onRules={() => setSheet('rules')}
           onSettings={() => setSheet('settings')}
         />
@@ -217,9 +271,11 @@ export const App = () => {
           }}
           onLeave={leave}
           onQuit={quit}
+          online={room && (isHost ? 'host' : 'guest')}
           onClose={close}
         />
       )}
+      {room?.game && ended && !gameOver && <RoomEnded message={room.message!} onLeave={leave} />}
     </>
   );
 };

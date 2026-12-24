@@ -1,6 +1,6 @@
 import type { Action, DevCard } from '../../engine/types.ts';
 import { whyNotBuild, type Buildable } from './availability.ts';
-import { HUMAN, type GameController, type GameSnapshot } from './controller.ts';
+import { HUMAN, type GameTable, type GameSnapshot } from './controller.ts';
 
 /** Why each thing can't be done now; null means it can. Worked out once per position. */
 export interface Reasons {
@@ -26,7 +26,7 @@ export const allFor = (reason: string): Reasons => ({
   },
 });
 
-export const findReasons = (snapshot: GameSnapshot, controller: GameController): Reasons => {
+export const findReasons = (snapshot: GameSnapshot, controller: GameTable): Reasons => {
   const why = (action: Action) => controller.whyNot(action);
   const legalHarvest = snapshot.legal.some((action) => action.type === 'playHarvest');
   return {

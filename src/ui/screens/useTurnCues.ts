@@ -1,6 +1,6 @@
 import { useEffect } from 'react';
 import type { PlayerView } from '../../engine/types.ts';
-import { HUMAN, type GameController } from '../game/controller.ts';
+import { HUMAN, type GameTable } from '../game/controller.ts';
 import type { Stage, StageSnapshot } from '../motion/stage.ts';
 
 /** What the banner says there is to do. In the other phases a window lies where it would be. */
@@ -14,7 +14,7 @@ export const BANNER_TASKS: Partial<Record<PlayerView['phase']['kind'], string>> 
 
 /** Announces your turn when the table opens, and takes the banner away as soon as you act. */
 export const useTurnCues = (
-  controller: GameController,
+  controller: GameTable,
   stage: Stage,
   banner: StageSnapshot['banner'],
   introOpen: boolean,

@@ -1,0 +1,88 @@
+import type { Personality } from '../../bots/index.ts';
+import type { Action, GameConfig, GameEvent, PlayerView } from '../../engine/types.ts';
+import type { OpponentLevel } from '../game/saves.ts';
+
+/** Goes up whenever copies of the game stop understanding each other. */
+export const PROTOCOL = 1;
+
+export type Seat =
+  /** `here` is false while their connection is down. */
+  | { kind: 'person'; name: string; here: boolean }
+  | { kind: 'bot'; name: string; level: OpponentLevel; personality: Personality };
+
+/** What everyone in a room can see. */
+export interface RoomInfo {
+  code: string;
+  config: GameConfig;
+  /** Fills the seats that nobody takes. */
+  botLevel: OpponentLevel;
+  /** Whether players may turn on the coach. */
+  coach: boolean;
+  playing: boolean;
+  /** In seat order, starting with the reader. */
+  seats: Seat[];
+  /** The same people see the same colors: which color each of `seats` has. */
+  colors: number[];
+  /** Which of `seats` is the host. */
+  host: number;
+}
+
+/** From a player to the host. */
+export type ToHost =
+  | { type: 'hello'; protocol: number; name: string; key: string }
+  | { type: 'act'; action: Action }
+  | { type: 'leave' }
+  | { type: 'ping' };
+
+/** A position, with the seats turned so that the reader has seat 0. */
+export interface Position {
+  view: PlayerView;
+  legal: Action[];
+}
+
+export type Refusal = 'version' | 'full' | 'playing' | 'removed';
+
+/** From the host to a player. */
+export type ToPlayer =
+  | { type: 'room'; room: RoomInfo }
+  | { type: 'refused'; reason: Refusal }
+  /** The whole game so far: at the start, and for whoever comes back. */
+  | ({ type: 'game'; game: number; events: GameEvent[]; fresh: boolean } & Position)
+  | ({ type: 'moved'; events: GameEvent[] } & Position)
+  /** A move the rules don't allow. */
+  | { type: 'turnedDown'; message: string }
+  /** The host closed the room. */
+  | { type: 'closed' }
+  | { type: 'ping' };
+
+/** One end of a connection. Messages arrive whole and in order. */
+export interface Link<Out, In> {
+  send(message: Out): void;
+  /** Set by the owner. Messages that came earlier are delivered then. */
+  listen(onMessage: (message: In) => void, onClose: () => void): void;
+  close(): void;
+}
+
+export const LONGEST_NAME = 16;
+
+/** Trimmed, on one line and not too long; empty when nothing is left. */
+export const cleanName = (name: unknown): string =>
+  typeof name === 'string'
+    ? [...name.replace(/[\p{C}\s]+/gu, ' ').trim()].slice(0, LONGEST_NAME).join('').trim()
+    : '';
+
+/** Without letters and digits that are easily mixed up. */
+const CODE_LETTERS = 'ABCDEFGHJKMNPQRSTUVWXYZ';
+export const CODE_LENGTH = 5;
+
+export const newCode = (): string =>
+  Array.from(
+    crypto.getRandomValues(new Uint32Array(CODE_LENGTH)),
+    (n) => CODE_LETTERS[n % CODE_LETTERS.length],
+  ).join('');
+
+export const cleanCode = (text: string): string =>
+  [...text.toUpperCase()]
+    .filter((c) => CODE_LETTERS.includes(c))
+    .join('')
+    .slice(0, CODE_LENGTH);

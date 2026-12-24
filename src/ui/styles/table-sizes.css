@@ -433,7 +433,7 @@
 
   .tray::before {
     inset: -6px -6px 0 0;
-    border-right: 6px solid var(--player-0-light);
+    border-right: 6px solid var(--my-edge, var(--player-0-light));
     border-top-right-radius: inherit;
   }
 

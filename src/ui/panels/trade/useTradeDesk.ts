@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { supplyRates } from '../../../engine/index.ts';
 import { RESOURCES, type Resource, type ResourceCounts } from '../../../engine/types.ts';
 import { RESOURCE_NAMES } from '../../../shared/strings.ts';
-import { HUMAN, type GameController, type GameSnapshot } from '../../game/controller.ts';
+import { HUMAN, type GameTable, type GameSnapshot } from '../../game/controller.ts';
 import { myView, type MyTerms } from '../terms.ts';
 import {
   aimFor,
@@ -46,7 +46,7 @@ const stageOf = ({ view, yourMove }: GameSnapshot, open: boolean): Stage => {
  * What lies on the trading table. The game screen holds it, because the tray's hand and the trade
  * window both lay cards on it. `open` says whether the player has opened the Trade tool.
  */
-export const useTradeDesk = (snapshot: GameSnapshot, controller: GameController, open: boolean) => {
+export const useTradeDesk = (snapshot: GameSnapshot, controller: GameTable, open: boolean) => {
   const { view, legal } = snapshot;
   const [draft, setDraft] = useState<Draft>(emptyDraft);
   const stage = stageOf(snapshot, open);

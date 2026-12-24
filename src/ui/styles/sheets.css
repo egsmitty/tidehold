@@ -644,3 +644,54 @@
     scroll-padding-top: 116px;
   }
 }
+
+/* From calm to hectic: each speed has a color of its own, and the chosen one shines. */
+.settings .speeds .choice-bar {
+  overflow: visible;
+  box-shadow: none;
+  gap: 8px;
+  border: 0;
+  background: none;
+}
+
+.settings .speeds .choice-bar label + label {
+  border: 0;
+}
+
+.settings .speeds label:nth-child(1) {
+  --speed: #3f7fb5;
+}
+
+.settings .speeds label:nth-child(2) {
+  --speed: #4c9147;
+}
+
+.settings .speeds label:nth-child(3) {
+  --speed: #cf7a1c;
+}
+
+.settings .speeds label:nth-child(4) {
+  --speed: #c5402f;
+}
+
+.settings .speeds .choice-bar span,
+.settings .speeds .choice-bar label:hover span {
+  padding: 0 var(--space-2);
+  border: 2px solid var(--outline);
+  border-radius: 8px;
+  background: color-mix(in srgb, var(--speed) 52%, #120b07);
+  color: #fff;
+  font-weight: var(--weight-bold);
+  line-height: 48px;
+}
+
+.settings .speeds .choice-bar label:hover span {
+  background: color-mix(in srgb, var(--speed) 72%, #120b07);
+}
+
+.settings .speeds .choice-bar label input:checked + span {
+  outline: 4px solid var(--accent);
+  outline-offset: 1px;
+  background: color-mix(in srgb, var(--speed) 88%, #120b07);
+  color: #fff;
+}

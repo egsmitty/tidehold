@@ -23,7 +23,7 @@ export const Incoming = ({
   const reason = whyNot && (shortageText(hand, terms.iGive) ?? whyNot);
   // A trade that costs you a building gets no push: then all three answers look the same.
   const advisable = !reason && outcomeOf(hand, terms).lost.length === 0;
-  const { personality } = snapshot.opponents[offerer]!;
+  const bot = snapshot.opponents[offerer];
   return (
     <TradeWindow
       title={`${nameOf(offerer)} offers a trade`}
@@ -31,7 +31,7 @@ export const Incoming = ({
       mark={<Emblem player={offerer} size={38} />}
       from={`player-${offerer}`}
     >
-      <q>{OFFER_REMARKS[personality]}</q>
+      {bot && <q>{OFFER_REMARKS[bot.personality]}</q>}
       <Mats terms={terms} payer={hand} />
       <footer className="trade-foot">
         <div className="trade-note">

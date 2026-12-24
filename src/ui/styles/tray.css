@@ -37,17 +37,17 @@
 
 .tray::before {
   inset: -6px 0 0;
-  border-top: 6px solid var(--player-0-light);
+  border-top: 6px solid var(--my-edge, var(--player-0-light));
   background:
     linear-gradient(transparent, rgb(0 0 0 / 0.36)),
-    #7a2115 var(--grain);
+    var(--my-paint, #7a2115) var(--grain);
 }
 
 .tray::after {
   inset: auto 0 100%;
   height: 34px;
   margin-bottom: 6px;
-  background: linear-gradient(transparent, rgb(238 106 78 / 0.55));
+  background: linear-gradient(transparent, var(--my-glow, rgb(238 106 78 / 0.55)));
 }
 
 .tray.is-mine::before {

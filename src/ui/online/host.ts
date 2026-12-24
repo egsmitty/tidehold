@@ -1,0 +1,417 @@
+import type { BotInput, Personality } from '../../bots/index.ts';
+import {
+  applyAction,
+  createGame,
+  getLegalActions,
+  getPlayerView,
+  getVisibleEvents,
+  playersToAct,
+  seedToState,
+} from '../../engine/index.ts';
+import type {
+  Action,
+  GameConfig,
+  GameEvent,
+  GameState,
+  PlayerId,
+  Replay,
+} from '../../engine/types.ts';
+import { PLAYER_NAMES } from '../../shared/strings.ts';
+import { PAUSE, PAUSE_SCALE, type BotClient } from '../game/controller.ts';
+import { PERSONALITY_ORDER, type OpponentLevel } from '../game/saves.ts';
+import { freshEntropy, randomSeed } from '../game/seeds.ts';
+import type { Speed } from '../game/settings.ts';
+import {
+  PROTOCOL,
+  cleanName,
+  type Link,
+  type Refusal,
+  type RoomInfo,
+  type Seat,
+  type ToHost,
+  type ToPlayer,
+} from './protocol.ts';
+import { turnTable } from './seats.ts';
+
+export type HostLink = Link<ToPlayer, ToHost>;
+
+/** Someone who has joined. They keep their seat when their connection drops. */
+interface Member {
+  /** A secret of their copy of the game, by which a returning player is recognized. */
+  key: string;
+  name: string;
+  link: HostLink | null;
+  /** A bot plays for them until they are back. */
+  replaced: boolean;
+}
+
+export interface RoomOptions {
+  config: GameConfig;
+  botLevel: OpponentLevel;
+  coach: boolean;
+}
+
+/** Enough to open the room again after the host's copy was closed. */
+export interface SavedRoom {
+  version: 1;
+  code: string;
+  options: RoomOptions;
+  members: { key: string; name: string }[];
+  replay: Replay;
+}
+
+/** How long a roll takes to watch, before the next bot moves. */
+const ROLL_MS: Record<Speed, number> = { slow: 5200, medium: 3600, fast: 2500, instant: 0 };
+const MOST_PLAYERS = 4;
+/** Bots that stand in for someone who left play at this level. */
+const STAND_IN: OpponentLevel = 'medium';
+
+interface Game {
+  id: number;
+  state: GameState;
+  events: GameEvent[];
+  actions: Action[];
+  replay: Omit<Replay, 'actions'>;
+}
+
+/**
+ * The referee of an online room. It runs on the host's computer and is the only one that knows the
+ * whole game: every player, the host included, is sent only what their seat may see. Whatever a
+ * player sends goes through the same rules as any other move.
+ */
+export class RoomHost {
+  readonly code: string;
+  private options: RoomOptions;
+  /** In seat order; the host is first. Bots take the seats after them. */
+  private readonly members: Member[] = [];
+  private game: Game | null = null;
+  private games = 0;
+  private running = false;
+  private closed = false;
+  private speed: Speed = 'medium';
+  private endPause: (() => void) | null = null;
+  private readonly bots: BotClient;
+  private readonly onSave: (saved: SavedRoom | null) => void;
+
+  constructor(
+    code: string,
+    options: RoomOptions,
+    bots: BotClient,
+    onSave: (saved: SavedRoom | null) => void = () => undefined,
+    restored?: { saved: SavedRoom; state: GameState; events: GameEvent[] },
+  ) {
+    this.code = code;
+    this.options = options;
+    this.bots = bots;
+    this.onSave = onSave;
+    if (!restored) return;
+    const { saved, state, events } = restored;
+    const { actions, ...replay } = saved.replay;
+    this.members = saved.members.map((m) => ({ ...m, link: null, replaced: false }));
+    this.game = { id: ++this.games, state, events, actions: [...actions], replay };
+  }
+
+  setSpeed(speed: Speed): void {
+    this.speed = speed;
+  }
+
+  /** Takes in a new connection. Who it is follows from its first message. */
+  connect(link: HostLink): void {
+    let member: Member | null = null;
+    link.listen(
+      (message) => {
+        if (this.closed) return;
+        if (message.type === 'hello') member ??= this.welcome(link, message);
+        else if (member?.link !== link) return;
+        else if (message.type === 'act') this.actFor(member, message.action);
+        else if (message.type === 'leave') this.remove(member);
+      },
+      () => {
+        if (this.closed || member?.link !== link) return;
+        member.link = null;
+        // In the lobby there is nothing to come back to.
+        if (this.game) this.tellRoom();
+        else this.remove(member);
+      },
+    );
+  }
+
+  private welcome(link: HostLink, hello: Extract<ToHost, { type: 'hello' }>): Member | null {
+    const refuse = (reason: Refusal) => {
+      link.send({ type: 'refused', reason });
+      return null;
+    };
+    if (hello.protocol !== PROTOCOL) return refuse('version');
+    if (typeof hello.key !== 'string' || hello.key === '') return refuse('version');
+    let member = this.members.find(({ key }) => key === hello.key);
+    if (member) {
+      const old = member.link;
+      member.link = link;
+      member.replaced = false;
+      if (old !== link) old?.close();
+    } else {
+      if (this.game) return refuse('playing');
+      if (this.members.length >= MOST_PLAYERS) return refuse('full');
+      member = {
+        key: hello.key,
+        name: this.freeName(cleanName(hello.name) || 'Guest'),
+        link,
+        replaced: false,
+      };
+      this.members.push(member);
+      const { config } = this.options;
+      if (this.members.length > config.playerCount)
+        this.options = { ...this.options, config: { ...config, playerCount: MOST_PLAYERS } };
+    }
+    this.tellRoom();
+    if (this.game) this.sendGame(member, false);
+    void this.runBots();
+    return member;
+  }
+
+  /** Two players with one name would be hard to tell apart. */
+  private freeName(name: string): string {
+    const taken = new Set(this.members.map((m) => m.name.toLowerCase()));
+    let free = name;
+    for (let i = 2; taken.has(free.toLowerCase()); i++) free = `${name} ${i}`;
+    return free;
+  }
+
+  private remove(member: Member): void {
+    if (this.game) {
+      // Their seat stays theirs, but the game should not have to wait for them.
+      member.replaced = true;
+      member.link = null;
+      void this.runBots();
+    } else this.members.splice(this.members.indexOf(member), 1);
+    this.tellRoom();
+  }
+
+  /** Before a game: sends someone out of the room. `seat` counts from the host. */
+  kick(seat: PlayerId): void {
+    const member = this.members[seat];
+    if (!member || seat === 0 || this.game) return;
+    member.link?.send({ type: 'refused', reason: 'removed' });
+    member.link = null;
+    this.remove(member);
+  }
+
+  /** Lets a bot play for someone who is away, until they are back. */
+  replace(seat: PlayerId): void {
+    const member = this.members[seat];
+    if (member && member.link === null && this.game) this.remove(member);
+  }
+
+  change(options: Partial<RoomOptions>): void {
+    if (this.game) return;
+    this.options = { ...this.options, ...options };
+    const { config } = this.options;
+    if (config.playerCount < this.members.length)
+      this.options.config = { ...config, playerCount: MOST_PLAYERS };
+    this.tellRoom();
+  }
+
+  start(): void {
+    if (this.game) return;
+    const { config } = this.options;
+    const [seed, entropy] = [randomSeed(), freshEntropy()];
+    const { state, events } = createGame(config, seed, entropy);
+    const replay = { version: 1 as const, config, seed, entropy };
+    this.game = { id: ++this.games, state, events: [...events], actions: [], replay };
+    this.save();
+    this.tellRoom();
+    this.members.forEach((member) => this.sendGame(member, true));
+    void this.runBots();
+  }
+
+  /** After a game: everyone goes back to the room, where another can be started. */
+  backToRoom(): void {
+    if (!this.game) return;
+    this.game = null;
+    this.onSave(null);
+    for (const member of [...this.members])
+      if (!member.link) this.members.splice(this.members.indexOf(member), 1);
+    this.endPause?.();
+    this.tellRoom();
+  }
+
+  /** Ends the room for everyone. A running game stays saved unless `forget` is set. */
+  close(forget = false): void {
+    if (this.closed) return;
+    this.closed = true;
+    if (forget) this.onSave(null);
+    for (const { link } of this.members) link?.send({ type: 'closed' });
+    this.endPause?.();
+    this.bots.dispose();
+  }
+
+  private get playerCount(): number {
+    return this.options.config.playerCount;
+  }
+
+  private personalityOf(seat: PlayerId): Personality {
+    const shift = seedToState(this.game?.replay.seed ?? this.code);
+    return PERSONALITY_ORDER[(shift + seat) % PERSONALITY_ORDER.length]!;
+  }
+
+  private seats(): Seat[] {
+    const names = PLAYER_NAMES.filter(
+      (name, i) => i > 0 && !this.members.some((m) => m.name.toLowerCase() === name.toLowerCase()),
+    );
+    return Array.from({ length: this.playerCount }, (_, seat): Seat => {
+      const member = this.members[seat];
+      if (member && !member.replaced)
+        return { kind: 'person', name: member.name, here: member.link !== null };
+      return {
+        kind: 'bot',
+        name: member ? `${member.name} (bot)` : (names[seat - this.members.length] ?? 'Bot'),
+        level: member ? STAND_IN : this.options.botLevel,
+        personality: this.personalityOf(seat),
+      };
+    });
+  }
+
+  private tellRoom(): void {
+    const seats = this.seats();
+    this.members.forEach((member, seat) => {
+      const turned = turnTable(seat, this.playerCount);
+      const room: RoomInfo = {
+        code: this.code,
+        ...this.options,
+        playing: this.game !== null,
+        seats: turned.list(seats),
+        colors: turned.list(seats.map((_, i) => i)),
+        host: turned.id(0),
+      };
+      member.link?.send({ type: 'room', room });
+    });
+  }
+
+  private positionFor(seat: PlayerId) {
+    const { state } = this.game!;
+    const turned = turnTable(seat, this.playerCount);
+    return {
+      view: turned.view(getPlayerView(state, seat)),
+      legal: getLegalActions(state, seat).map(turned.action),
+    };
+  }
+
+  private eventsFor(seat: PlayerId, events: GameEvent[]): GameEvent[] {
+    return getVisibleEvents(events, seat).map(turnTable(seat, this.playerCount).event);
+  }
+
+  private sendGame(member: Member, fresh: boolean): void {
+    const seat = this.members.indexOf(member);
+    const { id, events } = this.game!;
+    member.link?.send({
+      type: 'game',
+      game: id,
+      fresh,
+      events: this.eventsFor(seat, events),
+      ...this.positionFor(seat),
+    });
+  }
+
+  private actFor(member: Member, sent: Action): void {
+    if (!this.game) return;
+    const seat = this.members.indexOf(member);
+    let problem: string | null;
+    try {
+      // Turned back to the host's seating. What a player sends could be anything at all.
+      const count = this.playerCount;
+      const action = turnTable((count - seat) % count, count).action(sent);
+      problem = action.player === seat ? this.apply(action) : 'You can only move for yourself.';
+    } catch {
+      problem = 'That move could not be read.';
+    }
+    if (problem !== null) member.link?.send({ type: 'turnedDown', message: problem });
+    else void this.runBots();
+  }
+
+  private apply(chosen: Action): string | null {
+    const game = this.game!;
+    // The dice are the host's, whatever a player sends along.
+    const action = chosen.type === 'roll' ? { ...chosen, entropy: freshEntropy() } : chosen;
+    const result = applyAction(game.state, action);
+    if (!result.ok) return result.error.message;
+    game.state = result.state;
+    game.events.push(...result.events);
+    game.actions.push(action);
+    this.save();
+    this.members.forEach(({ link }, seat) =>
+      link?.send({
+        type: 'moved',
+        events: this.eventsFor(seat, result.events),
+        ...this.positionFor(seat),
+      }),
+    );
+    return null;
+  }
+
+  private save(): void {
+    const { replay, actions, state } = this.game!;
+    if (state.phase.kind === 'gameOver') return this.onSave(null);
+    this.onSave({
+      version: 1,
+      code: this.code,
+      options: this.options,
+      members: this.members.map(({ key, name }) => ({ key, name })),
+      replay: { ...replay, actions },
+    });
+  }
+
+  /** Plays for the bots until the game waits for people only, or is over. */
+  private async runBots(): Promise<void> {
+    if (this.running) return;
+    this.running = true;
+    try {
+      while (!this.closed && this.game) {
+        const { game } = this;
+        const seats = this.seats();
+        const seat = playersToAct(game.state.phase, game.state.activePlayer).find(
+          (id) => seats[id]!.kind === 'bot',
+        );
+        const bot = seat === undefined ? null : seats[seat]!;
+        if (seat === undefined || bot?.kind !== 'bot') break;
+        const askedAt = game.actions.length;
+        const input: Omit<BotInput, 'rng' | 'budget'> = {
+          view: getPlayerView(game.state, seat),
+          history: getVisibleEvents(game.events, seat),
+          legal: getLegalActions(game.state, seat),
+          personality: bot.personality,
+        };
+        const seed = `${game.replay.seed}/move/${seat}/${askedAt}`;
+        const [{ action }] = await Promise.all([
+          this.bots.decide(bot.level, input, seed),
+          this.pause(this.pauseAfter(game.actions.at(-1))),
+        ]);
+        // Someone may have moved, come back or closed the room meanwhile.
+        const stillBot = this.seats()[seat]?.kind === 'bot';
+        if (this.game !== game || game.actions.length !== askedAt || !stillBot) continue;
+        const problem = this.apply(action);
+        if (problem !== null) throw new Error(problem);
+      }
+    } finally {
+      this.running = false;
+    }
+  }
+
+  private pauseAfter(last: Action | undefined): number {
+    if (!last) return PAUSE[this.speed];
+    const show = last.type === 'roll' ? ROLL_MS[this.speed] : 0;
+    return show + PAUSE[this.speed] * (PAUSE_SCALE[last.type] ?? 1);
+  }
+
+  private pause(milliseconds: number): Promise<void> {
+    if (milliseconds <= 0) return Promise.resolve();
+    return new Promise((resolve) => {
+      const done = () => {
+        clearTimeout(timer);
+        this.endPause = null;
+        resolve();
+      };
+      const timer = setTimeout(done, milliseconds);
+      this.endPause = done;
+    });
+  }
+}

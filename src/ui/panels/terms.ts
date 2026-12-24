@@ -89,6 +89,12 @@ const PRICING: Record<Personality, string> = {
   army: 'Pay up and it is yours.',
 };
 
+const PEOPLE: Record<TradeResponse['kind'], string> = {
+  accept: 'Accepts.',
+  decline: 'Declines.',
+  counter: 'Makes a counteroffer.',
+};
+
 /**
  * What a computer player says with its answer. Every remark follows from things everyone can see,
  * never from the cards behind the answer: a bot that lacks the cards and one that only wants to
@@ -100,7 +106,9 @@ export const remarkFor = (
   { view, opponents, tradeReasons }: GameSnapshot,
   terms: TradeTerms,
 ): string => {
-  const { personality } = opponents[player]!;
+  // People speak for themselves; only what they answered is shown.
+  if (!opponents[player]) return PEOPLE[response.kind];
+  const { personality } = opponents[player];
   if (response.kind === 'accept') return AGREEING[personality];
   if (response.kind === 'counter')
     return (isOpenRequest(terms) ? PRICING : COUNTERING)[personality];

@@ -3,12 +3,12 @@ import type { GameConfig } from '../../engine/types.ts';
 import { SHORTCUTS, SPEED_NAMES } from '../../shared/strings.ts';
 import { Choice, Toggle } from '../components/controls.tsx';
 import { Modal } from '../components/Modal.tsx';
-import type { GameController } from '../game/controller.ts';
+import type { GameTable } from '../game/controller.ts';
 import { downloadJson } from '../game/download.ts';
 import { readReplay, type RestoredGame } from '../game/saves.ts';
 import type { Guide, Settings, Speed } from '../game/settings.ts';
 import { Rules } from './HowToPlay.tsx';
-import { QuitGame, ReplaceGame } from './ReplaceGame.tsx';
+import { LeaveRoom, QuitGame, ReplaceGame } from './ReplaceGame.tsx';
 
 const SPEEDS = (Object.keys(SPEED_NAMES) as Speed[]).map((value) => ({
   value,
@@ -36,6 +36,7 @@ const SettingsForm = ({ settings, onChange }: SettingsProps) => {
   return (
     <div className="settings">
       <Choice
+        className="speeds"
         legend="Game speed"
         value={settings.speed}
         options={SPEEDS}
@@ -163,9 +164,10 @@ export const GameMenu = ({
   onImport,
   onLeave,
   onQuit,
+  online = null,
   onClose,
 }: {
-  controller: GameController;
+  controller: GameTable;
   tab: MenuTab;
   onTab: (tab: MenuTab) => void;
   settings: Settings;
@@ -175,6 +177,8 @@ export const GameMenu = ({
   onLeave: () => void;
   /** Gives the game up. */
   onQuit: () => void;
+  /** In an online room: whether this copy runs it. */
+  online?: 'host' | 'guest' | null;
   onClose: () => void;
 }) => {
   const [message, setMessage] = useState('');
@@ -188,6 +192,7 @@ export const GameMenu = ({
   const { view, saveStatus } = controller.getSnapshot();
   const over = view.phase.kind === 'gameOver';
   const { seed, config } = controller.setup;
+  const usesSeed = config.boardType === 'randomTiles' || config.boardType === 'randomAll';
 
   const download = () => {
     const file = downloadJson(`tidehold-${seed}`, controller.exportReplay());
@@ -231,7 +236,7 @@ export const GameMenu = ({
       <Modal
         title="Menu"
         className="menu"
-        note={over ? undefined : 'Game paused'}
+        note={over ? undefined : online ? 'The others play on' : 'Game paused'}
         closeLabel="Back to the game"
         onClose={onClose}
       >
@@ -255,13 +260,13 @@ export const GameMenu = ({
               ))}
             </div>
             <div className="menu-exits">
-              {saveStatus === 'saved' && (
+              {saveStatus === 'saved' && online !== 'guest' && !(online && over) && (
                 <button type="button" className="menu-save" onClick={onLeave}>
                   Save For Later
                 </button>
               )}
               <button type="button" className="menu-quit" onClick={() => setQuitting(true)}>
-                QUIT
+                {online === 'guest' ? 'LEAVE' : 'QUIT'}
               </button>
             </div>
           </div>
@@ -292,7 +297,13 @@ export const GameMenu = ({
                       <dd>{config.houseRules[rule] ? 'On' : 'Off'}</dd>
                     </div>
                   ))}
-                  {(config.boardType === 'randomTiles' || config.boardType === 'randomAll') && (
+                  {online && (
+                    <div>
+                      <dt>Room code</dt>
+                      <dd className="seed">{controller.getSnapshot().online?.code}</dd>
+                    </div>
+                  )}
+                  {!online && usesSeed && (
                     <div>
                       <dt>Board seed</dt>
                       <dd className="seed">{seed}</dd>
@@ -304,23 +315,27 @@ export const GameMenu = ({
                   start screen.
                 </p>
                 <ul className="menu-list">
-                  <MenuItem
-                    name="Export replay"
-                    detail="Save this game to a file"
-                    onClick={download}
-                  />
-                  <MenuItem
-                    name="Import a replay"
-                    detail="Open a saved file instead of this game"
-                    onClick={() => file.current!.click()}
-                  />
+                  {!online && (
+                    <>
+                      <MenuItem
+                        name="Export replay"
+                        detail="Save this game to a file"
+                        onClick={download}
+                      />
+                      <MenuItem
+                        name="Import a replay"
+                        detail="Open a saved file instead of this game"
+                        onClick={() => file.current!.click()}
+                      />
+                    </>
+                  )}
                   <MenuItem
                     name="Copy bug report"
                     detail="The board and every move, to paste"
                     onClick={() => void copyReport()}
                   />
                 </ul>
-                {saveStatus === 'saved' && !over && (
+                {saveStatus === 'saved' && !over && online !== 'guest' && (
                   <p className="note">Your game is saved after every move.</p>
                 )}
               </>
@@ -351,7 +366,17 @@ export const GameMenu = ({
           }}
         />
       </Modal>
-      {quitting && <QuitGame over={over} onQuit={onQuit} onKeep={() => setQuitting(false)} />}
+      {quitting && online !== 'guest' && (
+        <QuitGame
+          over={over}
+          online={online === 'host'}
+          onQuit={onQuit}
+          onKeep={() => setQuitting(false)}
+        />
+      )}
+      {quitting && online === 'guest' && (
+        <LeaveRoom onLeave={onLeave} onKeep={() => setQuitting(false)} />
+      )}
       {replacement && (
         <ReplaceGame
           view={view}

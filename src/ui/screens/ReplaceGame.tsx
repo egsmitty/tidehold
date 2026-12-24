@@ -36,16 +36,20 @@ export const ReplaceGame = ({
 /** Asked before a game is given up for good. */
 export const QuitGame = ({
   over,
+  online = false,
   onQuit,
   onKeep,
 }: {
   /** The game has ended, so only its result would be lost. */
   over: boolean;
+  /** Others are playing too. */
+  online?: boolean;
   onQuit: () => void;
   onKeep: () => void;
 }) => (
   <Modal title="Quit this game?" className="ask" closeLabel={null} onClose={onKeep}>
     <p>
+      {online && 'The game ends for everyone. '}
       {over
         ? 'You will not be able to see its result again.'
         : 'It ends here, and you cannot come back to it. To play on another time, choose Save For Later.'}
@@ -56,6 +60,24 @@ export const QuitGame = ({
       </button>
       <button type="button" className="block" onClick={onQuit}>
         Quit
+      </button>
+    </div>
+  </Modal>
+);
+
+/** Asked before a player leaves a game that others are still playing. */
+export const LeaveRoom = ({ onLeave, onKeep }: { onLeave: () => void; onKeep: () => void }) => (
+  <Modal title="Leave the game?" className="ask" closeLabel={null} onClose={onKeep}>
+    <p>
+      A bot plays on in your place. You can come back with the same room code for as long as the
+      game lasts.
+    </p>
+    <div className="ask-answers">
+      <button type="button" className="block block-primary" data-first onClick={onKeep}>
+        Keep playing
+      </button>
+      <button type="button" className="block" onClick={onLeave}>
+        Leave
       </button>
     </div>
   </Modal>
