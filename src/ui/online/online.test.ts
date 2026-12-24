@@ -8,7 +8,7 @@ import {
   playReplay,
   playersToAct,
 } from '../../engine/index.ts';
-import type { Action, GameEvent } from '../../engine/types.ts';
+import type { Action, GameEvent, GameState } from '../../engine/types.ts';
 import { fallbackAction, someStateFor } from '../../worker/legality.ts';
 import type { DecideInput } from '../../worker/protocol.ts';
 import { HUMAN, type BotClient } from '../game/controller.ts';
@@ -40,9 +40,13 @@ const simpleMove = (input: DecideInput): Action | null => {
 };
 
 /** A game after so many simple moves. */
-const gameAfter = (moves: number) => {
+const gameAfter = (
+  moves: number,
+  visit: (position: GameState, move: number) => void = () => undefined,
+) => {
   const { state, events } = createGame(options.config, 'turned');
   for (let i = 0; i < moves && state.phase.kind !== 'gameOver'; i++) {
+    visit(state, i);
     const seat = playersToAct(state.phase, state.activePlayer)[0]!;
     const legal = getLegalActions(state, seat);
     const move = simpleMove({ view: getPlayerView(state, seat), legal, history: [] })!;
@@ -137,9 +141,10 @@ describe('turning the table', () => {
 
   it('keeps the rules: a turned position allows exactly the turned moves', () => {
     const sorted = (actions: Action[]) => actions.map((a) => JSON.stringify(a)).sort();
-    for (let moves = 0; moves < 400; moves += 7) {
-      const { state: position } = gameAfter(moves);
-      if (position.phase.kind === 'tradePending') continue;
+    let compared = 0;
+    gameAfter(400, (position, move) => {
+      if (move % 7 !== 0 || position.phase.kind === 'tradePending') return;
+      compared++;
       for (let seat = 0; seat < position.players.length; seat++) {
         const turned = turnTable(seat, position.players.length);
         const guess = someStateFor(turned.view(getPlayerView(position, seat)));
@@ -148,7 +153,8 @@ describe('turning the table', () => {
           sorted(getLegalActions(position, seat).map(turned.action)),
         );
       }
-    }
+    });
+    expect(compared).toBeGreaterThan(20);
   });
 });
 
