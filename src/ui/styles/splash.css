@@ -116,6 +116,56 @@
   }
 }
 
+/* Over and over, while the game waits for something. */
+.splash-island[data-loop='true'] span {
+  animation: splash-loop 3600ms calc(var(--i) * 130ms) ease-out infinite both;
+}
+
+.splash-island[data-loop='true'] .splash-ring {
+  animation-duration: 3600ms;
+  animation-iteration-count: infinite;
+}
+
+.splash-bar[data-loop='true'] i {
+  width: 40%;
+  animation: splash-slide 1400ms ease-in-out infinite alternate;
+}
+
+@keyframes splash-loop {
+  0% {
+    opacity: 0;
+    transform: translateY(-160px) rotate(-40deg) scale(1.2);
+  }
+  12% {
+    opacity: 1;
+    transform: translateY(6px);
+  }
+  16%,
+  72% {
+    opacity: 1;
+    transform: none;
+  }
+  84%,
+  100% {
+    opacity: 0;
+    transform: translateY(40px) scale(0.8);
+  }
+}
+
+@keyframes splash-slide {
+  to {
+    transform: translateX(150%);
+  }
+}
+
+[data-motion='reduced'] :is(.splash-island span, .splash-bar i) {
+  animation: none;
+}
+
+[data-motion='reduced'] .splash-ring {
+  display: none;
+}
+
 @media (height < 700px) {
   .splash {
     gap: 12px;

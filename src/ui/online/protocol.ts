@@ -68,12 +68,20 @@ export interface Link<Out, In> {
   close(): void;
 }
 
-export const LONGEST_NAME = 16;
+export const LONGEST_NAME = 14;
 
-/** Trimmed, on one line and not too long; empty when nothing is left. */
+/** Letters, digits and a few signs, on one line and not too long; empty when nothing is left. */
 export const cleanName = (name: unknown): string =>
   typeof name === 'string'
-    ? [...name.replace(/[\p{C}\s]+/gu, ' ').trim()].slice(0, LONGEST_NAME).join('').trim()
+    ? [
+        ...name
+          .replace(/[^\p{L}\p{M}\p{N}\p{C}\s_'’.-]/gu, '')
+          .replace(/[\p{C}\s]+/gu, ' ')
+          .trim(),
+      ]
+        .slice(0, LONGEST_NAME)
+        .join('')
+        .trim()
     : '';
 
 /** Without letters and digits that are easily mixed up. */

@@ -94,6 +94,12 @@ test('the tutorial starts a first game, and the others wait while a lesson is op
   await page.keyboard.press('Enter');
   await expect(guide).toContainText('Now a road');
 
+  // The bubble lies beside what it points at, and the reason comes only when asked for.
+  await expect(guide.locator('.tutor')).toHaveAttribute('data-side', 'right');
+  await expect(guide.locator('.tutor-why')).toHaveCount(0);
+  await guide.getByRole('button', { name: 'Why?' }).click();
+  await expect(guide.locator('.tutor-why')).toBeVisible();
+
   // What has been read stays read.
   await page.reload();
   await resume(page);

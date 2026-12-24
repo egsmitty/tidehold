@@ -96,6 +96,7 @@ const ResumeCard = ({
 };
 
 const LINK_ICONS = {
+  solo: 'M12 12a5 5 0 1 0 0-10 5 5 0 0 0 0 10ZM2.5 22c0-5 3.800-8 9.500-8s9.500 3 9.500 8Z',
   online:
     'M8 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8Zm8.5 0a3.4 3.4 0 1 0 0-6.8 3.4 3.4 0 0 0 0 6.8ZM1 20c0-4.4 3-7 7-7s7 2.600 7 7v1H1Zm15.800 1H23v-1c0-3.800-2.500-6.400-6.400-6.400-.8 0-1.500.1-2.100.3 1.500 1.500 2.300 3.500 2.300 6.100Z',
   learn:
@@ -277,7 +278,15 @@ export const NewGame = ({
           </p>
         )}
 
-        <h2>New game</h2>
+        <header className="solo-head">
+          <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+            <path d={LINK_ICONS.solo} fill="currentColor" />
+          </svg>
+          <div>
+            <h2>Play solo</h2>
+            <p>You against the computer. No internet needed.</p>
+          </div>
+        </header>
         <div className="setup-group">
           <Choice
             className="opponent-count"

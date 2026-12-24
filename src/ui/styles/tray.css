@@ -326,9 +326,12 @@
   }
 
   .dev-row:has(> :nth-child(3)) .dev-card kbd {
-    top: auto;
-    bottom: 3px;
-    left: 19px;
+    right: 2px;
+  }
+
+  /* The next card lies over the last strip of this one. */
+  .dev-row:has(> :nth-child(3)) > .tip-anchor:not(:last-child) kbd {
+    right: 17px;
   }
 
   .dev-row:has(> :nth-child(3)) .dev-count {
@@ -392,8 +395,15 @@
 
 .dev-card kbd {
   position: absolute;
-  top: 2px;
-  left: 2px;
+  right: 3px;
+  bottom: 3px;
+}
+
+/* These cards are too short for a name and a key. */
+@media (width < 1000px) {
+  .dev-card kbd {
+    display: none;
+  }
 }
 
 .dev-count,

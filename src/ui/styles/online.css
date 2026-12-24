@@ -1,13 +1,318 @@
 /* The entrance and the lobby of an online room. They share the start screen's layout. */
-.code-input {
-  font-size: 1.75rem;
-  font-weight: var(--weight-bold);
-  letter-spacing: 0.22em;
-  text-transform: uppercase;
+/* On a wide screen the lines would get too long to read, and the fields too long for a name. */
+.online .setup > :not(.setup-foot, .entrance),
+.entrance > :not(.entrance-back) {
+  width: min(680px, 100%);
+  margin-inline: auto;
 }
 
-.field .code-input {
+.entrance {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  min-height: 100%;
+  padding: 88px 0 var(--space-5);
+}
+
+/* Most of the free room goes below, so that the eye finds everything near the top. */
+.entrance::before {
+  flex: 1;
+  content: '';
+}
+
+.entrance::after {
+  flex: 7;
+  content: '';
+}
+
+.entrance > h2,
+.entrance header h2 {
+  font: 700 var(--size-2xl) / 1 var(--font-display);
+}
+
+.entrance :is(h2, h3, p) {
+  margin: 0;
+}
+
+.entrance > :is(h2, p) {
+  text-align: center;
+}
+
+.entrance > p {
+  font-size: var(--size-lg);
+}
+
+.entrance .entrance-back {
+  position: absolute;
+  top: 0;
+  left: 0;
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  min-height: 60px;
+  padding: 0 28px 0 20px;
+  font-size: 1.375rem;
+}
+
+.entrance-back svg {
+  width: 28px;
+  height: 28px;
+}
+
+.ways {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--space-4);
+}
+
+.ways .block {
+  display: grid;
+  gap: 12px;
+  align-content: center;
+  justify-items: center;
+  min-height: 270px;
+  padding: var(--space-4);
+  color: #fff;
+  text-align: center;
+}
+
+.ways svg {
+  width: 84px;
+  height: 84px;
+}
+
+.ways b {
+  color: inherit;
+  font: 700 2rem / 1.05 var(--font-display);
+}
+
+.ways span {
+  max-width: 22ch;
+  font-size: 1.0625rem;
+  font-weight: var(--weight-medium);
+  line-height: 1.35;
+}
+
+.way-solo {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  justify-content: center;
+  min-height: 64px;
+  font-size: 1.125rem;
+}
+
+.way-solo svg {
+  width: 28px;
+  height: 28px;
+  color: var(--accent);
+}
+
+/* The opening's island, smaller, under a title that says what is going on. */
+.entrance.connecting > h2 {
+  font-size: clamp(1.75rem, 2.4vw, 3rem);
+}
+
+.entrance.connecting > p {
+  text-align: center;
+}
+
+.entrance > .splash-island {
+  width: 420px;
+  margin-block: -30px;
+  scale: 0.8;
+}
+
+.entrance > .splash-bar {
+  width: 300px;
+}
+
+/* Blue is a room of your own and green somebody else's, from the choice to the last button. */
+.ways .way-create,
+.entrance[data-way='create'] :is(header, .entrance-go) {
+  background: #1b6c86;
+}
+
+.ways .way-join,
+.entrance[data-way='join'] :is(header, .entrance-go) {
+  background: #3b6f2a;
+}
+
+.ways .way-create:hover,
+.entrance[data-way='create'] .entrance-go:hover:not([aria-disabled]) {
+  background: #237f9c;
+}
+
+.ways .way-join:hover,
+.entrance[data-way='join'] .entrance-go:hover:not([aria-disabled]) {
+  background: #478434;
+}
+
+.entrance form {
+  display: grid;
+  overflow: hidden;
+  gap: 22px;
+  width: min(500px, 100%);
+  padding-bottom: 28px;
+  border: 3px solid var(--outline);
+  border-radius: 18px;
+  margin: 0 auto;
+  background: var(--wood-700);
+  box-shadow: 0 12px 30px rgb(0 0 0 / 0.45);
+}
+
+.entrance form > :not(header) {
+  margin-inline: 40px;
+}
+
+.entrance header {
+  display: flex;
+  gap: 18px;
+  align-items: center;
+  padding: 20px 40px;
+  border-bottom: 3px solid var(--outline);
+  color: #fff;
+}
+
+.entrance header :is(h2, p) {
+  color: inherit;
+}
+
+.entrance header p {
+  margin-top: 6px;
+}
+
+.entrance header svg {
+  flex: none;
+  width: 60px;
   height: 60px;
+}
+
+.entrance .entrance-go {
+  min-height: 68px;
+  color: #fff;
+  font-size: 1.5rem;
+}
+
+.entrance .entrance-go[aria-disabled] {
+  background: var(--wood-800);
+  color: var(--text-muted);
+}
+
+.entrance-note {
+  font-size: var(--size-sm);
+  text-align: center;
+}
+
+.entry {
+  display: grid;
+  gap: 8px;
+}
+
+.entry label {
+  color: var(--text-strong);
+  font-size: var(--size-lg);
+  font-weight: var(--weight-bold);
+}
+
+.entry p {
+  color: var(--text-body);
+  font-size: var(--size-sm);
+}
+
+.entry .entry-problem {
+  color: #ffb39b;
+  font-weight: var(--weight-bold);
+}
+
+.entry-box {
+  position: relative;
+}
+
+.entry-box input {
+  width: 100%;
+  height: 54px;
+  padding: 0 70px 0 16px;
+  border: 3px solid var(--ink-strong);
+  border-radius: 12px;
+  background: var(--wood-100);
+  box-shadow: inset 0 3px 5px rgb(60 30 10 / 0.35);
+  color: var(--ink-strong);
+  font-size: 1.25rem;
+  font-weight: var(--weight-bold);
+}
+
+.entry-box input::placeholder {
+  color: #6d5237;
+  font-weight: var(--weight-regular);
+}
+
+.entry-box input[aria-invalid='true'] {
+  border-color: #d5402a;
+}
+
+.entry-count {
+  position: absolute;
+  top: 0;
+  right: 16px;
+  color: #5c422a;
+  font-size: var(--size-sm);
+  line-height: 54px;
+  pointer-events: none;
+}
+
+.code-boxes {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 10px;
+}
+
+.code-boxes input {
+  position: absolute;
+  z-index: 1;
+  width: 100%;
+  height: 100%;
+  cursor: text;
+  opacity: 0;
+}
+
+.code-boxes span {
+  display: grid;
+  height: 70px;
+  place-items: center;
+  border: 3px solid var(--ink-strong);
+  border-radius: 12px;
+  background: var(--wood-100);
+  box-shadow: inset 0 3px 5px rgb(60 30 10 / 0.35);
+  color: var(--ink-strong);
+  font-size: 2.25rem;
+  font-weight: var(--weight-bold);
+}
+
+.code-boxes input:focus ~ [data-next='true'] {
+  outline: 4px solid var(--accent);
+}
+
+@media (height < 760px) {
+  .entrance {
+    gap: var(--space-3);
+    padding-top: 72px;
+  }
+
+  .entrance form {
+    gap: 14px;
+    padding-bottom: 18px;
+  }
+
+  .entrance header {
+    padding-block: 12px;
+  }
+
+  .ways .block {
+    min-height: 220px;
+  }
 }
 
 .room-code {

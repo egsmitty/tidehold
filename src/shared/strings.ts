@@ -120,7 +120,7 @@ export const SHORTCUTS: { title: string; keys: [key: string, does: string][] }[]
     keys: [
       ['Space', "Skip the dice, or ahead in opponents' turns"],
       ['S', 'Turn the coach on or off'],
-      ['L', 'Go to the log'],
+      ['L', 'Show the log'],
       ['?', 'Show this list'],
     ],
   },

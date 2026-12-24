@@ -154,6 +154,8 @@ export class Stage {
   private nextId = 1;
   /** The move whose lines the log is telling. */
   private telling = 0;
+  /** The throw on the table. */
+  private throwing = 0;
   private readonly controller: GameTable;
   private readonly sound: Sound;
   /** One of PACE, set by the owner. */
@@ -368,18 +370,22 @@ export class Stage {
   private throwDice(player: PlayerId, dice: readonly [number, number], held: PlayerView): void {
     const id = this.nextId++;
     const total = dice[0] + dice[1];
+    this.throwing = id;
     this.update({ toss: { id, player, dice }, held, highlight: null, seven: false });
+    // A quick player can roll while the last dice still glide away. Those must not take the new
+    // ones with them.
+    const then = (delay: number, change: () => Partial<StageSnapshot>) =>
+      this.later(delay, () => {
+        if (this.throwing === id) this.update(change());
+      });
     const ready = this.still ? STILL_DICE_MS : TUMBLE_MS + READ_MS;
     // The hexes light up as the dice leave, so that the cards can follow at once.
-    this.later(ready, () => this.update({ held: null, highlight: total }));
-    this.later(this.still ? STILL_DICE_MS : DICE_MS, () => this.update({ toss: null }));
-    this.later(ready + HIGHLIGHT_MS, () => {
-      if (!this.snapshot.toss && this.snapshot.highlight === total)
-        this.update({ highlight: null });
-    });
+    then(ready, () => ({ held: null, highlight: total }));
+    then(this.still ? STILL_DICE_MS : DICE_MS, () => ({ toss: null }));
+    then(ready + HIGHLIGHT_MS, () => ({ highlight: null }));
     if (total !== 7 || this.still) return;
     // Not before the dice lie still: the sea must not know more than the player.
-    this.later(TUMBLE_MS, () => this.update({ seven: true }));
-    this.later(DICE_MS, () => this.update({ seven: false }));
+    then(TUMBLE_MS, () => ({ seven: true }));
+    then(DICE_MS, () => ({ seven: false }));
   }
 }

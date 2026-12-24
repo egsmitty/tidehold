@@ -148,14 +148,19 @@
 .victory-actions {
   position: sticky;
   top: var(--space-4);
+  bottom: var(--space-4);
   display: grid;
   gap: 12px;
-  align-self: start;
+  align-self: center;
   padding: var(--space-4);
   border: 3px solid var(--outline);
   border-radius: 14px;
   background: var(--wood-700) var(--grain);
   box-shadow: 0 8px 20px rgb(0 0 0 / 0.45);
+}
+
+.victory-actions h2 {
+  text-align: center;
 }
 
 .victory-actions h2:not(:first-child) {
@@ -187,6 +192,21 @@
 
 .victory-actions .block-home:hover {
   background: #2a7f8d;
+}
+
+.victory-actions .block-quit {
+  min-height: 84px;
+  background: #b3200f;
+  color: #fff;
+  font-size: 1.5rem;
+}
+
+.victory-actions .block-quit:hover {
+  background: #cf2d1a;
+}
+
+.victory-actions .block-quit small {
+  color: #ffe9e2;
 }
 
 .victory-actions .block-home small {
@@ -420,7 +440,7 @@
     min-height: 56px;
   }
 
-  .victory-actions :is(.block-primary, .block-home) {
+  .victory-actions :is(.block-primary, .block-home, .block-quit) {
     min-height: 68px;
   }
 }

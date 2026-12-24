@@ -12,12 +12,14 @@ interface LogProps {
   board: Board;
   /** How many play, to tell when an offer was refused by everyone. */
   players: number;
+  /** Closed, it stays on the page unseen, so that screen readers still hear the news. */
+  open: boolean;
   /** Opens a card someone played, to read what it does. */
   onCard?: (card: DevCard, player: PlayerId) => void;
 }
 
 /** The story of the game, newest last. Only visible events ever reach it. */
-export const Log = memo(({ events, board, players, onCard }: LogProps) => {
+export const Log = memo(({ events, board, players, open, onCard }: LogProps) => {
   const [showAll, setShowAll] = useState(false);
   const list = useRef<HTMLOListElement>(null);
   const lines = useMemo(() => describeEvents(events, board, players), [events, board, players]);
@@ -55,7 +57,7 @@ export const Log = memo(({ events, board, players, onCard }: LogProps) => {
     return (
       <li key={id} className={major ? 'log-major' : muted ? 'log-muted' : undefined}>
         {!underOwnName && player !== null && <Emblem player={player} size={20} />}
-        {card && player !== null && onCard ? (
+        {card && player !== null && onCard && open ? (
           <button type="button" className="log-card" onClick={() => onCard(card, player)}>
             <DevCardIcon card={card} size={24} />
             <span>{words}</span>
@@ -68,18 +70,17 @@ export const Log = memo(({ events, board, players, onCard }: LogProps) => {
   };
 
   return (
-    <section className="log" aria-label="Game log">
-      <h2>Log</h2>
+    <div className={open ? 'log' : 'log is-closed'}>
       <ol
         ref={list}
         id="log"
         role="log"
         aria-live="polite"
         aria-label="Game log"
-        tabIndex={0}
+        tabIndex={open ? 0 : -1}
         onScroll={(event) => onScroll(event.currentTarget)}
       >
-        {!showAll && lines.length > RECENT_LINES && (
+        {open && !showAll && lines.length > RECENT_LINES && (
           <li className="log-earlier">
             <button type="button" className="link" onClick={() => setShowAll(true)}>
               Show earlier lines
@@ -88,7 +89,7 @@ export const Log = memo(({ events, board, players, onCard }: LogProps) => {
         )}
         {shown.map((line) => (line.turn !== null ? heading(line) : sentence(line)))}
       </ol>
-    </section>
+    </div>
   );
 });
 Log.displayName = 'Log';

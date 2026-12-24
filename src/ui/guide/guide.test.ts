@@ -13,7 +13,7 @@ import type { Action, GameEvent, PlayerView } from '../../engine/types.ts';
 import { HUMAN } from '../game/controller.ts';
 import { adviceFor, bigPicture, type Advice } from './coach.ts';
 import { cornerFacts } from './facts.ts';
-import { LAST_LESSON, LESSONS, nextLesson, whatNow } from './lessons.ts';
+import { LAST_LESSON, LESSONS, nextLesson } from './lessons.ts';
 
 interface Moment {
   view: PlayerView;
@@ -91,7 +91,7 @@ describe('the coach', () => {
 
   it('writes whole sentences', () => {
     for (const { advice, view } of moments)
-      for (const line of [...advice.why, advice.idea.text, ...bigPicture(view), whatNow(view)]) {
+      for (const line of [...advice.why, advice.idea.text, ...bigPicture(view)]) {
         expect(line).toMatch(/^[A-Z0-9“].*[.?!]$/);
         expect(line).not.toMatch(/undefined|NaN|null|nothing to go| {2}|—/);
       }
@@ -137,6 +137,14 @@ describe('the tutorial', () => {
     expect(seen).toContain('hand');
     expect(seen).toContain(LAST_LESSON);
     expect(new Set(seen).size).toBe(seen.length);
+  });
+
+  it('keeps every lesson short', () => {
+    const { view } = moments[0]!;
+    for (const { id, text } of LESSONS) {
+      expect(text(view).length, id).toBeLessThan(110);
+      expect(text(view), id).toMatch(/^[A-Z0-9].*[.?!]$/);
+    }
   });
 
   it('gives every lesson its own name', () => {

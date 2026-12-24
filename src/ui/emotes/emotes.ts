@@ -3,7 +3,7 @@ export const FACES = {
   laugh: 'Laugh',
   love: 'Love it',
   cool: 'Cool',
-  wow: 'Wow',
+  wow: 'Gasp',
   cry: 'Cry',
   angry: 'Angry',
   sleepy: 'Yawn',
@@ -12,7 +12,7 @@ export const FACES = {
 export const PHRASES = {
   goodGame: 'Good game!',
   goodLuck: 'Good luck!',
-  niceMove: 'Nice move!',
+  niceMove: 'Wow!',
   thanks: 'Thanks!',
   oops: 'Oops!',
   hurry: 'Any day now…',

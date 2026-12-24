@@ -61,7 +61,8 @@ export const roadSpots = (state: PublicState, player: PlayerId): EdgeId[] => {
   return spots;
 };
 
-const visiblePoints = (state: PublicState, player: PlayerId) => {
+/** Where the points come from that everyone can see. */
+export const visiblePoints = (state: PublicState, player: PlayerId) => {
   let settlements = 0;
   let cities = 0;
   for (const building of state.buildings) {

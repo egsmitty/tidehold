@@ -101,6 +101,8 @@ test('the winner is announced, and a stray Enter does not start a rematch', asyn
 test('a card played earlier can be read from the log, by keyboard', async ({ page }) => {
   await openWith(page, savedPositions().roll);
   await resume(page);
+  await page.keyboard.press('l');
+  await expect(page.locator('#log')).toBeFocused();
   const played = page
     .locator('#log')
     .getByRole('button', { name: /^Played / })
@@ -227,7 +229,7 @@ test('the menu holds everything, by mouse and by keyboard', async ({ page }) => 
   await page.keyboard.press('?');
   await expect(chosen).toHaveText('Shortcuts');
   await menu.getByRole('button', { name: 'Save For Later' }).click();
-  await expect(page.getByRole('heading', { name: 'New game' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Play solo' })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Resume' })).toBeVisible();
 });
 
@@ -243,10 +245,10 @@ test('QUIT asks first, and then the game is gone', async ({ page }) => {
   await expect(question).toHaveCount(0);
   await page.getByRole('button', { name: 'QUIT' }).click();
   await question.getByRole('button', { name: 'Quit' }).click();
-  await expect(page.getByRole('heading', { name: 'New game' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Play solo' })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Resume' })).toHaveCount(0);
   await page.goto('/');
-  await expect(page.getByRole('heading', { name: 'New game' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Play solo' })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Resume' })).toHaveCount(0);
 });
 

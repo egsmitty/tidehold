@@ -212,17 +212,27 @@ const Way = ({
   detail,
   primary = false,
   home = false,
+  quit = false,
   onClick,
 }: {
   title: string;
   detail: string;
   primary?: boolean;
   home?: boolean;
+  quit?: boolean;
   onClick: () => void;
 }) => (
   <button
     type="button"
-    className={primary ? 'block block-primary' : home ? 'block block-home' : 'block'}
+    className={
+      primary
+        ? 'block block-primary'
+        : home
+          ? 'block block-home'
+          : quit
+            ? 'block block-quit'
+            : 'block'
+    }
     onClick={onClick}
   >
     {home && (
@@ -377,7 +387,7 @@ export const Victory = ({
           onClick={onNewGame}
         />
         {IN_APP && (
-          <Way title="Quit" detail={`Closes ${GAME_TITLE}`} onClick={() => window.close()} />
+          <Way quit title="Quit" detail={`Closes ${GAME_TITLE}`} onClick={() => window.close()} />
         )}
         <h2>More</h2>
         {seeded && !online && (

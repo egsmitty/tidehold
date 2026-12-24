@@ -18,6 +18,8 @@ export interface Settings {
   emotes: boolean;
   showPips: boolean;
   guide: Guide;
+  /** Beside the board: the log, or who has how many points. */
+  log: boolean;
   studyMode: boolean;
 }
 
@@ -30,6 +32,7 @@ export const DEFAULT_SETTINGS: Settings = {
   emotes: true,
   showPips: false,
   guide: 'off',
+  log: false,
   studyMode: false,
 };
 
@@ -50,6 +53,7 @@ export const loadSettings = (): Settings => {
       'drama',
       'emotes',
       'showPips',
+      'log',
       'studyMode',
     ] as const) {
       if (typeof stored[key] === 'boolean') result[key] = stored[key];

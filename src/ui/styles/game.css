@@ -12,7 +12,8 @@
   grid-area: players;
   flex-direction: column;
   gap: var(--space-3);
-  overflow-y: auto;
+  /* Never sideways: a glow that sticks out for a moment would bring up a scroll bar. */
+  overflow: hidden auto;
   padding: var(--space-3);
 }
 
@@ -74,19 +75,31 @@
   line-height: 1.25;
 }
 
+/* A brass plate, the brightest thing on the panel. */
 .points {
+  /* The flash of a new point stays on the plate. */
+  overflow: clip;
+  min-width: 56px;
+  padding: 4px 6px 3px;
+  border: 2px solid var(--ink-strong);
+  border-radius: 10px;
+  background: linear-gradient(#ffe08a, #e6a52f);
+  box-shadow: 0 2px 0 #7a4c0c;
+  color: #1b110b;
   text-align: center;
 }
 
 .points b {
   display: block;
-  font-size: var(--size-xl);
-  line-height: 1;
+  color: inherit;
+  font-size: 1.9rem;
+  line-height: 0.95;
 }
 
 .points span {
-  color: var(--text-muted);
+  color: inherit;
   font-size: var(--size-xs);
+  font-weight: var(--weight-bold);
 }
 
 .holdings {
@@ -367,7 +380,7 @@
   gap: var(--space-3);
   min-height: 0;
   padding: var(--space-3);
-  overflow-y: auto;
+  overflow: hidden auto;
 }
 
 .menu-button {
@@ -406,15 +419,271 @@
   stroke-width: 3.2;
 }
 
-.log {
+.record {
+  position: relative;
   display: flex;
-  flex: 1 1 140px;
+  flex: 1 1 180px;
   flex-direction: column;
-  min-height: 140px;
+  gap: var(--space-2);
+  min-height: 180px;
 }
 
-.log h2 {
-  margin-bottom: var(--space-1);
+.record[data-shows='points'] {
+  flex: 1 0 auto;
+  min-height: 0;
+}
+
+.record-tabs {
+  display: flex;
+  flex: none;
+  gap: 6px;
+}
+
+.record-tabs button {
+  flex: 1;
+  min-height: 40px;
+  border: 2px solid var(--outline);
+  border-radius: 8px;
+  background: var(--wood-800);
+  color: var(--text-body);
+  cursor: pointer;
+  font-size: var(--size-md);
+  font-weight: var(--weight-bold);
+}
+
+.record-tabs button:hover {
+  background: var(--wood-600);
+}
+
+.record-tabs button[aria-pressed='true'] {
+  background: var(--wood-100);
+  color: var(--ink-strong);
+}
+
+.log {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+}
+
+/* Out of sight, but in its place: played cards still fly there. */
+.log.is-closed {
+  position: absolute;
+  inset: 48px 0 0;
+  clip-path: inset(50%);
+  pointer-events: none;
+}
+
+.standings {
+  display: grid;
+  gap: var(--space-2);
+}
+
+.standings :is(p, ol, dl, dd) {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.standings-goal {
+  color: var(--text-body);
+  text-align: center;
+}
+
+.standings-goal b {
+  color: var(--accent);
+  font-size: 1.3em;
+}
+
+.standings ol {
+  display: grid;
+  gap: 6px;
+}
+
+.standings li {
+  /* The flash of a new point may not stretch the panel. */
+  overflow: clip;
+  display: grid;
+  grid-template: auto 28px / 26px auto 1fr auto;
+  gap: 4px 7px;
+  align-items: center;
+  padding: 6px 8px 8px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--wood-800);
+}
+
+.standings li.is-you {
+  background: var(--my-panel, linear-gradient(90deg, #6e2015, #3d1610));
+}
+
+.standings-name {
+  color: var(--text-strong);
+}
+
+.standings-left {
+  color: var(--text-body);
+  font-size: var(--size-sm);
+  text-align: right;
+}
+
+.standings-points {
+  min-width: 30px;
+  color: #ffd45e;
+  font-size: 1.75rem;
+  font-weight: var(--weight-bold);
+  line-height: 1;
+  text-align: right;
+}
+
+.track {
+  display: grid;
+  grid-column: 1 / -1;
+  gap: 2px;
+  height: 28px;
+}
+
+.track > * {
+  min-width: 0;
+  border-radius: 4px;
+}
+
+.track > i {
+  background: rgb(0 0 0 / 0.45);
+  box-shadow: inset 0 0 0 1px rgb(255 226 176 / 0.16);
+}
+
+.track-piece {
+  display: grid;
+  overflow: hidden;
+  place-items: center;
+  box-shadow: inset 0 0 0 1.5px rgb(255 244 220 / 0.65);
+  animation: track-piece calc(500ms * var(--tempo, 1)) cubic-bezier(0.3, 1.7, 0.5, 1) backwards;
+}
+
+@keyframes track-piece {
+  from {
+    opacity: 0;
+    transform: scale(0.2);
+  }
+}
+
+.standings-ways {
+  display: grid;
+  grid-template-columns: repeat(6, 1fr);
+  gap: 6px;
+}
+
+.standings-ways div {
+  display: flex;
+  grid-column: span 2;
+  gap: 6px;
+  align-items: center;
+  justify-content: center;
+  padding: 3px 6px;
+  border-radius: 8px;
+  background: rgb(0 0 0 / 0.3);
+}
+
+.standings-ways .is-award {
+  grid-column: span 3;
+  justify-content: space-between;
+}
+
+.standings-ways dt {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  color: var(--text-body);
+  font-size: var(--size-sm);
+}
+
+.standings-ways dd {
+  color: #ffd45e;
+  font-size: 1.2rem;
+  font-weight: var(--weight-bold);
+}
+
+/* Where it is low, or the coach is there, only the race itself. */
+@media (height < 900px) {
+  .standings-ways,
+  .side:has(.tutorial) .standings-goal {
+    display: none;
+  }
+
+  .record-tabs button {
+    min-height: 34px;
+  }
+
+  .standings li {
+    grid-template-rows: auto 21px;
+    gap: 2px 7px;
+    padding: 3px 8px 5px;
+  }
+
+  .standings-points {
+    font-size: 1.5rem;
+  }
+
+  .track {
+    height: 21px;
+  }
+}
+
+.side:has(.guide, .panel, .study) .standings-ways,
+.side:has(.guide, .panel, .study) :is(.standings-goal, .standings-name, .standings-left) {
+  display: none;
+}
+
+.side:has(.guide, .panel, .study) .standings li {
+  grid-template: 24px / 26px 1fr auto;
+  padding: 3px 8px;
+}
+
+.side:has(.guide, .panel, .study) .track {
+  grid-column: 2;
+  grid-row: 1;
+  height: 24px;
+}
+
+/* On a tablet it would take its height from the board. */
+@media (width < 1000px) {
+  .standings-ways,
+  :is(.standings-goal, .standings-name, .standings-left) {
+    display: none;
+  }
+
+  .standings li {
+    grid-template: 24px / 26px 1fr auto;
+    padding: 3px 8px;
+  }
+
+  .track {
+    grid-column: 2;
+    grid-row: 1;
+    height: 24px;
+  }
+}
+
+/* No room for the tracks as well: everyone's points in one row. */
+@media (height < 800px) {
+  .side:has(.guide, .panel, .study) .standings ol {
+    grid-template-columns: repeat(4, 1fr);
+  }
+
+  .side:has(.guide, .panel, .study) .standings li {
+    grid-template: 26px / 24px 1fr;
+    padding: 3px 5px;
+  }
+
+  .side:has(.guide, .panel, .study) .standings-points {
+    min-width: 0;
+  }
+
+  .side:has(.guide, .panel, .study) .track {
+    display: none;
+  }
 }
 
 .log ol {
@@ -461,16 +730,6 @@
   padding-top: var(--space-2);
   border-top: 1px solid var(--line);
   color: var(--text-muted);
-}
-
-/* A panel needs the room more. The newest lines stay in view below it. */
-.side:has(.panel) .log {
-  flex-basis: 0;
-  min-height: 0;
-}
-
-.side:has(.panel) .log h2 {
-  display: none;
 }
 
 .log-major {

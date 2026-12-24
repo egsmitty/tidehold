@@ -110,6 +110,7 @@ test('a card an opponent played can be read from the log and beside the board', 
   page,
 }) => {
   await load(page, 'roll');
+  await page.getByRole('button', { name: 'Log', exact: true }).click();
   const played = page.locator('#log').getByRole('button', { name: /^Played / });
   if ((await played.count()) === 0) await page.getByRole('button', { name: /earlier/ }).click();
   await played.first().click();

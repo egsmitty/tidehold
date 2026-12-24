@@ -221,6 +221,16 @@
 }
 
 @media (width >= 1000px) and (height < 960px) {
+  .points {
+    padding: 2px 6px;
+    line-height: 1.1;
+  }
+
+  .points b {
+    font-size: 1.6rem;
+    line-height: 0.9;
+  }
+
   .holdings ul {
     grid-template-columns: repeat(4, auto);
     justify-content: space-between;
@@ -257,8 +267,24 @@
     line-height: 1.1;
   }
 
+  .points {
+    min-width: 0;
+    padding: 1px 5px;
+  }
+
   .points b {
-    font-size: var(--size-lg);
+    font-size: 1.3rem;
+  }
+
+  .player-name p {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  /* Room for all four players beside the board. */
+  .menu-button {
+    min-height: 72px;
   }
 
   .holdings {
@@ -402,6 +428,17 @@
   .player-panel {
     min-width: 0;
     padding: var(--space-2);
+  }
+
+  .points {
+    min-width: 0;
+    padding: 1px 5px;
+    line-height: 1.1;
+  }
+
+  .points b {
+    font-size: 1.4rem;
+    line-height: 0.9;
   }
 
   .player-panel header {

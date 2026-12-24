@@ -123,6 +123,22 @@ describe('Stage', () => {
     }
   });
 
+  it('keeps a new throw on the table when the one before is still gliding away', () => {
+    const { stage, play } = setUp(table(3, 5));
+    play([{ type: 'rolled', player: 1, dice: [2, 3] }], table(3, 5));
+    vi.advanceTimersByTime(TUMBLE_MS + READ_MS + 10);
+    expect(stage.getSnapshot().toss).not.toBeNull();
+    play([{ type: 'rolled', player: 2, dice: [4, 4] }], table(3, 5));
+    // Every moment until the second throw is over: a table held back always has its dice.
+    for (let time = 0; time < TUMBLE_MS + READ_MS - 20; time += 20) {
+      vi.advanceTimersByTime(20);
+      expect(stage.getSnapshot().toss?.player).toBe(2);
+      expect(stage.getSnapshot().held).not.toBeNull();
+    }
+    vi.runAllTimers();
+    expect(stage.getSnapshot()).toMatchObject({ toss: null, held: null, highlight: null });
+  });
+
   it('celebrates a win, at once when there is no time or it is skipped', () => {
     const won: GameEvent[] = [{ type: 'gameWon', winner: 1, points: [] }];
     const act = (stage: Stage) => stage.getSnapshot().victory?.act;

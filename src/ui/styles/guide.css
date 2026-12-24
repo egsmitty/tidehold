@@ -1,4 +1,4 @@
-/* The tutorial and the coach: one card beside the board that never covers it. */
+/* The coach: a card beside the board that never covers it. */
 .guide {
   display: flex;
   flex: 0 1 auto;
@@ -83,10 +83,10 @@
   border-top: 1px solid var(--line);
 }
 
-/* The guide needs the room more than the log. */
-.side:has(.guide) .log {
-  flex: 1 1 90px;
-  min-height: 90px;
+/* The coach needs the room more. */
+.side:has(.guide) .record[data-shows='log'] {
+  flex: 1 1 130px;
+  min-height: 130px;
 }
 
 .side-top {
@@ -150,5 +150,181 @@
 @keyframes coach-nod {
   to {
     transform: translateY(-14px);
+  }
+}
+
+/* The tutorial: a strip that says it is on, and a bubble beside whatever it explains. */
+.tutorial {
+  display: flex;
+  flex: none;
+  gap: var(--space-2);
+  align-items: center;
+  padding: 6px 6px 6px var(--space-3);
+  border: 2px solid var(--accent);
+  border-radius: 10px;
+  background: var(--wood-800);
+}
+
+.tutorial > b {
+  color: var(--text-strong);
+}
+
+.tutorial > span {
+  flex: 1;
+  color: var(--text-muted);
+  font-size: var(--size-sm);
+}
+
+/* The light on the subject: its own shadow darkens everything else. Clicks go through it. */
+.tutor-spot {
+  position: fixed;
+  z-index: 30;
+  border: 5px solid var(--accent);
+  border-radius: 14px;
+  box-shadow:
+    0 0 26px 6px rgb(255 206 92 / 0.75),
+    0 0 0 200vmax rgb(10 6 4 / 0.5);
+  pointer-events: none;
+  animation: tutor-spot calc(320ms * var(--tempo, 1)) var(--ease-out);
+}
+
+.tutor {
+  position: fixed;
+  z-index: 31;
+  display: grid;
+  gap: 10px;
+  width: 272px;
+  padding: 16px;
+  border: 4px solid #1b110b;
+  border-radius: 18px;
+  background: #fff8ea;
+  box-shadow: 0 12px 30px rgb(0 0 0 / 0.55);
+  color: #1b110b;
+  font-size: 1.125rem;
+  font-weight: var(--weight-medium);
+  line-height: 1.35;
+  animation: tutor calc(300ms * var(--tempo, 1)) var(--ease-out);
+}
+
+.tutor :is(h3, p) {
+  margin: 0;
+  color: inherit;
+}
+
+.tutor h3 {
+  font: 700 1.6rem / 1.1 var(--font-display);
+}
+
+.tutor .tutor-why {
+  padding: 8px 10px;
+  border-radius: 8px;
+  background: #f0dfbd;
+  font-size: 1rem;
+}
+
+.tutor-foot {
+  display: flex;
+  gap: var(--space-2);
+}
+
+.tutor-foot .button-primary {
+  flex: 1;
+}
+
+/* The arrow, a turned square with two of its borders. */
+.tutor[data-side]::before {
+  position: absolute;
+  width: 22px;
+  height: 22px;
+  border: solid #1b110b;
+  border-width: 0 0 4px 4px;
+  background: #fff8ea;
+  content: '';
+}
+
+.tutor[data-side='right']::before {
+  top: calc(var(--arrow) - 15px);
+  left: -15px;
+  rotate: 45deg;
+}
+
+.tutor[data-side='left']::before {
+  top: calc(var(--arrow) - 15px);
+  right: -15px;
+  rotate: 225deg;
+}
+
+.tutor[data-side='above']::before {
+  bottom: -15px;
+  left: calc(var(--arrow) - 15px);
+  rotate: -45deg;
+}
+
+.tutor[data-side='below']::before {
+  top: -15px;
+  left: calc(var(--arrow) - 15px);
+  rotate: 135deg;
+}
+
+.tutor-art {
+  display: flex;
+  gap: 6px;
+  justify-content: space-around;
+  padding: 10px 4px;
+  border-radius: 10px;
+  background: #ecd9b2;
+}
+
+.tutor-art[data-art='tiles'] {
+  gap: 0;
+  padding-inline: 0;
+}
+
+.tutor-art :is(b, small) {
+  color: inherit;
+}
+
+.tutor-art span {
+  display: grid;
+  gap: 4px;
+  justify-items: center;
+}
+
+.tutor-chip {
+  display: grid;
+  width: 54px;
+  height: 54px;
+  align-content: center;
+  justify-items: center;
+  border: 3px solid #1b110b;
+  border-radius: 50%;
+  background: #fff4dc;
+  font-size: 1.5rem;
+  font-style: normal;
+  font-weight: var(--weight-bold);
+  line-height: 0.9;
+}
+
+.tutor-chip small {
+  font-size: 0.8rem;
+  letter-spacing: -1px;
+  line-height: 0.7;
+}
+
+.tutor-chip.is-often {
+  color: #b3200f;
+}
+
+@keyframes tutor {
+  from {
+    opacity: 0;
+    transform: scale(0.8);
+  }
+}
+
+@keyframes tutor-spot {
+  from {
+    opacity: 0;
+    transform: scale(1.06);
   }
 }

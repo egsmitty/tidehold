@@ -11,8 +11,10 @@ import { loadCustomBoard, type OpponentLevel } from '../game/saves.ts';
 import { BoardArt } from '../screens/BoardArt.tsx';
 import type { RoomClient } from './client.ts';
 import type { RoomHost } from './host.ts';
-import { CODE_LENGTH, LONGEST_NAME, cleanCode, cleanName, type RoomInfo } from './protocol.ts';
-import { loadLastCode, loadPlayer, loadRoom, savePlayer } from './store.ts';
+import { Connecting } from './Connecting.tsx';
+import { Entrance } from './Entrance.tsx';
+import type { RoomInfo } from './protocol.ts';
+import { loadLastCode, loadPlayer, savePlayer } from './store.ts';
 import type { Online, Session } from './useOnline.ts';
 
 const LEVEL_OPTIONS = (Object.keys(LEVEL_NAMES) as OpponentLevel[]).map((value) => ({
@@ -29,119 +31,6 @@ const PREVIEW = createBoard(
   },
   'online',
 );
-
-/** Name, and then a room of your own or somebody else's. */
-const Entrance = ({ online, onBack }: { online: Online; onBack: () => void }) => {
-  const [player, setPlayer] = useState(loadPlayer);
-  const [code, setCode] = useState(loadLastCode);
-  const [unfinished] = useState(loadRoom);
-  const name = cleanName(player.name);
-  const ready = name !== '' && !online.opening;
-  const go = (run: () => void) => {
-    if (!ready) return;
-    savePlayer({ ...player, name });
-    run();
-  };
-  return (
-    <>
-      <h2>Play online</h2>
-      <p className="setup-note">
-        One of you creates a room and reads out its code. The others join with that code. Everyone
-        needs their own copy of {GAME_TITLE}.
-      </p>
-      <div className="setup-group field">
-        <label htmlFor="player-name">Your name</label>
-        <input
-          id="player-name"
-          value={player.name}
-          maxLength={LONGEST_NAME}
-          autoComplete="off"
-          spellCheck={false}
-          placeholder="What the others see"
-          onChange={(event) => setPlayer({ ...player, name: event.target.value })}
-        />
-      </div>
-
-      {unfinished && (
-        <section className="resume" aria-labelledby="room-title">
-          <Emblem player={0} size={52} />
-          <div>
-            <h2 id="room-title">Room {unfinished.saved.code}</h2>
-            <p>
-              A game with{' '}
-              {unfinished.saved.members
-                .slice(1)
-                .map((m) => m.name)
-                .join(', ') || 'bots'}{' '}
-              is not finished.
-            </p>
-          </div>
-          <button
-            type="button"
-            className="block block-primary"
-            aria-disabled={!ready || undefined}
-            onClick={() => go(() => void online.create({ ...player, name }, true))}
-          >
-            Reopen
-          </button>
-        </section>
-      )}
-
-      <form
-        className="setup-group"
-        onSubmit={(event) => {
-          event.preventDefault();
-          if (code.length === CODE_LENGTH) go(() => online.join(code, { ...player, name }));
-        }}
-      >
-        <div className="field room-entry">
-          <label htmlFor="room-code">Room code</label>
-          <input
-            id="room-code"
-            className="code-input"
-            value={code}
-            autoComplete="off"
-            spellCheck={false}
-            onChange={(event) => setCode(cleanCode(event.target.value))}
-          />
-          <button
-            type="submit"
-            className="block block-primary"
-            aria-disabled={!ready || code.length !== CODE_LENGTH || undefined}
-          >
-            Join
-          </button>
-        </div>
-      </form>
-
-      <div className="setup-group">
-        <button
-          type="button"
-          className="block block-start"
-          aria-disabled={!ready || undefined}
-          onClick={() => go(() => void online.create({ ...player, name }))}
-        >
-          {online.opening ? 'Opening a room…' : 'Create a room'}
-        </button>
-        <p className="setup-note">
-          The game runs on your computer, so keep it open while you play. If you close it, you can
-          reopen the room later and go on.
-        </p>
-      </div>
-      {name === '' && <p className="setup-note">Type your name to begin.</p>}
-      {online.error && (
-        <p className="notice" role="alert">
-          {online.error}
-        </p>
-      )}
-      <div className="setup-foot">
-        <button type="button" className="block" onClick={onBack}>
-          Back
-        </button>
-      </div>
-    </>
-  );
-};
 
 const RoomCode = ({ code }: { code: string }) => {
   const [copied, setCopied] = useState(false);
@@ -353,17 +242,11 @@ const Lobby = ({
   const { status, message, room } = useSyncExternalStore(client.subscribe, client.getSnapshot);
   if (!room || status === 'refused' || status === 'closed')
     return (
-      <>
-        <h2>{message ? 'Not connected' : 'Joining…'}</h2>
-        <p className={message ? 'notice' : 'setup-note'} role="status">
-          {message ?? 'Looking for the room. This can take a few seconds.'}
-        </p>
-        <div className="setup-foot">
-          <button type="button" className="block" onClick={onLeave}>
-            Back
-          </button>
-        </div>
-      </>
+      <Connecting
+        title={host ? 'Opening your room…' : `Joining room ${loadLastCode()}…`}
+        problem={message}
+        onBack={onLeave}
+      />
     );
   const hostName = room.seats[room.host]!.name;
   return (

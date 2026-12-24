@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
+import { flushSync } from 'react-dom';
 import { playersToAct } from '../../engine/index.ts';
 import type { Action, DevCard, GameEvent } from '../../engine/types.ts';
 import { seatLook } from '../../shared/seating.ts';
@@ -9,7 +10,7 @@ import { HUMAN, type GameTable } from '../game/controller.ts';
 import { allFor, findReasons } from '../game/reasons.ts';
 import type { Guide, Settings } from '../game/settings.ts';
 import { CoachPanel } from '../guide/CoachPanel.tsx';
-import { TutorialPanel } from '../guide/TutorialPanel.tsx';
+import { Tutorial } from '../guide/Tutorial.tsx';
 import { DicePair, ThrownDice } from '../motion/Dice.tsx';
 import { Emotes } from '../emotes/Emotes.tsx';
 import { CutIn } from '../motion/CutIn.tsx';
@@ -21,7 +22,7 @@ import { TurnBanner } from '../motion/TurnBanner.tsx';
 import { StudyPanel } from '../panels/AdvicePanels.tsx';
 import { HarvestPanel, MonopolyPanel, StealPanel } from '../panels/ChoicePanels.tsx';
 import { DiscardBar } from '../panels/DiscardBar.tsx';
-import { Log } from '../panels/Log.tsx';
+import { Record } from '../panels/Record.tsx';
 import { respond } from '../panels/terms.ts';
 import { TradeTable } from '../panels/trade/TradeTable.tsx';
 import { useTradeDesk } from '../panels/trade/useTradeDesk.ts';
@@ -55,6 +56,7 @@ interface GameProps {
   onMenu: (tab?: MenuTab) => void;
   onNoTrades: (noTrades: boolean) => void;
   onGuide: (guide: Guide) => void;
+  onShowLog: (showLog: boolean) => void;
   /** News about the people in an online room. */
   roomNotice?: ReactNode;
   /** The win has been celebrated on the board. Not called for a game that was already over. */
@@ -94,6 +96,7 @@ export const Game = ({
   roomNotice,
   onNoTrades,
   onGuide,
+  onShowLog,
   onMenu,
   onWinShown,
 }: GameProps) => {
@@ -278,7 +281,10 @@ export const Game = ({
     c: incoming ? desk.counter : undefined,
     q: () => setEmoting((open) => !open),
     s: coachAllowed ? () => onGuide(coaching ? 'off' : 'coach') : undefined,
-    l: () => document.getElementById('log')?.focus(),
+    l: () => {
+      flushSync(() => onShowLog(true));
+      document.getElementById('log')?.focus();
+    },
     '?': () => onMenu('keys'),
     ' ': skip,
     Enter: confirm,
@@ -391,7 +397,7 @@ export const Game = ({
           tool={tool}
           placement={placement}
           canChoose={canChoose}
-          roller={tumbling ? scene.toss!.player : null}
+          roller={tumbling ? (scene.toss?.player ?? null) : null}
           refusal={refusal}
           news={news}
           onConfirm={confirm}
@@ -440,17 +446,20 @@ export const Game = ({
           />
         )}
         {settings.guide === 'tutorial' && (
-          <TutorialPanel
+          <Tutorial
             controller={controller}
             snapshot={snapshot}
-            waiting={waiting}
-            onRules={() => onMenu('rules')}
+            waiting={waiting || reading !== null || scene.cut !== null || scene.banner !== null}
             onCoach={() => onGuide('coach')}
             onOff={() => onGuide('off')}
           />
         )}
         {settings.studyMode && !snapshot.online && <StudyPanel snapshot={snapshot} />}
-        <Log
+        <Record
+          view={shownView}
+          tempo={tempo}
+          showLog={settings.log}
+          onShowLog={onShowLog}
           events={introOpen ? NO_EVENTS : shownEvents}
           board={view.board}
           players={view.players.length}

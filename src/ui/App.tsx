@@ -51,6 +51,7 @@ interface TableProps {
   onMenu: (tab: MenuTab) => void;
   onNoTrades: (noTrades: boolean) => void;
   onGuide: (guide: Guide) => void;
+  onShowLog: (showLog: boolean) => void;
   onPlay: (setup: GameSetup) => void;
   onLeave: () => void;
   /** Online, the host brings everyone back to the room after a game. */
@@ -232,6 +233,7 @@ export const App = () => {
           onMenu={setSheet}
           onNoTrades={(noTrades) => setSettings((old) => ({ ...old, noTrades }))}
           onGuide={guideBy}
+          onShowLog={(log) => setSettings((old) => ({ ...old, log }))}
           onPlay={open}
           onLeave={leave}
           onRoom={isHost ? () => online.session!.host!.backToRoom() : undefined}

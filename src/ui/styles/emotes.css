@@ -1,4 +1,8 @@
 /* The button floats over the far corner of the sea, away from the dice; its tray opens downward. */
+.game {
+  --emote-size: 120px;
+}
+
 .emotes {
   position: relative;
   z-index: 6;
@@ -8,8 +12,19 @@
   margin: 14px 14px 0 0;
 }
 
-/* On a small screen the panel would cover the trade window and the button for discarding. */
-@media (width < 1000px) {
+/* Here the island fills the sea, and a big button would lie on a harbor. */
+@media (width >= 1000px) and (width < 1200px) {
+  .game {
+    --emote-size: 76px;
+  }
+
+  .emotes {
+    margin: 8px 8px 0 0;
+  }
+}
+
+/* Without room beside them, these would lie under the button or its panel. */
+@media (width < 1600px), (height < 900px) {
   .game:has(.trade-window, .discard-bar) .emotes {
     display: none;
   }
@@ -18,15 +33,20 @@
 .emote-button {
   display: grid;
   place-items: center;
-  width: 60px;
-  height: 60px;
-  border: 3px solid var(--outline);
+  width: var(--emote-size);
+  height: var(--emote-size);
+  border: 5px solid var(--outline);
   border-radius: 50%;
   background: var(--wood-500);
   box-shadow:
     inset 0 2px 0 rgb(255 226 176 / 0.3),
     0 4px 10px rgb(0 0 0 / 0.5);
   cursor: pointer;
+}
+
+.emote-button .face {
+  width: 74%;
+  height: 74%;
 }
 
 .emote-button:hover,
@@ -36,7 +56,7 @@
 
 .emote-tray {
   position: absolute;
-  top: 72px;
+  top: calc(var(--emote-size) + 12px);
   right: 0;
   width: 380px;
   max-width: 88vw;
@@ -45,7 +65,7 @@
   border-radius: 16px;
   background: var(--wood-700) var(--grain);
   box-shadow: 0 14px 34px rgb(0 0 0 / 0.6);
-  transform-origin: calc(100% - 30px) 0;
+  transform-origin: calc(100% - 60px) 0;
   animation: emote-tray 160ms var(--ease-out);
 }
 

@@ -23,6 +23,7 @@ import { PAUSE, PAUSE_SCALE, type BotClient } from '../game/controller.ts';
 import { PERSONALITY_ORDER, type OpponentLevel } from '../game/saves.ts';
 import { freshEntropy, randomSeed } from '../game/seeds.ts';
 import type { Speed } from '../game/settings.ts';
+import { nameProblem } from './names.ts';
 import {
   PROTOCOL,
   cleanName,
@@ -166,7 +167,7 @@ export class RoomHost {
       if (this.members.length >= MOST_PLAYERS) return refuse('full');
       member = {
         key: hello.key,
-        name: this.freeName(cleanName(hello.name) || 'Guest'),
+        name: this.freeName(nameProblem(String(hello.name)) ? 'Guest' : cleanName(hello.name)),
         look: this.freeLook(
           this.members.map(({ look }) => look),
           isLook(hello.look) ? hello.look : undefined,

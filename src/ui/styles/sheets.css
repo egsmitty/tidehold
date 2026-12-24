@@ -335,7 +335,10 @@
   padding: var(--space-5);
   border: 8px solid var(--wood-500);
   border-radius: 14px;
-  margin: 15vh auto 0;
+  /* Moved, not pushed: a margin here would push the whole page down and make it scroll. */
+  position: relative;
+  top: 15vh;
+  margin: 0 auto;
   background: var(--wood-800) var(--grain);
   box-shadow: 0 0 0 3px var(--outline);
 }

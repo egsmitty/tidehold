@@ -15,6 +15,7 @@ import { HUMAN, type BotClient } from '../game/controller.ts';
 import { RoomClient } from './client.ts';
 import { RoomHost, type RoomOptions, type SavedRoom } from './host.ts';
 import { localLink } from './localLink.ts';
+import { nameProblem } from './names.ts';
 import { cleanCode, cleanName, newCode, type ToHost, type ToPlayer } from './protocol.ts';
 import { turnTable } from './seats.ts';
 
@@ -193,7 +194,9 @@ describe('an online room', () => {
     const players = [join('Robin'), join('Sam')];
     await Promise.all(players.map(joined));
     host.start();
-    await playOn(players, () => (saves.at(-1)?.replay.actions.length ?? 0) > 250);
+    // A long game, or one that someone won before that.
+    const over = () => gameOf(players[0]!)?.getSnapshot().view.phase.kind === 'gameOver';
+    await playOn(players, () => over() || (saves.at(-1)?.replay.actions.length ?? 0) > 250);
     const { heard } = players[1]!;
     const events = heard.flatMap((m): GameEvent[] =>
       m.type === 'moved' || m.type === 'game' ? m.events : [],
@@ -334,10 +337,18 @@ describe('looks and faces', () => {
 });
 
 describe('names and codes', () => {
+  it('says what is wrong with a name', () => {
+    for (const good of ['Robin', 'White_Dababy', 'Zoë 2', 'O’Neil', 'Dickens', 'Hancock', 'Jo'])
+      expect(nameProblem(good), good).toBeNull();
+    for (const bad of ['', ' ', 'x', '12345', 'You', 'bot', 'sh1thead', 'f.u.c.k', '🎲🎲'])
+      expect(nameProblem(bad), bad).not.toBeNull();
+  });
+
   it('tidies up what people type', () => {
     expect(cleanName('  Uncle \n Bob\u202e ')).toBe('Uncle Bob');
-    expect(cleanName('x'.repeat(50))).toHaveLength(16);
+    expect(cleanName('x'.repeat(50))).toHaveLength(14);
     expect(cleanName(null)).toBe('');
+    expect(cleanName('<b>Zoë</b> 🎲 O’Neil')).toBe('bZoëb O’Neil');
     expect(cleanCode(' ab-cd e9f')).toBe('ABCDE');
     for (let i = 0; i < 50; i++) expect(cleanCode(newCode())).toHaveLength(5);
   });
