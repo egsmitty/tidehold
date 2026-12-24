@@ -57,13 +57,19 @@ const usable = (page: Page, name: string): Locator =>
 
 const confirmBestSpot = async (page: Page): Promise<void> => {
   const spots = page.locator('[data-target]');
-  const labels = await spots.evaluateAll((all) =>
-    all.map((spot) => spot.getAttribute('aria-label') ?? ''),
-  );
+  const read = () =>
+    spots.evaluateAll((all) => all.map((spot) => spot.getAttribute('aria-label') ?? ''));
+  const labels = await read();
   // Online, the host's answer to the last move can arrive between two looks.
   if (labels.length === 0) return;
   const pips = labels.map((label) => Number(/(\d+) pips/.exec(label)?.[1] ?? 0));
-  await spots.nth(pips.indexOf(Math.max(...pips))).click();
+  try {
+    await spots.nth(pips.indexOf(Math.max(...pips))).click({ timeout: 4000 });
+  } catch (error) {
+    // The same answer can take the spots away under the pointer. Spots that stayed must work.
+    if ((await read()).join() === labels.join()) throw error;
+    return;
+  }
   await page.getByRole('button', { name: /^Confirm/ }).click();
 };
 

@@ -92,6 +92,19 @@ test('undo, moving a harbor, and files that are not boards', async ({ page }) =>
     await expect(message).toHaveText(reason);
   }
   await expect(undo).toHaveAttribute('aria-disabled', 'true');
+
+  // Leaving asks only when something would be lost.
+  const cancel = page.getByRole('button', { name: 'Cancel' });
+  const lost = page.getByRole('dialog', { name: 'Leave without your changes?' });
+  await page.getByRole('radio', { name: 'Land' }).check();
+  await page.locator('[data-target="0"]').click();
+  await cancel.click();
+  await page.keyboard.press('Enter');
+  await expect(lost).toHaveCount(0);
+  await expect(undo).not.toHaveAttribute('aria-disabled');
+  await cancel.click();
+  await lost.getByRole('button', { name: 'Leave' }).click();
+  await expect(page.getByRole('button', { name: 'Start game' })).toBeVisible();
 });
 
 const desert = { terrain: 'desert', number: null } as const;

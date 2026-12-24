@@ -1,5 +1,6 @@
 import { useEffect } from 'react';
 import type { PlayerView } from '../../engine/types.ts';
+import { GAME_TITLE } from '../../shared/strings.ts';
 import { HUMAN, type GameTable } from '../game/controller.ts';
 import type { Stage, StageSnapshot } from '../motion/stage.ts';
 
@@ -18,7 +19,16 @@ export const useTurnCues = (
   stage: Stage,
   banner: StageSnapshot['banner'],
   introOpen: boolean,
+  yourMove: boolean,
 ): void => {
+  // For whoever is looking at another window. The desktop app flashes in the taskbar as well.
+  useEffect(() => {
+    if (introOpen || !yourMove) return;
+    document.title = `Your turn - ${GAME_TITLE}`;
+    return () => {
+      document.title = GAME_TITLE;
+    };
+  }, [introOpen, yourMove]);
   // The roll-off has just ended, or a saved game was opened: whose turn is it?
   useEffect(() => {
     const { view: now, yourMove } = controller.getSnapshot();

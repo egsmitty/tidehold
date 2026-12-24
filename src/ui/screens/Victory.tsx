@@ -4,13 +4,13 @@ import { RESOURCES, type PlayerId, type PointBreakdown } from '../../engine/type
 import { playerStyle } from '../../shared/playerStyle.ts';
 import { GAME_TITLE, RESOURCE_NAMES } from '../../shared/strings.ts';
 import { AwardIcon, DevCardIcon, Emblem, PieceIcon, ResourceIcon } from '../art/index.ts';
+import { Ask } from '../components/Ask.tsx';
 import { bestMoment } from '../game/bestMoment.ts';
 import { HUMAN, type GameSnapshot } from '../game/controller.ts';
 import { standings, type Standing } from '../game/standings.ts';
 import { collectStats, expectedRolls } from '../game/stats.ts';
 import { Confetti } from '../motion/Confetti.tsx';
 import { joinWords, nameOf } from '../text/describe.ts';
-import { CloseApp } from './ReplaceGame.tsx';
 
 /** Bars for the rolls that happened, a line for the rolls that chance predicts. */
 const DiceHistogram = ({ rolls, rollCount }: { rolls: number[]; rollCount: number }) => {
@@ -281,7 +281,7 @@ export const Victory = ({
   const title = useRef<HTMLHeadingElement>(null);
   useEffect(() => title.current?.focus(), []);
   const [message, setMessage] = useState('');
-  const [closing, setClosing] = useState(false);
+  const [asking, setAsking] = useState<'quit' | 'home' | null>(null);
   const won = events.findLast((event) => event.type === 'gameWon');
   if (!won) return null;
   const { winner, points } = won;
@@ -386,10 +386,15 @@ export const Victory = ({
                 ? 'Closes the room for everyone'
                 : 'Leaves the room'
           }
-          onClick={onNewGame}
+          onClick={online && onRoom ? () => setAsking('home') : onNewGame}
         />
         {IN_APP && (
-          <Way quit title="Quit" detail={`Closes ${GAME_TITLE}`} onClick={() => setClosing(true)} />
+          <Way
+            quit
+            title="Quit"
+            detail={`Closes ${GAME_TITLE}`}
+            onClick={() => setAsking('quit')}
+          />
         )}
         <h2>More</h2>
         {seeded && !online && (
@@ -407,12 +412,28 @@ export const Victory = ({
           {message}
         </p>
       </nav>
-      {closing && (
-        <CloseApp
-          online={online ? (onRoom ? 'host' : 'guest') : null}
-          onClose={() => window.close()}
-          onStay={() => setClosing(false)}
-        />
+      {asking === 'quit' && (
+        <Ask
+          title={`Quit ${GAME_TITLE}?`}
+          no="Stay"
+          yes="Quit"
+          onNo={() => setAsking(null)}
+          onYes={() => window.close()}
+        >
+          Are you sure? The game closes.
+          {online && (onRoom ? ' The room closes for everyone.' : ' You leave the room.')}
+        </Ask>
+      )}
+      {asking === 'home' && (
+        <Ask
+          title="Close the room?"
+          no="Stay"
+          yes="Close it"
+          onNo={() => setAsking(null)}
+          onYes={onNewGame}
+        >
+          Everyone is sent out of the room. To play again together, choose Back to the lobby.
+        </Ask>
       )}
     </main>
   );

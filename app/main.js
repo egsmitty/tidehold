@@ -5,7 +5,7 @@
 import { readFile } from 'node:fs/promises';
 import { dirname, extname, join, normalize, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { BrowserWindow, Menu, app, protocol, session } from 'electron';
+import { BrowserWindow, Menu, app, dialog, protocol, session } from 'electron';
 
 const GAME = join(dirname(fileURLToPath(import.meta.url)), '..', 'dist');
 const HOME = 'tidehold://game/index.html';
@@ -75,6 +75,24 @@ const openWindow = () => {
     if (type !== 'keyDown' || key !== 'F11') return;
     window.setFullScreen(!window.isFullScreen());
     event.preventDefault();
+  });
+  // The page names its window "Your turn" when it is.
+  window.on('page-title-updated', (_event, title) => {
+    window.flashFrame(title.startsWith('Your turn') && !window.isFocused());
+  });
+  window.on('focus', () => window.flashFrame(false));
+  // The page objects to closing while others play in its room.
+  window.webContents.on('will-prevent-unload', (event) => {
+    const answer = dialog.showMessageBoxSync(window, {
+      type: 'question',
+      title: 'Tidehold',
+      message: 'Close Tidehold?',
+      detail: 'You are the host, so this stops the game for everyone in your room.',
+      buttons: ['Stay', 'Close'],
+      defaultId: 0,
+      cancelId: 0,
+    });
+    if (answer === 1) event.preventDefault();
   });
   void window.loadURL(HOME);
   return window;

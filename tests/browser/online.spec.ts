@@ -97,6 +97,11 @@ test('friends join by code, play, drop out and come back', async ({ browser }) =
   await host.page.getByRole('button', { name: 'Start game' }).click();
   const pages = [host.page, sam.page, ana.page];
   await rollOff(pages);
+  // Closing the host's window would stop the game for the others, so the browser asks first.
+  const asks = (page: Page) =>
+    page.evaluate(() => !dispatchEvent(new Event('beforeunload', { cancelable: true })));
+  expect(await asks(host.page)).toBe(true);
+  expect(await asks(sam.page)).toBe(false);
   // Everyone sits first at their own table, and has their own color on every screen.
   await expect(sam.page.locator('.player-panel h3')).toHaveText(['You', 'Ana', /./, 'Robin']);
   await expect(ana.page.locator('.game')).toHaveAttribute('data-color', '2');
@@ -175,7 +180,13 @@ test('a wrong code is explained, and the host can remove a player', async ({ bro
   await expect(host.page.locator('.room-code')).toBeVisible();
   const code = await codeOf(host.page);
   await join(guest, code);
+  await expect(guest.page.locator('.room-seats')).toBeVisible();
+  const question = host.page.getByRole('dialog');
+  await host.page.getByRole('button', { name: 'Close the room' }).click();
+  await question.getByRole('button', { name: 'Stay' }).click();
   await host.page.getByRole('button', { name: 'Remove' }).click();
+  await expect(question).toContainText('Remove Kim?');
+  await question.getByRole('button', { name: 'Remove' }).click();
   await expect(guest.page.getByText('The host removed you from the room.')).toBeVisible();
   await guest.page.getByRole('button', { name: 'Back' }).click();
   await join(guest, code);

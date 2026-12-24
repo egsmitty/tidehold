@@ -11,6 +11,7 @@ import {
 import { COLORS, EMBLEMS } from '../../shared/playerStyle.ts';
 import type { Look } from '../../shared/seating.ts';
 import { Emblem, Token } from '../art/index.ts';
+import { Ask } from '../components/Ask.tsx';
 import { BoardView } from '../board/BoardView.tsx';
 import { Choice, Stepper, Toggle } from '../components/controls.tsx';
 import { loadCustomBoard, type OpponentLevel } from '../game/saves.ts';
@@ -64,38 +65,57 @@ const RoomCode = ({ code }: { code: string }) => {
 };
 
 /** Everyone who is here, and the seats that bots will take. */
-const SeatList = ({ room, host }: { room: RoomInfo; host: RoomHost | null }) => (
-  <ul className="rivals room-seats" aria-label="Players">
-    {/* From the host on, so that every screen shows the same list. */}
-    {room.seats.map((_, i) => {
-      const id = (room.host + i) % room.seats.length;
-      const seat = room.seats[id]!;
-      return (
-        <li key={id}>
-          <Emblem player={id} size={44} />
-          <p>
-            <b>
-              {seat.name}
-              {id === 0 && ' (you)'}
-            </b>
-            <span>
-              {seat.kind === 'bot'
-                ? `Bot, ${LEVEL_NAMES[seat.level].toLowerCase()}. Makes room for a player`
-                : id === room.host
-                  ? 'Host'
-                  : 'Ready to play'}
-            </span>
-          </p>
-          {host && seat.kind === 'person' && id !== room.host && (
-            <button type="button" className="block block-small" onClick={() => host.kick(i)}>
-              Remove
-            </button>
-          )}
-        </li>
-      );
-    })}
-  </ul>
-);
+const SeatList = ({ room, host }: { room: RoomInfo; host: RoomHost | null }) => {
+  const [removing, setRemoving] = useState<number | null>(null);
+  return (
+    <>
+      <ul className="rivals room-seats" aria-label="Players">
+        {/* From the host on, so that every screen shows the same list. */}
+        {room.seats.map((_, i) => {
+          const id = (room.host + i) % room.seats.length;
+          const seat = room.seats[id]!;
+          return (
+            <li key={id}>
+              <Emblem player={id} size={44} />
+              <p>
+                <b>
+                  {seat.name}
+                  {id === 0 && ' (you)'}
+                </b>
+                <span>
+                  {seat.kind === 'bot'
+                    ? `Bot, ${LEVEL_NAMES[seat.level].toLowerCase()}. Makes room for a player`
+                    : id === room.host
+                      ? 'Host'
+                      : 'Ready to play'}
+                </span>
+              </p>
+              {host && seat.kind === 'person' && id !== room.host && (
+                <button type="button" className="block block-small" onClick={() => setRemoving(i)}>
+                  Remove
+                </button>
+              )}
+            </li>
+          );
+        })}
+      </ul>
+      {host && removing !== null && room.seats[removing]?.kind === 'person' && (
+        <Ask
+          title={`Remove ${room.seats[removing].name}?`}
+          no="Let them stay"
+          yes="Remove"
+          onNo={() => setRemoving(null)}
+          onYes={() => {
+            setRemoving(null);
+            host.kick(removing);
+          }}
+        >
+          They are sent out of the room.
+        </Ask>
+      )}
+    </>
+  );
+};
 
 /** Your color and your emblem. What someone else at the table has can't be chosen. */
 const LookPicker = ({ room, client }: { room: RoomInfo; client: RoomClient }) => {
@@ -250,6 +270,7 @@ const Lobby = ({
   onLeave: () => void;
 }) => {
   const { status, message, room } = useSyncExternalStore(client.subscribe, client.getSnapshot);
+  const [closing, setClosing] = useState(false);
   if (!room || status === 'refused' || status === 'closed')
     return (
       <Connecting
@@ -259,6 +280,7 @@ const Lobby = ({
       />
     );
   const hostName = room.seats[room.host]!.name;
+  const others = room.seats.filter(({ kind }) => kind === 'person').length > 1;
   return (
     <>
       <h2>{host ? 'Your room' : `${hostName}’s room`}</h2>
@@ -289,10 +311,25 @@ const Lobby = ({
         ) : (
           <p role="status">Waiting for {hostName} to start the game.</p>
         )}
-        <button type="button" className="block" onClick={onLeave}>
+        <button
+          type="button"
+          className="block"
+          onClick={host && others ? () => setClosing(true) : onLeave}
+        >
           {host ? 'Close the room' : 'Leave'}
         </button>
       </div>
+      {closing && (
+        <Ask
+          title="Close the room?"
+          no="Stay"
+          yes="Close it"
+          onNo={() => setClosing(false)}
+          onYes={onLeave}
+        >
+          Everyone who joined is sent out of the room.
+        </Ask>
+      )}
     </>
   );
 };

@@ -20,6 +20,7 @@ import { RESOURCE_NAMES, TERRAIN_NAMES } from '../../shared/strings.ts';
 import { ResourceIcon, TerrainSwatch } from '../art/index.ts';
 import { BoardView } from '../board/BoardView.tsx';
 import type { BoardTargets } from '../board/types.ts';
+import { Ask } from '../components/Ask.tsx';
 import { ActionButton } from '../components/ActionButton.tsx';
 import { Choice } from '../components/controls.tsx';
 import { downloadJson } from '../game/download.ts';
@@ -107,6 +108,7 @@ export const BoardEditor = ({
   /** The harbor picked up with the move brush. */
   const [carried, setCarried] = useState<EdgeId | null>(null);
   const [past, setPast] = useState<Board[]>([]);
+  const [leaving, setLeaving] = useState(false);
   const file = useRef<HTMLInputElement>(null);
   const title = useRef<HTMLHeadingElement>(null);
   useEffect(() => title.current?.focus(), []);
@@ -371,7 +373,11 @@ export const BoardEditor = ({
             >
               Use this board
             </ActionButton>
-            <button type="button" className="block block-start" onClick={onCancel}>
+            <button
+              type="button"
+              className="block block-start"
+              onClick={past.length > 0 ? () => setLeaving(true) : onCancel}
+            >
               Cancel
             </button>
           </div>
@@ -406,6 +412,17 @@ export const BoardEditor = ({
           </nav>
         </div>
       </section>
+      {leaving && (
+        <Ask
+          title="Leave without your changes?"
+          no="Keep editing"
+          yes="Leave"
+          onNo={() => setLeaving(false)}
+          onYes={onCancel}
+        >
+          What you painted here is lost. To keep it, choose Use this board or Export board.
+        </Ask>
+      )}
     </main>
   );
 };

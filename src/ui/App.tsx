@@ -250,6 +250,18 @@ export const App = () => {
   /** A finished game stays open to look at, even when the room has gone. */
   const gameOver = controller?.getSnapshot().view.phase.kind === 'gameOver';
 
+  /** Closing the window would stop the game for the others too. */
+  const needed =
+    isHost &&
+    !gameOver &&
+    (room?.room?.seats.some(({ kind }, id) => id > 0 && kind === 'person') ?? false);
+  useEffect(() => {
+    if (!needed) return;
+    const ask = (event: BeforeUnloadEvent) => event.preventDefault();
+    addEventListener('beforeunload', ask);
+    return () => removeEventListener('beforeunload', ask);
+  }, [needed]);
+
   return (
     <>
       {controller ? (

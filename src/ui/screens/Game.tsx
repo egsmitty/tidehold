@@ -157,7 +157,7 @@ export const Game = ({
     phaseKind: phase.kind,
     freeRoads: placement.freeRoads,
   });
-  useTurnCues(controller, stage, scene.banner, introOpen);
+  useTurnCues(controller, stage, scene.banner, introOpen, snapshot.yourMove);
   useWinningMoment(stage, victory, onWinShown);
 
   const cards = useInspected(controller, stage, phase.kind);
