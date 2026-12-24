@@ -1,9 +1,10 @@
-import { useEffect, useRef, useState, type CSSProperties } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from 'react';
 import { Die, DieFace } from '../art/index.ts';
 import { HUMAN } from '../game/controller.ts';
 import { READ_MS, RETURN_MS, TUMBLE_MS } from './scene.ts';
 import type { Fling } from './LooseDice.tsx';
 import type { Toss } from './stage.ts';
+import { tumble } from './tumble.ts';
 
 type Pair = readonly [number, number];
 
@@ -47,53 +48,28 @@ export const Cube = ({ value }: { value: number }) => (
   </span>
 );
 
-const clamp = (value: number, most: number) => Math.max(-most, Math.min(most, value));
-
-/**
- * The way of a die that was thrown by hand. A fast one shoots past the middle and comes back, and
- * it turns the way it flies.
- */
-const flungPath = ({ x, y, vx, vy }: Fling, index: number): Record<string, string> => {
-  const speed = Math.min(Math.hypot(vx, vy) / 1500, 1);
-  const side = index === 0 ? 0.6 : -0.5;
-  // Without a direction of its own, it turns towards the middle.
-  const [toX, toY] = speed > 0.1 ? [vx, vy] : [-x, -y];
-  const turns = 420 + 660 * speed + index * 120;
-  return {
-    '--from-x': `calc(${x.toFixed(0)}px + ${side}em)`,
-    '--from-y': `${y.toFixed(0)}px`,
-    '--past-x': `${clamp((vx / 1500) * 1.5, 1.8).toFixed(2)}em`,
-    '--past-y': `${clamp((vy / 1500) * 0.9, 0.8).toFixed(2)}em`,
-    '--spin-x': `${(toY > 0 ? 1 : -1) * turns}deg`,
-    '--spin-y': `${(toX > 0 ? -1 : 1) * (turns - 150)}deg`,
-    '--spin-z': `${70 - index * 150}deg`,
-  };
-};
-
 /** A solid die that flies in, bounces twice and comes to rest on `value`. */
 const ThrownDie = ({
   value,
   index,
   mine,
-  fling,
+  flung,
 }: {
   value: number;
   index: number;
   mine: boolean;
-  fling: Fling | null;
+  flung: boolean;
 }) => (
   <span
-    className={fling ? 'throw is-flung' : 'throw'}
+    className={flung ? 'throw is-flung' : 'throw'}
     style={
-      (fling
-        ? flungPath(fling, index)
-        : {
-            '--from-x': `${(mine ? 1.6 : -4.4) + index * 0.8}em`,
-            '--from-y': `${(mine ? 3.6 : -2.4) - index * 0.6}em`,
-            '--spin-x': `${(mine ? 1 : -1) * (620 + index * 130)}deg`,
-            '--spin-y': `${(mine ? -1 : 1) * (540 - index * 170)}deg`,
-            '--spin-z': `${70 - index * 150}deg`,
-          }) as CSSProperties
+      {
+        '--from-x': `${(mine ? 1.6 : -4.4) + index * 0.8}em`,
+        '--from-y': `${(mine ? 3.6 : -2.4) - index * 0.6}em`,
+        '--spin-x': `${(mine ? 1 : -1) * (620 + index * 130)}deg`,
+        '--spin-y': `${(mine ? -1 : 1) * (540 - index * 170)}deg`,
+        '--spin-z': `${70 - index * 150}deg`,
+      } as CSSProperties
     }
   >
     <span className="throw-shadow" />
@@ -102,6 +78,84 @@ const ThrownDie = ({
     </span>
   </span>
 );
+
+/** Between the table's edge and a die that lies against it, as a share of a die. */
+const RIM = 0.16;
+/** A die on edge is wider than one that lies flat. */
+const HALF_WIDTH = 0.7;
+/** From where they stopped to the middle, before anyone has finished reading them. */
+const GATHER_MS = 300;
+/** How much larger a die looks at the top of a hop. */
+const HOP = 0.3;
+
+/**
+ * Lets the dice in `group` roll as they were thrown, inside the box around them, and brings them
+ * to the middle once they have stopped.
+ */
+const rollByHand = (
+  group: HTMLElement,
+  { x, y, vx, vy, size }: Fling,
+  pace: number,
+  onKnock: (() => void) | undefined,
+): (() => void) => {
+  const table = group.parentElement!.getBoundingClientRect();
+  const thrown = [...group.querySelectorAll<HTMLElement>('.throw')];
+  const boxes = thrown.map((die) => die.getBoundingClientRect());
+  const die = boxes[0]!.width;
+  const middle = { x: table.left + table.width / 2, y: table.top + table.height / 2 };
+  const margin = (HALF_WIDTH + RIM) * die;
+  const inHand = size / die;
+  const [rolling, gathering] = [TUMBLE_MS * pace, GATHER_MS * pace];
+  const { frames, knocks } = tumble({
+    die,
+    reach: {
+      x: Math.max(table.width / 2 - margin, 0),
+      y: Math.max(table.height / 2 - margin, 0),
+    },
+    from: [
+      { x: x - 0.6 * size, y },
+      { x: x + 0.6 * size, y },
+    ],
+    velocity: { x: vx, y: vy },
+    seconds: rolling / 1000,
+  });
+  const whole = rolling + gathering;
+  const timing = { duration: whole, fill: 'both' } as const;
+  const animations = thrown.flatMap((element, i) => {
+    const path = frames[i]!;
+    const home = {
+      x: boxes[i]!.left + die / 2 - middle.x,
+      y: boxes[i]!.top + die / 2 - middle.y,
+    };
+    const at = (step: number) => ((step / (path.length - 1)) * rolling) / whole;
+    const slide = path.map((frame, step): Keyframe => ({
+      offset: at(step),
+      transform: `translate(${(frame.x - home.x).toFixed(1)}px, ${(frame.y - home.y).toFixed(1)}px)`,
+      ...(step === path.length - 1 && { easing: 'cubic-bezier(0.5, 0, 0.3, 1)' }),
+    }));
+    const hop = path.map(({ lift }, step): Keyframe => {
+      // They grow from the size they had in the hand.
+      const grown = Math.min(1, inHand + (1 - inHand) * (step / (path.length * 0.12)));
+      return { transform: `scale(${(grown + lift * HOP * grown).toFixed(3)})` };
+    });
+    const turn = path.map(({ turnX, turnY, turnZ }): Keyframe => ({
+      transform: `translateZ(calc(-1 * var(--half))) rotateX(${turnX.toFixed(1)}deg) rotateY(${turnY.toFixed(1)}deg) rotateZ(${turnZ.toFixed(1)}deg)`,
+    }));
+    return [
+      element.animate([...slide, { offset: 1, transform: 'none' }], timing),
+      element.querySelector('.throw-hop')!.animate(hop, {
+        ...timing,
+        duration: rolling,
+      }),
+      element.querySelector('.cube')!.animate(turn, { ...timing, duration: rolling }),
+    ];
+  });
+  const timers = knocks.map((share) => setTimeout(() => onKnock?.(), share * rolling));
+  return () => {
+    animations.forEach((animation) => animation.cancel());
+    timers.forEach(clearTimeout);
+  };
+};
 
 /**
  * A throw across the middle of whatever box it is put in: the dice tumble, lie there large enough
@@ -115,6 +169,7 @@ export const ThrownDice = ({
   still,
   seven = false,
   fling = null,
+  onKnock,
 }: {
   toss: Toss;
   target: string;
@@ -124,6 +179,8 @@ export const ThrownDice = ({
   seven?: boolean;
   /** How they left the player's hand. */
   fling?: Fling | null;
+  /** They hit the rim or each other. */
+  onKnock?: () => void;
 }) => {
   const group = useRef<HTMLDivElement>(null);
   // A throw keeps the speed it set off with, because the stage has already set its timers.
@@ -153,18 +210,26 @@ export const ThrownDice = ({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [target]);
 
+  const flung = fling !== null && !still;
+  useLayoutEffect(() => {
+    if (!flung) return;
+    return rollByHand(group.current!, fling, speed, onKnock);
+    // The way they left the hand never changes on the way.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
   const length = { '--tumble': `${TUMBLE_MS * speed}ms`, '--read': `${READ_MS * speed}ms` };
   return (
     <div
-      className="throws"
+      className={flung ? 'throws has-flung' : 'throws'}
       role="img"
       aria-label={still ? `Dice showing ${dice[0]} and ${dice[1]}` : 'Dice rolling'}
       style={length as CSSProperties}
     >
       <span className="throws-shade" />
       <div ref={group} className="dice-pair">
-        <ThrownDie value={dice[0]} index={0} mine={player === HUMAN} fling={fling} />
-        <ThrownDie value={dice[1]} index={1} mine={player === HUMAN} fling={fling} />
+        <ThrownDie value={dice[0]} index={0} mine={player === HUMAN} flung={flung} />
+        <ThrownDie value={dice[1]} index={1} mine={player === HUMAN} flung={flung} />
         <b className="throw-total">
           {dice[0] + dice[1]}
           {seven && dice[0] + dice[1] === 7 && <span className="throw-seven">7</span>}

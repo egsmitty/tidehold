@@ -9,6 +9,8 @@ export interface Fling {
   /** Pixels per second. */
   vx: number;
   vy: number;
+  /** How large a die is in the hand. */
+  size: number;
 }
 
 /** Moving less than this is a click, which rolls them from where they lie. */
@@ -23,6 +25,8 @@ const RATTLE_GAP_MS = 95;
 const DEGREES_PER_PX = 1.3;
 /** If nothing comes of the throw, they go back to their place. */
 const GIVE_UP_MS = 2500;
+/** The outline that shows how far they may go lies this far inside the edge: see motion.css. */
+const EDGE_PX = 12;
 
 const LOOSE_DICE = '.loose-dice';
 
@@ -35,6 +39,7 @@ const flingFrom = (dice: Element, vx = 0, vy = 0): Fling | null => {
     y: box.top + box.height / 2 - (sea.top + sea.height / 2),
     vx,
     vy,
+    size: dice.querySelector('span')!.getBoundingClientRect().width,
   };
 };
 
@@ -66,6 +71,8 @@ export const LooseDice = ({
     turnY: 0,
     rattled: 0,
     rattledAt: 0,
+    /** How far they can be carried without leaving the table. */
+    range: { left: 0, right: 0, top: 0, bottom: 0 },
     trail: [] as { x: number; y: number; at: number }[],
   });
   const giveUp = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
@@ -88,11 +95,20 @@ export const LooseDice = ({
     event.preventDefault();
     event.currentTarget.setPointerCapture(event.pointerId);
     clearTimeout(giveUp.current);
+    const table = event.currentTarget.closest('.sea')!.getBoundingClientRect();
+    const box = event.currentTarget.getBoundingClientRect();
+    const edge = EDGE_PX + box.height * 0.45;
     Object.assign(grip.current, {
       x: event.clientX,
       y: event.clientY,
       far: 0,
       rattled: 0,
+      range: {
+        left: table.left + edge - box.left,
+        right: table.right - edge - box.right,
+        top: table.top + edge - box.top,
+        bottom: table.bottom - edge - box.bottom,
+      },
       trail: [{ x: event.clientX, y: event.clientY, at: event.timeStamp }],
     });
     setHeld(true);
@@ -114,7 +130,8 @@ export const LooseDice = ({
       now.rattledAt = event.timeStamp;
       sound.play('rattle');
     }
-    place(x, y);
+    const { left, right, top, bottom } = now.range;
+    place(Math.max(left, Math.min(right, x)), Math.max(top, Math.min(bottom, y)));
   };
   const letGo = (event: PointerEvent<HTMLDivElement>) => {
     if (!held || !event.currentTarget.hasPointerCapture(event.pointerId)) return;

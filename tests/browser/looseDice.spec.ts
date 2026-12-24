@@ -43,14 +43,63 @@ test('the dice can be picked up, put back, and thrown across the table', async (
   await page.mouse.up();
   await expect(page.locator('.throw.is-flung')).toHaveCount(2);
   await expect(dice(page)).toHaveCount(0);
-  for (const name of ['3-flying', '4-flying', '5-flying', '6-lying']) {
+  for (const name of ['3-flying', '4-flying', '5-stopping', '6-gathered']) {
     await photo(page, name);
-    await page.waitForTimeout(name === '5-flying' ? 500 : 90);
+    await page.waitForTimeout(name === '5-stopping' ? 750 : 250);
   }
   await expect(page.locator('.throws')).toHaveCount(0, { timeout: 8000 });
   expect(await savedMoves(page)).toBe(moves + 1);
   await expect(page.locator('.dice .dice-pair')).toHaveAttribute('data-hidden', 'false');
   expect(errors).toEqual([]);
+});
+
+test('neither the hand nor a hard throw gets the dice over the edge', async ({ page }) => {
+  const { at } = await open(page, 'fast');
+  /** How far anything of the dice sticks out over the outline at worst, from now on. */
+  await page.evaluate(() => {
+    const seen = { out: -Infinity, frames: 0 };
+    (window as unknown as { seen: typeof seen }).seen = seen;
+    const look = () => {
+      const sea = document.querySelector('.sea')!.getBoundingClientRect();
+      const dice = document.querySelectorAll(
+        ".loose-dice[data-held='true'] .cube-side, .is-flung .cube-side",
+      );
+      for (const side of dice) {
+        const box = side.getBoundingClientRect();
+        seen.out = Math.max(
+          seen.out,
+          sea.left - box.left,
+          sea.top - box.top,
+          box.right - sea.right,
+          box.bottom - sea.bottom,
+        );
+      }
+      if (dice.length > 0) seen.frames++;
+      requestAnimationFrame(look);
+    };
+    look();
+  });
+  await page.mouse.move(at.x, at.y);
+  await page.mouse.down();
+  // Far over every edge of the table, and then thrown up and out.
+  for (const [x, y] of [
+    [5, 700],
+    [5, 5],
+    [1270, 5],
+    [1270, 700],
+  ] as const)
+    await page.mouse.move(x, y, { steps: 6 });
+  await photo(page, 'corner');
+  await page.mouse.move(1270, 5, { steps: 3 });
+  await page.mouse.up();
+  await expect(page.locator('.throw.is-flung')).toHaveCount(2);
+  await expect(page.locator('.throws')).toHaveCount(0, { timeout: 8000 });
+  const seen = await page.evaluate(
+    () => (window as unknown as { seen: { out: number; frames: number } }).seen,
+  );
+  expect(seen.frames).toBeGreaterThan(20);
+  // The outline lies 8 pixels inside the edge.
+  expect(seen.out).toBeLessThanOrEqual(-8);
 });
 
 test('a click on the dice rolls them, and so do the button and the key', async ({ page }) => {

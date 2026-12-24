@@ -269,61 +269,45 @@
   animation: throw-across calc(var(--tumble) * 0.96) cubic-bezier(0.15, 0.6, 0.35, 1) both;
 }
 
-/* Thrown by hand: past the middle in the direction of the throw, and back. */
-.throw.is-flung {
-  animation-name: throw-flung;
-  animation-timing-function: linear;
+/* Thrown by hand: the way they go is worked out in tumble.ts. */
+.throw.is-flung,
+.throw.is-flung :is(.throw-hop, .cube) {
+  animation: none;
 }
 
-/* They leave the hand as large as they were in it. */
-.throw.is-flung .throw-hop {
-  animation-name: throw-hop-flung;
+.throw.is-flung .throw-shadow {
+  opacity: 0.8;
+  animation: none;
 }
 
-@keyframes throw-hop-flung {
-  0% {
-    transform: scale(0.72);
-    animation-timing-function: cubic-bezier(0.2, 0.6, 0.5, 1);
-  }
-  14% {
-    transform: translateY(-0.35em) scale(1.1);
-    animation-timing-function: cubic-bezier(0.6, 0, 0.9, 0.5);
-  }
-  30% {
-    transform: none;
-    animation-timing-function: cubic-bezier(0.15, 0.6, 0.4, 1);
-  }
-  47% {
-    transform: translateY(-0.6em) scale(1.12);
-    animation-timing-function: cubic-bezier(0.6, 0, 0.9, 0.5);
-  }
-  64% {
-    transform: none;
-    animation-timing-function: cubic-bezier(0.15, 0.6, 0.4, 1);
-  }
-  75% {
-    transform: translateY(-0.2em) scale(1.03);
-    animation-timing-function: cubic-bezier(0.6, 0, 0.9, 0.5);
-  }
-  86%,
-  100% {
-    transform: none;
-  }
+/* Over everything that lies on the table, the emote button too. */
+.throws.has-flung {
+  z-index: 9;
 }
 
-@keyframes throw-flung {
-  0% {
-    transform: translate(var(--from-x), var(--from-y));
-    animation-timing-function: cubic-bezier(0.2, 0.5, 0.5, 1);
-  }
-  52% {
-    transform: translate(var(--past-x), var(--past-y));
-    animation-timing-function: cubic-bezier(0.4, 0, 0.3, 1);
-  }
-  90%,
-  100% {
-    transform: none;
-  }
+/* They reach the middle a moment after they have stopped. */
+.has-flung .throw-total {
+  animation-delay: calc(var(--tumble) * 1.2);
+}
+
+.has-flung .throw-seven {
+  animation-delay: calc(var(--tumble) * 1.35);
+}
+
+/* How far the dice can go, while they are in your hand or on their way. */
+.game > .sea:is(:has(.loose-dice[data-held='true']), :has(.has-flung))::after {
+  position: absolute;
+  z-index: 5;
+  inset: 8px;
+  border: 4px solid var(--accent);
+  border-radius: 14px;
+  box-shadow:
+    0 0 0 2px var(--outline),
+    inset 0 0 0 2px var(--outline),
+    inset 0 0 26px rgb(255 205 90 / 0.35);
+  content: '';
+  pointer-events: none;
+  animation: fade-in 160ms ease-out;
 }
 
 /* Your dice before the roll, there for the taking. */

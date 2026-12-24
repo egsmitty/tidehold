@@ -383,6 +383,7 @@ export const Game = ({
             pace={pace}
             still={reducedMotion}
             fling={scene.toss.player === HUMAN ? fling : null}
+            onKnock={() => sound.play('rattle')}
           />
         )}
         {reasons.roll === null && !scene.toss && <LooseDice sound={sound} onRoll={roll} />}

@@ -13,24 +13,40 @@ const LINE = {
 const WOOL =
   'M50 4C58-3 71 1 74 9 85 7 95 16 92 27 101 34 100 48 91 53 92 66 80 74 70 70H30C20 74 8 66 9 53 0 48-1 34 8 27 5 16 15 7 26 9 29 1 42-3 50 4Z';
 
-const Sheep = ({ skin = '#3a2a22', children }: { skin?: string; children: ReactNode }) => (
+/** One horn, curled beside the head. The other is its mirror image. */
+const HORN = 'M31 25C17 9-1 20 1 41 3 58 21 58 22 45 22 36 11 35 10 43';
+
+/**
+ * A ram, seen from the front. The horns, the long pale face and the pink nose matter: without them
+ * white curls around a face look like a person's hair.
+ */
+const Sheep = ({ skin = '#f3e0c4', children }: { skin?: string; children: ReactNode }) => (
   <g>
-    <path d={WOOL} fill="#fbf3e2" {...LINE} />
+    <path d={WOOL} fill="#fffaf0" {...LINE} />
+    {['', 'translate(100 0) scale(-1 1)'].map((side) => (
+      <g key={side} transform={side}>
+        <path d="M27 54C14 52 4 60 2 71 13 76 26 71 31 62Z" fill={skin} {...LINE} />
+        <path d="M23 60C16 60 11 64 9 69 15 70 21 68 25 64Z" fill="#f2a0a0" />
+      </g>
+    ))}
     <path
-      d="M24 42C10 36 0 42-3 52 6 60 18 58 26 52ZM76 42C90 36 100 42 103 52 94 60 82 58 74 52Z"
+      d="M50 22C68 22 77 32 76 47 75 60 70 66 69 78 67 90 60 96 50 96S33 90 31 78C30 66 25 60 24 47 23 32 32 22 50 22Z"
       fill={skin}
       {...LINE}
     />
+    {['', 'translate(100 0) scale(-1 1)'].map((side) => (
+      <g key={side} transform={side} fill="none" strokeLinecap="round" strokeLinejoin="round">
+        <path d={HORN} stroke={INK} strokeWidth="17" />
+        <path d={HORN} stroke="#c98f3c" strokeWidth="9" />
+        <path d="M22 17 19 22M6 24 11 27M0 39H6M8 53 11 48" stroke="#7c5118" strokeWidth="2.6" />
+      </g>
+    ))}
     <path
-      d="M50 24C70 24 78 36 77 52 76 76 66 94 50 94S24 76 23 52C22 36 30 24 50 24Z"
-      fill={skin}
+      d="M32 27C28 17 36 9 42 13 45 5 56 5 58 13 65 9 72 18 68 27 62 33 56 27 50 32 44 27 38 33 32 27Z"
+      fill="#fffaf0"
       {...LINE}
     />
-    <path
-      d="M30 27C34 12 66 12 70 27 62 34 56 27 50 33 44 27 38 34 30 27Z"
-      fill="#fbf3e2"
-      {...LINE}
-    />
+    <path d="M44 60H56C57 65 53 67 50 67S43 65 44 60Z" fill="#f0788a" {...LINE} strokeWidth="2.5" />
     {children}
   </g>
 );
@@ -41,7 +57,7 @@ const White = ({ x, y = 48, r = 9.5 }: { x: number; y?: number; r?: number }) =>
 const Dot = ({ x, y = 49, r = 4 }: { x: number; y?: number; r?: number }) => (
   <circle cx={x} cy={y} r={r} fill={INK} />
 );
-const stroke = (d: string, color = '#fff', width = 5) => (
+const stroke = (d: string, color = INK, width = 5) => (
   <path
     d={d}
     fill="none"
@@ -58,9 +74,9 @@ const ART: Record<FaceId, ReactNode> = {
   laugh: (
     <Sheep>
       {stroke('M29 51 37 44 45 51M55 51 63 44 71 51')}
-      <path d="M31 62H69C68 82 60 88 50 88S32 82 31 62Z" fill="#8c1c1c" {...LINE} strokeWidth="3" />
-      <path d="M33 63H67L66 69H34Z" fill="#fff" />
-      <path d="M39 81C44 74 56 74 61 81 57 87 43 87 39 81Z" fill="#f0788a" />
+      <path d="M35 71H65C64 86 58 92 50 92S36 86 35 71Z" fill="#8c1c1c" {...LINE} strokeWidth="3" />
+      <path d="M37 72H63L62 77H38Z" fill="#fff" />
+      <path d="M41 87C45 81 55 81 59 87 55 91 45 91 41 87Z" fill="#f0788a" />
       <path
         className="face-tear"
         d={TEAR}
@@ -91,7 +107,7 @@ const ART: Record<FaceId, ReactNode> = {
           strokeWidth="2.5"
         />
       ))}
-      {stroke('M37 70Q50 84 63 70')}
+      {stroke('M39 75Q50 87 61 75')}
       <path
         d={HEART}
         transform="translate(92 12) rotate(16) scale(1.1)"
@@ -110,7 +126,7 @@ const ART: Record<FaceId, ReactNode> = {
         strokeWidth="3"
       />
       {stroke('M29 46 36 54M61 46 68 54', '#8fd4ff', 3.5)}
-      {stroke('M38 73Q54 82 65 69')}
+      {stroke('M40 77Q54 86 62 73')}
     </Sheep>
   ),
   wow: (
@@ -119,14 +135,14 @@ const ART: Record<FaceId, ReactNode> = {
       <White x={65} r={12} />
       <Dot x={35} y={48} r={3.2} />
       <Dot x={65} y={48} r={3.2} />
-      <ellipse cx="50" cy="77" rx="8.5" ry="11" fill="#8c1c1c" {...LINE} strokeWidth="3" />
-      {stroke('M22 32 32 28M78 32 68 28', '#fff', 4)}
+      <ellipse cx="50" cy="81" rx="7.5" ry="9" fill="#8c1c1c" {...LINE} strokeWidth="3" />
+      {stroke('M29 33 37 30M71 33 63 30', INK, 4)}
     </Sheep>
   ),
   cry: (
     <Sheep>
       {stroke('M27 47Q35 55 44 47M56 47Q65 55 73 47')}
-      {stroke('M27 40 41 36M73 40 59 36', '#fff', 4)}
+      {stroke('M28 40 41 36M72 40 59 36', INK, 4)}
       <path
         d="M29 54C24 66 23 80 27 95H39C36 80 37 66 40 55ZM71 54C76 66 77 80 73 95H61C64 80 63 66 60 55Z"
         fill="#6fc3ef"
@@ -134,16 +150,16 @@ const ART: Record<FaceId, ReactNode> = {
         strokeWidth="2.5"
       />
       <path
-        d="M41 84Q50 66 59 84Z"
+        d="M42 87Q50 71 58 87Z"
         fill="#8c1c1c"
-        stroke="#fff"
+        stroke={INK}
         strokeWidth="3"
         strokeLinejoin="round"
       />
     </Sheep>
   ),
   angry: (
-    <Sheep skin="#a52a1c">
+    <Sheep skin="#f0705a">
       <path
         d="M24 44 45 52C44 62 28 64 26 54ZM76 44 55 52C56 62 72 64 74 54Z"
         fill="#fff"
@@ -153,8 +169,8 @@ const ART: Record<FaceId, ReactNode> = {
       <Dot x={37} y={54} />
       <Dot x={63} y={54} />
       {stroke('M23 39 46 49M77 39 54 49', INK, 6)}
-      <path d="M34 82Q50 66 66 82L63 87H37Z" fill="#fff" {...LINE} strokeWidth="3" />
-      {stroke('M44 75V86M50 74V86M56 75V86', INK, 2.5)}
+      <path d="M36 85Q50 69 64 85L62 90H38Z" fill="#fff" {...LINE} strokeWidth="3" />
+      {stroke('M44 78V89M50 77V89M56 78V89', INK, 2.5)}
       <path
         className="face-steam"
         d="M8 18C0 14 0 4 8 5 10-3 20-2 19 6 26 8 23 18 16 17ZM92 18C100 14 100 4 92 5 90-3 80-2 81 6 74 8 77 18 84 17Z"
@@ -167,7 +183,7 @@ const ART: Record<FaceId, ReactNode> = {
   sleepy: (
     <Sheep>
       {stroke('M27 49H43M57 49H73')}
-      <ellipse cx="50" cy="76" rx="12" ry="10" fill="#8c1c1c" {...LINE} strokeWidth="3" />
+      <ellipse cx="50" cy="81" rx="10" ry="8.5" fill="#8c1c1c" {...LINE} strokeWidth="3" />
       <g
         className="face-steam"
         fill="none"
