@@ -84,11 +84,19 @@ it; online, `OnlineGame` does, from what the host sends.
 
 - `host.ts` (`RoomHost`) is the referee: seats, rules, bots and saving. It knows nothing about screens.
 - `client.ts` (`RoomClient`) holds one player's place and gets back in after a lost connection.
+- `clock.ts` is the host's stopwatch for the turn timer. `offers.ts` holds the limits on trade offers, which
+  the host enforces.
 - `protocol.ts` lists every message. `peer.ts` carries them between computers, `localLink.ts` within
   the host's own. Tests use `localLink` too.
 - `seats.ts` turns views, events and moves so that every player is seat 0 on their own screen.
 
 `app/main.js` is the desktop app: a window around the built game.
+
+## Movement (`src/ui/motion`)
+
+The engine knows no time. `scene.ts` plans what a move looks like and when, `stage.ts` plays it, and
+the screens draw the table as it is at that moment. `tumble.ts` rolls dice that were thrown by hand; the
+numbers they show were already decided by the engine.
 
 ## Saving
 
