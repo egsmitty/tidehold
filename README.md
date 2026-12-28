@@ -74,5 +74,3 @@ Where to read next:
 
 - [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md): how the pieces fit together
 - [docs/AI.md](docs/AI.md): how the computer players think, and how strong they are
-- [DECISIONS.md](DECISIONS.md): choices made along the way, and why
-- [SPEC.md](SPEC.md): what the game is meant to be

@@ -3,7 +3,7 @@ import reactHooks from 'eslint-plugin-react-hooks';
 import tseslint from 'typescript-eslint';
 
 /**
- * Module boundaries from SPEC.md. Each folder lists the sibling folders it must
+ * Module boundaries. Each folder lists the sibling folders it must
  * never import from; breaking one fails `npm run verify`.
  */
 const forbid = (files, folders, extra = {}) => ({
@@ -15,7 +15,7 @@ const forbid = (files, folders, extra = {}) => ({
         patterns: [
           ...folders.map((folder) => ({
             regex: `^(\\.\\./)+(src/)?${folder}(/|$)`,
-            message: `Boundary: this folder may not import from ${folder}/ (see SPEC.md).`,
+            message: `Boundary: this folder may not import from ${folder}/.`,
           })),
           ...(extra.packages ?? []),
         ],
